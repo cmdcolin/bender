@@ -81,6 +81,12 @@ which bends get built: for the bends themselves "anything can go".
 - A deep house bass at 16′: one triangle, little drive, the contour near zero,
   no slides or accents, ducked a little to the kick ("bass much better"). It
   played Howler's memory under Parlor's min9 e.piano stabs at 124.
+- Deep house at 124 in F minor ("pretty good"), after Kia on The Lot Radio:
+  Fm9, D♭maj7, B♭m9, E♭add9 a bar each on Parlor's e.piano chord memory, the
+  type set every bar; Glint's marimba on the kit-locked memory, a new F minor
+  pentatonic line every 16 bars; a struck sheet every 4 bars into Wraith and its
+  own room, its size, mallet and hold drifting a step a bar; one bend a phrase
+  in rotation. Two chords looped for minutes made "the melody a little old".
 - The toy chip's pin bends (crosstalk, scan, loop wires, PWM, envelope cap,
   short, ghosts, bank and divider lines) as tuned in `toyChip.ts`: "these are
   all amazing ... keep all". Leave those constants alone unasked.
