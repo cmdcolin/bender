@@ -78,6 +78,9 @@ which bends get built: for the bends themselves "anything can go".
   the drum trigger line. Sheet and bottle smacks in rooms of their own, rare
   ("make that even more infrequent").
 - Growler's acid loud and near self-oscillation, not buried under the layers.
+- A deep house bass at 16′: one triangle, little drive, the contour near zero,
+  no slides or accents, ducked a little to the kick ("bass much better"). It
+  played Howler's memory under Parlor's min9 e.piano stabs at 124.
 - The toy chip's pin bends (crosstalk, scan, loop wires, PWM, envelope cap,
   short, ghosts, bank and divider lines) as tuned in `toyChip.ts`: "these are
   all amazing ... keep all". Leave those constants alone unasked.
@@ -142,6 +145,8 @@ which bends get built: for the bends themselves "anything can go".
 - A plain feedback loop as a noise moment ("pretty much just feedback").
 - Lasers, osc 2 dived by the contour on every bass note, at length: "ok not too
   much of that".
+- A deep house bass at 32′ with a saw in the mix, drive, a contour sweep on
+  every note and slides: "kind of 'flatulent'".
 - The clap through distortion and the spring, striking the sheet: "breathy",
   "weird resonant overtones".
 - Under a locked-in melody, bends that invent notes of their own, such as
