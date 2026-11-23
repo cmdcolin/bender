@@ -87,6 +87,9 @@ which bends get built: for the bends themselves "anything can go".
   pentatonic line every 16 bars; a struck sheet every 4 bars into Wraith and its
   own room, its size, mallet and hold drifting a step a bar; one bend a phrase
   in rotation. Two chords looped for minutes made "the melody a little old".
+  Rebuilt with Ricochet and Boing on and Glint raised out from under Parlor,
+  the bends rotating through kit, ROM, sine-table, divider and clock faults:
+  "its all sounding good".
 - The toy chip's pin bends (crosstalk, scan, loop wires, PWM, envelope cap,
   short, ghosts, bank and divider lines) as tuned in `toyChip.ts`: "these are
   all amazing ... keep all". Leave those constants alone unasked.
