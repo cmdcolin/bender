@@ -30,8 +30,12 @@ export { QUERY_MAX, readCurrent, removeRecent } from 'skillet-shared/saved-list'
 
 import type { RecentSession } from 'skillet-shared/saved-list'
 
-// How many sessions one account keeps. The rules refuse a longer list.
-export const RECENT_MAX = 8
+// How many sessions one account keeps. The rules refuse a longer list. A
+// session's query runs to a few hundred bytes, so 1000 of them sits well under
+// Firestore's 1 MiB document cap. The account panel and the home page list only
+// the newest RECENT_SHOWN.
+export const RECENT_MAX = 1000
+export const RECENT_SHOWN = 8
 
 export const VOICE_NAME_MAX = ITEM_NAME_MAX
 export const newVoiceId = newItemId

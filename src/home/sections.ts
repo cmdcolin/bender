@@ -5,6 +5,7 @@ import { sinceWords } from 'skillet-shared/relative-time'
 
 import { appUrl, boardUrl } from '../site/paths.ts'
 import { handOffSession } from '../ui/resumeHandoff.ts'
+import { RECENT_SHOWN } from '../ui/voiceModel.ts'
 import { cardActions, saveAction, type CardEdits } from './cards.ts'
 import { el } from './dom.ts'
 import { markFor } from './mark.ts'
@@ -138,6 +139,7 @@ const olderAutosaves = (doc: HomeDoc) =>
     .filter((s, i, all) => all.findIndex(o => o.query === s.query) === i)
     .slice(1)
     .filter(s => !doc.voices.some(v => v.query === s.query))
+    .slice(0, RECENT_SHOWN)
 
 function autosavesFold(
   doc: HomeDoc,

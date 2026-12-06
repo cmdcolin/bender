@@ -6,7 +6,7 @@ import styles from './SavedVoices.module.css'
 import { Tip } from './Tip.tsx'
 import { useFlash } from './useFlash.ts'
 import { libraryErrorText } from './useSavedVoices.ts'
-import { cleanVoiceName, VOICE_NAME_MAX } from './voiceModel.ts'
+import { cleanVoiceName, RECENT_SHOWN, VOICE_NAME_MAX } from './voiceModel.ts'
 
 import type { CloudStatus, LibraryError, VoiceFlash } from './useSavedVoices.ts'
 import type { RecentSession, SavedVoice } from './voiceModel.ts'
@@ -193,7 +193,7 @@ export function SavedVoices(props: {
               <>
                 <p className={styles.subhead}>earlier sessions</p>
                 <div className={styles.list}>
-                  {props.recent.map(session => {
+                  {props.recent.slice(0, RECENT_SHOWN).map(session => {
                     const kept = props.voices.find(
                       v => v.query === session.query,
                     )
