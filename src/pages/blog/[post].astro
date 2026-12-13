@@ -20,8 +20,10 @@ const changelogHref =
 const assetHref = (path: string) => `${siteRoot}${path.replace(/^\//, '')}`
 const lookHref = (look: string) => `${appUrl}${look}`
 const heroSize = await imageSize(post.data.image)
-const opensWithVideo =
-  post.body?.trimStart().startsWith('<div class="video-frame"') === true
+const body = post.body?.trimStart() ?? ''
+const hideHero =
+  body.startsWith('<div class="video-frame"') ||
+  body.includes(post.data.image.replace(/^\//, ''))
 ---
 
 <Page
@@ -41,7 +43,7 @@ const opensWithVideo =
         </time>
       </p>
       <h1>{post.data.title}</h1>
-      {!opensWithVideo && (
+      {!hideHero && (
         <img
           class="postHero"
           src={assetHref(post.data.image)}
