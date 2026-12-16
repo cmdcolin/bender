@@ -39,6 +39,7 @@ function Cased({ text }: { text: string }) {
 // A group the pointer and keyboard press to pick a box.
 export function Pressable({
   name,
+  ariaLabel,
   selected,
   onSelect,
   className,
@@ -46,6 +47,7 @@ export function Pressable({
   children,
 }: {
   name: string
+  ariaLabel?: string
   selected: boolean
   onSelect?: () => void
   className?: string
@@ -59,7 +61,7 @@ export function Pressable({
       role={onSelect ? 'button' : undefined}
       tabIndex={onSelect ? 0 : undefined}
       aria-pressed={onSelect ? selected : undefined}
-      aria-label={onSelect ? `${name} controls` : undefined}
+      aria-label={onSelect ? (ariaLabel ?? `${name} controls`) : undefined}
       onClick={onSelect}
       onKeyDown={
         onSelect
