@@ -54,7 +54,7 @@
   overflow-x: auto;
   background: var(--surface);
   border: 1px solid var(--border-quiet);
-  border-radius: 4px;
+  border-radius: var(--surface-radius);
 }
 
 .doc pre code {
@@ -74,7 +74,7 @@
   max-width: 100%;
   height: auto;
   margin-block: var(--space-lg);
-  border-radius: 4px;
+  border-radius: var(--surface-radius);
 }
 
 .doc a:hover img {
