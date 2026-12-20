@@ -1,0 +1,260 @@
+/* The lab: experiments down the left, the one on screen to the right with the
+   scope, the pad and the throws over the stage's own panel. */
+
+.lab {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: var(--space-xl);
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: var(--space-lg);
+  color: var(--fg);
+  font-family: var(--font);
+}
+
+.sidebar {
+  position: sticky;
+  top: var(--space-lg);
+  align-self: start;
+  max-height: calc(100vh - 2 * var(--space-lg));
+  overflow-y: auto;
+}
+
+.sideHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.title {
+  margin: 0;
+  font-size: var(--fs-lg);
+  font-weight: 600;
+}
+
+.menuToggle {
+  display: none;
+}
+
+.lede {
+  margin: var(--space-sm) 0 var(--space-lg);
+  color: var(--fg3);
+  font-size: var(--fs-sm);
+}
+
+.shelfTitle {
+  margin: var(--space-lg) 0 var(--space-xs);
+  color: var(--fg3);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  letter-spacing: var(--caps-track);
+  text-transform: uppercase;
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.list a {
+  display: block;
+  padding: var(--space-xs) var(--space-sm);
+  border-radius: var(--ctl-radius);
+  color: var(--fg2);
+  font-size: var(--fs);
+  text-decoration: none;
+}
+
+.list a:hover {
+  background: var(--surface);
+  color: var(--fg);
+}
+
+.list a[aria-current='page'] {
+  background: var(--chosen-bg);
+  color: var(--fg);
+}
+
+.kind {
+  display: block;
+  color: var(--fg3);
+  font-size: var(--fs-xs);
+  font-weight: normal;
+}
+
+.main {
+  min-width: 0;
+  outline: none;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-md);
+  align-items: end;
+  justify-content: space-between;
+  margin-bottom: var(--space-md);
+}
+
+.head h1 {
+  margin: 0;
+  font-size: var(--fs-xl);
+}
+
+.verbs {
+  display: flex;
+  gap: var(--space-sm);
+}
+
+.verb,
+.verbOn,
+.throw,
+.throwOn {
+  display: inline-flex;
+  align-items: center;
+  height: var(--ctl-h);
+  padding: 0 var(--space-md);
+  border: 1px solid var(--border);
+  border-radius: var(--ctl-radius);
+  background: var(--surface-raised);
+  color: var(--fg);
+  font: inherit;
+  font-size: var(--fs);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.verb:hover,
+.throw:hover {
+  border-color: var(--border-hover);
+}
+
+.verbOn,
+.throwOn {
+  border-color: var(--accent);
+  background: var(--ctl-on-bg);
+}
+
+.stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 260px;
+  gap: var(--space-lg);
+  margin-bottom: var(--space-lg);
+}
+
+.scope {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 200px;
+  border-radius: var(--surface-radius);
+  background: var(--screen);
+}
+
+.hands {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.padWrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.pad {
+  position: relative;
+  aspect-ratio: 1;
+  border: 1px solid var(--border);
+  border-radius: var(--surface-radius);
+  background: var(--surface);
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.pad:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.puck {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  margin: 0 0 -9px -9px;
+  border-radius: 50%;
+  background: var(--accent);
+  pointer-events: none;
+}
+
+.axes {
+  display: flex;
+  justify-content: space-between;
+  color: var(--fg3);
+  font-size: var(--fs-xs);
+}
+
+.axes b {
+  color: var(--fg);
+  font-weight: normal;
+}
+
+.throws {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+.throw,
+.throwOn {
+  flex: 1;
+  justify-content: center;
+  user-select: none;
+  touch-action: none;
+}
+
+.panel {
+  min-width: 0;
+}
+
+@media (max-width: 800px) {
+  .lab {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sidebar {
+    position: static;
+    max-height: none;
+  }
+
+  .menuToggle {
+    display: inline-flex;
+    align-items: center;
+    height: var(--ctl-h);
+    padding: 0 var(--space-md);
+    border: 1px solid var(--border);
+    border-radius: var(--ctl-radius);
+    background: var(--surface-raised);
+    color: var(--fg);
+    font: inherit;
+    font-size: var(--fs);
+    line-height: 1;
+    cursor: pointer;
+  }
+
+  .shelves[data-open='false'] {
+    display: none;
+  }
+
+  .stage {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .hands {
+    width: 100%;
+    max-width: 320px;
+    margin: 0 auto;
+  }
+}

@@ -1,0 +1,59 @@
+import { describe, expect, it } from 'vitest'
+
+import { DEFAULT_CONTROLS } from '../controls.ts'
+import {
+  BEND_SLOT_KEYS,
+  BENDS,
+  bendAt,
+  groupKeys,
+} from '../ui/controls/index.ts'
+import { THROWS } from '../ui/throws.ts'
+import {
+  EXPERIMENTS,
+  LAB_BOARD,
+  groupOf,
+  missingNeeds,
+  startOverPatch,
+} from './experiments.ts'
+
+const START = { ...DEFAULT_CONTROLS, ...LAB_BOARD }
+
+describe('lab experiments', () => {
+  it('have unique ids', () => {
+    const ids = EXPERIMENTS.map(e => e.id)
+    expect(new Set(ids).size).toBe(ids.length)
+  })
+
+  it.each(EXPERIMENTS)('$id sweeps and needs its own knobs', e => {
+    groupOf(e)
+    const own = groupKeys(e.group)
+    for (const k of e.pad) expect(own).toContain(k)
+    for (const k of Object.keys(e.needs ?? {})) expect(own).toContain(k)
+  })
+
+  it.each(EXPERIMENTS)('$id holds throws that exist', e => {
+    for (const name of e.throws) expect(THROWS.map(t => t.name)).toContain(name)
+  })
+
+  it.each(EXPERIMENTS.filter(e => BENDS.some(b => b.group === e.group)))(
+    '$id puts its bend on the chain',
+    e => {
+      const board = { ...START, ...missingNeeds(e, START) }
+      expect(BEND_SLOT_KEYS.map(k => bendAt(board[k])?.group)).toContain(
+        e.group,
+      )
+    },
+  )
+
+  it('leaves a knob the reader moved where it is', () => {
+    const crusher = EXPERIMENTS.find(e => e.id === 'crusher')!
+    expect(
+      missingNeeds(crusher, { ...START, crushMix: 0.3 }),
+    ).not.toHaveProperty('crushMix')
+  })
+
+  it('starts the kit over on the lab beat, not an empty pattern', () => {
+    const clatter = EXPERIMENTS.find(e => e.id === 'clatter')!
+    expect(startOverPatch(clatter).drumKick).toBe(LAB_BOARD.drumKick)
+  })
+})

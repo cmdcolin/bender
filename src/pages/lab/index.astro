@@ -1,0 +1,18 @@
+---
+import Lab from '../../Lab.tsx'
+import Page from '../../layouts/Page.astro'
+import { labUrl } from '../../site/paths.ts'
+import { ORIGIN } from '../../site/site.ts'
+---
+
+<Page
+  title="Lab — bender"
+  description="Try bender one stage at a time: a toy keyboard, a drum kit, bends and pedals, each with a pad to sweep and buttons to hold."
+  canonical={`${ORIGIN}lab/`}
+  account={false}
+  current={labUrl}
+>
+  <div id="root">
+    <Lab client:only="react" />
+  </div>
+</Page>

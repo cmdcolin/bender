@@ -3,6 +3,7 @@ import {
   appUrl,
   blogUrl,
   guideUrl,
+  labUrl,
   privacyUrl,
   siteRoot,
 } from './paths.ts'
@@ -24,12 +25,14 @@ export const SITE = {
   app: appUrl,
   nav: [
     [guideUrl, 'User guide'],
+    [labUrl, 'Lab'],
     [blogUrl, 'Blog'],
     [aboutUrl, 'About'],
   ],
   footer: [
     [appUrl, 'Open the app ↗'],
     [guideUrl, 'User guide'],
+    [labUrl, 'Lab'],
     [blogUrl, 'Blog'],
     [aboutUrl, 'About'],
     [REPO, 'GitHub ↗'],
