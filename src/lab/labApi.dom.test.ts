@@ -8,6 +8,7 @@ import '../ui/testDom.ts'
 import { EXPERIMENTS, LAB_BOARD } from './experiments.ts'
 import { LAB_PREFACE, labApi } from './labApi.ts'
 import { WITHOUT, experimentHash } from './open.ts'
+import { LOOPS } from './padLoops.ts'
 
 beforeEach(() => {
   engine.patch({ ...DEFAULT_CONTROLS, ...LAB_BOARD })
@@ -94,4 +95,31 @@ test('startOver puts a moved stage back', () => {
   const before = labApi.stage().pad
   labApi.pad(0.1, 0.1)
   expect(labApi.startOver().pad).toEqual(before)
+})
+
+test('sweep leaves a move playing on a stage off screen, and still stops it', () => {
+  const frames: FrameRequestCallback[] = []
+  vi.stubGlobal('requestAnimationFrame', (f: FrameRequestCallback) =>
+    frames.push(f),
+  )
+  const moved = labApi.sweep(
+    [
+      [0, 0],
+      [1, 1],
+    ],
+    2,
+    'wraith',
+  )
+  expect(moved).toEqual({ stage: 'wraith', places: 2, seconds: 2 })
+  expect(labApi.moves()).toEqual([{ stage: 'wraith', state: 'playing' }])
+  expect(labApi.stage('wraith').move).toBe('playing')
+  const board = { ...engine.controls.get() }
+  frames.shift()!(0)
+  expect(engine.held.get().has(LOOPS)).toBe(true)
+  expect(engine.controls.get()).toEqual(board)
+  expect(labApi.still()).toEqual([])
+  frames.shift()!(0)
+  expect(engine.held.get().has(LOOPS)).toBe(false)
+  expect(() => labApi.sweep([[0, 0]])).toThrow(/two or more places/)
+  vi.unstubAllGlobals()
 })

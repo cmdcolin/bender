@@ -39,6 +39,7 @@ import {
   stepFrom,
   switchStage,
 } from './open.ts'
+import { loopStates, stopAllLoops } from './padLoops.ts'
 import { XYPad } from './XYPad.tsx'
 
 const PANEL_KEY = 'bender.lab.panel'
@@ -229,6 +230,8 @@ export function LabPage() {
   )
   const on = new Set(onIds.split(' ').filter(Boolean))
   const group = groupOf(experiment)
+  const moves = useStoreValue(loopStates)
+  const playing = [...moves.values()].filter(m => m === 'playing').length
 
   useThrowKeys()
 
@@ -271,7 +274,7 @@ export function LabPage() {
           <p className={styles.title}>Lab</p>
           <p className={styles.lede}>
             One stage at a time, all on one board. A dot marks a stage that is
-            on.
+            on, a ring one whose pad is moving.
           </p>
         </div>
         <div className={styles.picker}>
@@ -321,6 +324,12 @@ export function LabPage() {
                         {e.group}
                         {on.has(e.id) && (
                           <span className={styles.dot} aria-label="on" />
+                        )}
+                        {moves.get(e.id) === 'playing' && (
+                          <span
+                            className={styles.moving}
+                            aria-label="move playing"
+                          />
                         )}
                       </span>
                       <span className={styles.kind}>{e.kind}</span>
@@ -374,15 +383,23 @@ export function LabPage() {
               </button>
             </span>
           )}
+          {playing > 0 && (
+            <span className={styles.count}>
+              {playing === 1 ? '1 move playing' : `${playing} moves playing`}
+              <button
+                type="button"
+                className={styles.verb}
+                onClick={stopAllLoops}
+              >
+                Stop moves
+              </button>
+            </span>
+          )}
         </div>
         <div className={styles.stage}>
           <Screen running={running} />
           <div className={styles.hands}>
-            <XYPad
-              key={experiment.id}
-              x={experiment.pad[0]}
-              y={experiment.pad[1]}
-            />
+            <XYPad key={experiment.id} experiment={experiment} />
           </div>
         </div>
         <Throws experiment={experiment} />

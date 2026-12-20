@@ -5,7 +5,7 @@
 
 import { engine } from '../engine/engine.ts'
 import { sliderFor } from '../ui/controls/index.ts'
-import { formatValue, fromPos, toPos } from '../ui/slider-scale.ts'
+import { formatValue, toPos } from '../ui/slider-scale.ts'
 import { THROWS } from '../ui/throws.ts'
 import {
   EXPERIMENTS,
@@ -24,20 +24,29 @@ import {
   play,
   switchStage,
 } from './open.ts'
+import {
+  loopStates,
+  padPatch,
+  stopAllLoops,
+  stopLoop,
+  sweep,
+} from './padLoops.ts'
 
 import type { ControlKey, Controls } from '../controls.ts'
 
 export const LAB_PREFACE = 'This page is the lab: read benderLab.help as well.'
 
-const HELP = `window.benderLab plays the bender lab, one stage of the board at a time. window.bender works here too, on the same board.
-- stages() lists every stage with its id, shelf and whether it is on. stage() describes the one on screen: its pad's two knobs with their values and places, its throws and its presets. stage('wraith') describes another.
-- open('crusher') puts a stage on screen and brings it in. on('comb') and off('comb') switch a stage without opening it; off() switches the one on screen. allOff() leaves the beat and the tune.
-- pad(0.2, 0.9) puts the pad's puck there, each axis 0 to 1 along its knob's travel; pad(0.2, 0.9, 4) glides there over 4 seconds.
-- hold('spin', 2000) holds a throw for 2 seconds and lets go; hold('without') plays the board with the stage out.
-- preset('name') loads one of the stage's presets, startOver() puts its knobs back, play() starts the beat and link() returns the address of the stage and its board.`
+const HELP = `window.benderLab plays the bender lab, one stage of the board at a time. window.bender works here too. Verbs take a stage id and default to the one on screen.
+- stages() lists every stage and whether it is on. stage() describes one: its pad's two knobs with values and places, throws, presets and move.
+- open('crusher') puts a stage on screen and brings it in. on('comb') and off('comb') switch one without opening it. allOff() leaves the beat and the tune.
+- pad(0.2, 0.9) puts the puck there, each axis 0 to 1 along its knob; pad(0.2, 0.9, 4) glides for 4 s.
+- sweep([[0.1, 0.2], [0.9, 0.8]], { bars: 2 }, 'wraith') plays the pad round those places every 2 bars, or every n seconds for a number, and keeps going. moves() lists them; still('wraith') stops one, still() all.
+- hold('spin', 2000) holds a throw for 2 seconds; hold('without') takes the stage out.
+- preset('name') loads a stage preset, startOver() resets its knobs, play() starts the beat, link() gives the address.`
 
 const WITHOUT = 'without'
 const HOLD_MS = [100, 8000] as const
+const SWEEP_MS = [200, 120_000] as const
 const PRESET_MORPH_S = 0.3
 
 const squash = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '')
@@ -83,6 +92,7 @@ function describe(e: Experiment) {
     throws: [...e.throws, WITHOUT],
     presets: presets.map(p => p.name),
     preset: presets.find(p => p.stands(c))?.name ?? '',
+    move: loopStates.get().get(e.id) ?? 'idle',
   }
 }
 
@@ -157,16 +167,51 @@ export const labApi = {
   pad(x: number, y: number, seconds = 0) {
     const e = onScreen()
     const [xKey, yKey] = e.pad
-    const patch = {
-      [xKey]: fromPos(sliderFor(xKey), place(x, 'x')),
-      [yKey]: fromPos(sliderFor(yKey), place(y, 'y')),
-    }
+    const patch = padPatch(e, { x: place(x, 'x'), y: place(y, 'y') })
+    // As a hand on the pad does, this takes the pad back from a move.
+    stopLoop(e.id)
     const glide = Number(seconds)
     engine.armStep()
     if (glide > 0) engine.morphTo({ ...engine.controls.get(), ...patch }, glide)
     else engine.patch(patch)
     const c = { ...engine.controls.get(), ...patch }
     return { x: axis(xKey, c), y: axis(yKey, c), glide: glide > 0 ? glide : 0 }
+  },
+
+  sweep(
+    places: readonly (readonly [number, number])[],
+    every: number | { bars: number } = { bars: 1 },
+    name?: string,
+  ) {
+    const e = stageNamed(name)
+    if (!(places.length >= 2))
+      throw new Error(
+        'sweep takes two or more places, as sweep([[0.1, 0.2], [0.9, 0.8]], { bars: 2 })',
+      )
+    const path = places.map(p => ({
+      x: place(p[0], 'each x'),
+      y: place(p[1], 'each y'),
+    }))
+    const barMs = (4 * 60_000) / engine.controls.get().drumBpm
+    const asked =
+      typeof every === 'object'
+        ? Number(every.bars) * barMs
+        : Number(every) * 1000
+    if (!(asked > 0))
+      throw new Error('sweep takes seconds, as 4, or bars, as { bars: 2 }')
+    const ms = Math.min(Math.max(asked, SWEEP_MS[0]), SWEEP_MS[1])
+    sweep(e, path, ms)
+    return { stage: e.id, places: path.length, seconds: ms / 1000 }
+  },
+
+  moves() {
+    return [...loopStates.get()].map(([id, state]) => ({ stage: id, state }))
+  },
+
+  still(name?: string) {
+    if (name === undefined) stopAllLoops()
+    else stopLoop(stageNamed(name).id)
+    return labApi.moves()
   },
 
   hold(name: string, ms = 1000) {

@@ -86,6 +86,14 @@
   background: var(--accent);
 }
 
+.moving {
+  width: 7px;
+  height: 7px;
+  margin-left: 4px;
+  border: 1.5px solid var(--accent);
+  border-radius: 50%;
+}
+
 .kind {
   display: block;
   color: var(--fg3);

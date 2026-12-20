@@ -103,19 +103,21 @@ The lab page at `/bender/lab/` opens one stage of the board at a time. It loads
 `window.bender` on the same board, and adds `window.benderLab` for the page's
 own controls. `benderLab.help` describes the calls.
 
-| Call                                | Effect                                                                           |
-| ----------------------------------- | -------------------------------------------------------------------------------- |
-| `benderLab.stages()`                | every stage with its id, its shelf and whether it is on                          |
-| `benderLab.stage(name?)`            | one stage: the pad's two knobs, its throws and its presets                       |
-| `benderLab.open(name)`              | puts a stage on screen and brings it in                                          |
-| `benderLab.on(name?)`, `off(name?)` | switches a stage in or out, the one on screen when no name is given              |
-| `benderLab.allOff()`                | switches out every stage except the beat and the tune                            |
-| `benderLab.pad(x, y, seconds?)`     | moves the pad's puck, each axis 0 to 1 along its knob's travel, gliding if asked |
-| `benderLab.hold(name, ms?)`         | holds a throw such as `'spin'`, or `'without'` for the board with the stage out  |
-| `benderLab.preset(name, stage?)`    | loads one of a stage's presets                                                   |
-| `benderLab.startOver(name?)`        | puts a stage's knobs back where the lab started them                             |
-| `benderLab.play()`                  | starts the beat and the tune when nothing is running                             |
-| `benderLab.link()`                  | the address of the stage on screen with its board                                |
+| Call                                      | Effect                                                                                                                                      |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `benderLab.stages()`                      | every stage with its id, its shelf and whether it is on                                                                                     |
+| `benderLab.stage(name?)`                  | one stage: the pad's two knobs, its throws and its presets                                                                                  |
+| `benderLab.open(name)`                    | puts a stage on screen and brings it in                                                                                                     |
+| `benderLab.on(name?)`, `off(name?)`       | switches a stage in or out, the one on screen when no name is given                                                                         |
+| `benderLab.allOff()`                      | switches out every stage except the beat and the tune                                                                                       |
+| `benderLab.pad(x, y, seconds?)`           | moves the pad's puck, each axis 0 to 1 along its knob's travel, gliding if asked                                                            |
+| `benderLab.sweep(places, every?, stage?)` | plays a stage's pad round a list of `[x, y]` places every `{ bars: 2 }` or every so many seconds, and keeps playing after the page moves on |
+| `benderLab.moves()`, `still(name?)`       | lists the pads in motion; stops one, or all of them                                                                                         |
+| `benderLab.hold(name, ms?)`               | holds a throw such as `'spin'`, or `'without'` for the board with the stage out                                                             |
+| `benderLab.preset(name, stage?)`          | loads one of a stage's presets                                                                                                              |
+| `benderLab.startOver(name?)`              | puts a stage's knobs back where the lab started them                                                                                        |
+| `benderLab.play()`                        | starts the beat and the tune when nothing is running                                                                                        |
+| `benderLab.link()`                        | the address of the stage on screen with its board                                                                                           |
 
 ## Effects on some machines
 

@@ -2,40 +2,50 @@ import { useRef, type PointerEvent } from 'react'
 
 import { engine } from '../engine/engine.ts'
 import { sliderFor } from '../ui/controls/index.ts'
-import { useControlValue } from '../ui/ControlsContext.ts'
+import { useControlValue, useStoreValue } from '../ui/ControlsContext.ts'
 import { formatValue, fromPos, toPos } from '../ui/slider-scale.ts'
-import { loopLabel, useGestureLoop, useLoopState } from './gestureLoop.ts'
 import styles from './lab.module.css'
+import {
+  handOn,
+  loopAt,
+  loopStates,
+  padPatch,
+  toggleLoop,
+  type LoopState,
+} from './padLoops.ts'
 
-import type { ControlKey } from '../controls.ts'
+import type { Experiment } from './experiments.ts'
 
 const clamp01 = (v: number) => Math.min(Math.max(v, 0), 1)
+
+const LABELS: Record<LoopState, string> = {
+  idle: 'Record a move',
+  recording: 'Stop recording',
+  playing: 'Stop the move',
+}
 
 // Two knobs on one square, each along its own slider's curve, so the middle of
 // the pad is the middle of each slider's travel. A drag banks one undo step.
 // The recorder under it takes a move of the hand and plays it round until the
-// hand comes back.
-export function XYPad({ x, y }: { x: ControlKey; y: ControlKey }) {
+// hand comes back, and the puck follows the move while it plays.
+export function XYPad({ experiment }: { experiment: Experiment }) {
+  const [x, y] = experiment.pad
   const xDef = sliderFor(x)
   const yDef = sliderFor(y)
-  const xv = useControlValue(x)
-  const yv = useControlValue(y)
   const box = useRef<HTMLDivElement>(null)
+  const looping = useStoreValue(loopStates).get(experiment.id) ?? 'idle'
+  const moved = useStoreValue(loopAt).get(experiment.id)
+  const xBoard = useControlValue(x)
+  const yBoard = useControlValue(y)
+  const xv = moved ? fromPos(xDef, moved.x) : xBoard
+  const yv = moved ? fromPos(yDef, moved.y) : yBoard
   const px = toPos(xDef, xv)
   const py = toPos(yDef, yv)
 
-  const put = (nx: number, ny: number) =>
-    engine.patch({
-      [x]: fromPos(xDef, clamp01(nx)),
-      [y]: fromPos(yDef, clamp01(ny)),
-    })
-
-  const loop = useGestureLoop(to => put(to.x, to.y))
-  const looping = useLoopState(loop)
-
   const byHand = (nx: number, ny: number) => {
-    loop.hand({ x: clamp01(nx), y: clamp01(ny) })
-    put(nx, ny)
+    const to = { x: clamp01(nx), y: clamp01(ny) }
+    handOn(experiment, to)
+    engine.patch(padPatch(experiment, to))
   }
 
   const track = (e: PointerEvent<HTMLDivElement>) => {
@@ -94,13 +104,10 @@ export function XYPad({ x, y }: { x: ControlKey; y: ControlKey }) {
         className={styles.loop}
         aria-pressed={looping !== 'idle'}
         data-state={looping}
-        title="Record a move on the pad and it plays round until you touch the pad again"
-        onClick={() => {
-          engine.armStep()
-          loop.toggle()
-        }}
+        title="Record a move on the pad. It plays round, on the beat while the kit runs, until you touch the pad again."
+        onClick={() => toggleLoop(experiment)}
       >
-        {loopLabel(looping)}
+        {LABELS[looping]}
       </button>
     </div>
   )

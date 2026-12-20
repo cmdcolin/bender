@@ -193,12 +193,27 @@ test('a hold on without outlives a step to the next stage and still lets go', ()
   expect(engine.held.get().size).toBe(0)
 })
 
-test('the pad records a move and plays it until the button stops it', () => {
+test('a move recorded on the pad plays on after its stage leaves the screen', () => {
+  let clock = 0
+  vi.spyOn(performance, 'now').mockImplementation(() => clock)
+  vi.stubGlobal('requestAnimationFrame', () => 1)
   location.hash = experimentHash('crusher')
   render(<LabPage />)
   const loop = screen.getByRole('button', { name: 'Record a move' })
   fireEvent.click(loop)
   expect(loop.textContent).toBe('Stop recording')
+  const pad = screen.getByRole('slider', { name: /across/ })
+  fireEvent.keyDown(pad, { key: 'ArrowRight' })
+  clock = 500
+  fireEvent.keyDown(pad, { key: 'ArrowUp' })
   fireEvent.click(loop)
-  expect(loop.textContent).toBe('Record a move')
+  expect(loop.textContent).toBe('Stop the move')
+  goTo('clipper')
+  expect(screen.getByText('1 move playing')).toBeTruthy()
+  expect(
+    document.querySelectorAll('nav [aria-label="move playing"]'),
+  ).toHaveLength(1)
+  fireEvent.click(screen.getByRole('button', { name: 'Stop moves' }))
+  expect(screen.queryByText('1 move playing')).toBeNull()
+  vi.unstubAllGlobals()
 })
