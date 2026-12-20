@@ -11,6 +11,8 @@ import { OpenGroup } from '../ui/Section.tsx'
 import { boardHash } from '../ui/share.ts'
 import { useThrowKeys } from '../ui/throwKeys.ts'
 import { THROWS } from '../ui/throws.ts'
+import { Tip } from '../ui/Tip.tsx'
+import { ToggleButtonGroup } from '../ui/ToggleButtonGroup.tsx'
 import {
   EXPERIMENTS,
   SHELVES,
@@ -26,9 +28,13 @@ import {
   experimentFromHash,
   experimentHash,
   holdWithout,
+  labHash,
   letGoWithout,
+  mirrorBoard,
   openExperiment,
   play,
+  settleHash,
+  startOverMoves,
   stepFrom,
   switchStage,
 } from './open.ts'
@@ -38,8 +44,9 @@ const PANEL_KEY = 'bender.lab.panel'
 const PRESETS_SHOWN = 8
 const PRESET_MORPH_S = 0.3
 
+// The board goes along, so the address never stands without it.
 const go = (e: Experiment) => {
-  location.hash = experimentHash(e.id)
+  location.hash = labHash(e.id)
 }
 
 // A button held rather than clicked: down presses, and up, a lost pointer or a
@@ -73,39 +80,38 @@ function Throws({ experiment }: { experiment: Experiment }) {
         const i = THROWS.findIndex(x => x.name === name)
         const t = THROWS[i]
         if (!t) return null
-        const letter = letters[i]
         return (
-          <button
-            key={t.name}
-            type="button"
-            className={held.has(t.name) ? styles.throwOn : styles.throw}
-            aria-pressed={held.has(t.name)}
-            aria-keyshortcuts={letter}
-            {...holdProps(
-              () => engine.holdThrow(t.name, t.push(engine.controls.get())),
-              () => engine.letGoThrow(t.name),
-            )}
-          >
-            <span className={styles.throwName}>{t.name}</span>
-            <span className={styles.throwSays}>{t.blurb}</span>
-            {letter && <kbd className={styles.key}>{letter}</kbd>}
-          </button>
+          <Tip key={t.name} text={`${t.blurb}, while held.`}>
+            <button
+              type="button"
+              className={held.has(t.name) ? styles.throwHeld : styles.throw}
+              aria-pressed={held.has(t.name)}
+              aria-keyshortcuts={letters[i]}
+              {...holdProps(
+                () => engine.holdThrow(t.name, t.push(engine.controls.get())),
+                () => engine.letGoThrow(t.name),
+              )}
+            >
+              <kbd className={styles.letter}>{letters[i]}</kbd>
+              <span>{t.name}</span>
+            </button>
+          </Tip>
         )
       })}
-      <button
-        type="button"
-        className={held.has(without) ? styles.throwOn : styles.throw}
-        aria-pressed={held.has(without)}
-        {...holdProps(
-          () => holdWithout(experiment),
-          () => letGoWithout(experiment),
-        )}
-      >
-        <span className={styles.throwName}>without</span>
-        <span className={styles.throwSays}>
-          The board with {experiment.group} out
-        </span>
-      </button>
+      <Tip text={`The board with ${experiment.group} out, while held.`}>
+        <button
+          type="button"
+          className={held.has(without) ? styles.throwHeld : styles.throw}
+          aria-pressed={held.has(without)}
+          {...holdProps(
+            () => holdWithout(experiment),
+            () => letGoWithout(experiment),
+          )}
+        >
+          <span className={styles.letter} />
+          <span>without</span>
+        </button>
+      </Tip>
     </div>
   )
 }
@@ -117,7 +123,10 @@ function Presets({ experiment }: { experiment: Experiment }) {
     c => presets.find(p => p.stands(c))?.name ?? '',
   )
   if (presets.length === 0) return null
-  const shown = all ? presets : presets.slice(0, PRESETS_SHOWN)
+  // A list only a couple longer than the cut shows whole: a button that
+  // reveals one more chip costs as much room as the chip.
+  const folds = presets.length > PRESETS_SHOWN + 2
+  const shown = all || !folds ? presets : presets.slice(0, PRESETS_SHOWN)
   return (
     <div className={styles.presets} role="group" aria-label="Presets">
       {shown.map(p => (
@@ -135,7 +144,7 @@ function Presets({ experiment }: { experiment: Experiment }) {
           {p.name}
         </button>
       ))}
-      {presets.length > PRESETS_SHOWN && (
+      {folds && (
         <button
           type="button"
           className={styles.more}
@@ -164,7 +173,6 @@ function Screen({ running }: { running: boolean }) {
             <button type="button" className={styles.bigPlay} onClick={play}>
               ▶ Play
             </button>
-            <p>Then drag the pad and hold the buttons under it.</p>
           </div>
         )
       )}
@@ -176,16 +184,33 @@ function StageSwitch({ experiment }: { experiment: Experiment }) {
   const on = useBoardValue(c => isOn(experiment, c))
   if (experiment.bed) return null
   return (
+    <ToggleButtonGroup
+      label={experiment.group}
+      options={['on', 'off']}
+      value={on ? 'on' : 'off'}
+      lit="on"
+      large
+      onChange={v => switchStage(experiment, v === 'on')}
+    />
+  )
+}
+
+function StartOver({ experiment }: { experiment: Experiment }) {
+  const moves = useBoardValue(c => startOverMoves(experiment, c))
+  // Shown only once there is something to undo, and last in its row, so the
+  // row does not shift under a hand reaching for anything else.
+  if (!moves) return null
+  return (
     <button
       type="button"
-      className={on ? styles.verbOn : styles.verb}
-      aria-pressed={on}
-      title={
-        on ? `Switch ${experiment.group} out` : `Switch ${experiment.group} in`
-      }
-      onClick={() => switchStage(experiment, !on)}
+      className={styles.verb}
+      title={`Put every ${experiment.group} knob back where the lab started it`}
+      onClick={() => {
+        engine.armStep()
+        engine.patch(startOverPatch(experiment))
+      }}
     >
-      {on ? 'On' : 'Off'}
+      Start over
     </button>
   )
 }
@@ -214,9 +239,11 @@ export function LabPage() {
     document.title = `${experiment.group} — bender lab`
   }, [experiment])
 
+  useEffect(mirrorBoard, [])
+
   useEffect(() => {
     const onHash = () => {
-      const next = experimentFromHash(location.hash)
+      const next = settleHash()
       openExperiment(next)
       setExperiment(next)
       setMenu(false)
@@ -246,9 +273,8 @@ export function LabPage() {
         <div className={styles.sideHead}>
           <p className={styles.title}>Lab</p>
           <p className={styles.lede}>
-            One stage of the board at a time. Every stage plays through the same
-            board, so one you leave on stays on in the next. A dot marks a stage
-            that is on.
+            One stage at a time, all on one board. A dot marks a stage that is
+            on.
           </p>
         </div>
         <div className={styles.picker}>
@@ -288,7 +314,11 @@ export function LabPage() {
                     <a
                       href={experimentHash(e.id)}
                       aria-current={e.id === experiment.id ? 'page' : undefined}
-                      onClick={() => setMenu(false)}
+                      onClick={ev => {
+                        ev.preventDefault()
+                        setMenu(false)
+                        go(e)
+                      }}
                     >
                       <span className={styles.name}>
                         {e.group}
@@ -316,17 +346,6 @@ export function LabPage() {
           </div>
           <div className={styles.verbs}>
             <StageSwitch key={experiment.id} experiment={experiment} />
-            <button
-              type="button"
-              className={styles.verb}
-              title={`Put every ${experiment.group} knob back where the lab started it`}
-              onClick={() => {
-                engine.armStep()
-                engine.patch(startOverPatch(experiment))
-              }}
-            >
-              Start over
-            </button>
             <a
               className={styles.verb}
               href={appUrl}
@@ -336,6 +355,7 @@ export function LabPage() {
             >
               Open in the app
             </a>
+            <StartOver experiment={experiment} />
           </div>
         </header>
         <div className={styles.transport}>

@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { beforeEach, expect, test, vi } from 'vitest'
 
 import { engine } from '../engine/engine.ts'
+import { boardFromLocation } from '../ui/share.ts'
 import '../ui/testDom.ts'
 import { EXPERIMENTS, experimentById } from './experiments.ts'
 import { LabPage } from './LabPage.tsx'
@@ -93,20 +94,20 @@ test('space stops what is running', () => {
   expect(toggle).toHaveBeenCalledTimes(1)
 })
 
-test('the On/Off switch bypasses the stage and brings it back', () => {
+test('the on/off switch bypasses the stage and brings it back', () => {
   openExperiment(experimentById('crusher'))
   location.hash = experimentHash('crusher')
   render(<LabPage />)
-  const sw = screen.getByTitle(/^Switch /)
-  expect(sw.getAttribute('aria-pressed')).toBe('true')
-  expect(sw.textContent).toBe('On')
-  fireEvent.click(sw)
+  const sw = screen.getByRole('group', { name: 'Crusher' })
+  const on = within(sw).getByRole('button', { name: 'on' })
+  const off = within(sw).getByRole('button', { name: 'off' })
+  expect(on.getAttribute('aria-pressed')).toBe('true')
+  fireEvent.click(off)
   expect(engine.controls.get().crushMute).toBe(1)
-  expect(sw.getAttribute('aria-pressed')).toBe('false')
-  expect(sw.textContent).toBe('Off')
-  fireEvent.click(sw)
+  expect(off.getAttribute('aria-pressed')).toBe('true')
+  fireEvent.click(on)
   expect(engine.controls.get().crushMute).toBe(0)
-  expect(sw.textContent).toBe('On')
+  expect(on.getAttribute('aria-pressed')).toBe('true')
 })
 
 test('All off appears with a stage on and leaves no stage dots', () => {
@@ -124,7 +125,7 @@ test('All off appears with a stage on and leaves no stage dots', () => {
 test('holding a throw holds it on the engine, and letting go releases it', () => {
   location.hash = experimentHash('crusher')
   render(<LabPage />)
-  const crush = screen.getByRole('button', { name: /^crush/ })
+  const crush = screen.getByRole('button', { name: /crush$/ })
   fireEvent.pointerDown(crush, { pointerId: 1 })
   expect(engine.held.get().has('crush')).toBe(true)
   expect(crush.getAttribute('aria-pressed')).toBe('true')
@@ -145,4 +146,36 @@ test('the panel fold remembers being opened', () => {
   opened.unmount()
   render(<LabPage />)
   expect(fold().open).toBe(true)
+})
+
+test('an unknown stage id is rewritten in the address', () => {
+  location.hash = '#e=nonesuch'
+  render(<LabPage />)
+  act(() => {
+    window.dispatchEvent(new HashChangeEvent('hashchange'))
+  })
+  expect(location.hash).toMatch(new RegExp(`^#e=${first.id}`))
+})
+
+test('the board rides in the address beside the stage', () => {
+  location.hash = experimentHash('crusher')
+  render(<LabPage />)
+  act(() => {
+    engine.set('bits', 4)
+    window.dispatchEvent(new Event('pagehide'))
+  })
+  expect(location.hash).toMatch(/^#e=crusher&/)
+  expect(boardFromLocation()?.bits).toBe(4)
+})
+
+test('Start over shows only once there is something to undo', () => {
+  openExperiment(experimentById('crusher'))
+  location.hash = experimentHash('crusher')
+  render(<LabPage />)
+  const startOver = () => screen.queryByRole('button', { name: 'Start over' })
+  expect(startOver()).toBeNull()
+  act(() => engine.set('bits', 3))
+  fireEvent.click(startOver()!)
+  expect(engine.controls.get().bits).not.toBe(3)
+  expect(startOver()).toBeNull()
 })

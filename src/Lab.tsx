@@ -1,15 +1,20 @@
 import { engine } from './engine/engine.ts'
 import { LAB_BOARD } from './lab/experiments.ts'
 import { LabPage } from './lab/LabPage.tsx'
-import { experimentFromHash, openExperiment } from './lab/open.ts'
+import { openExperiment, settleHash } from './lab/open.ts'
 import { exposeBenderApi } from './ui/agentApi.ts'
+import { boardFrom, boardFromLocation } from './ui/share.ts'
 import './theme.css'
 
-// The lab's root. It starts on the stock board rather than the app's, so what
-// a lab page does stays out of the board you left in the app, puts a beat on
-// the kit, and brings in the stage the link names.
-engine.patch(LAB_BOARD)
-openExperiment(experimentFromHash(location.hash))
+// The lab's root. It starts on the board its link carries, or on the stock
+// board with a beat on the kit, rather than the app's: what a lab page does
+// stays out of the board you left in the app. Then it brings in the stage the
+// link names.
+const shared = boardFromLocation()
+engine.patch(
+  shared ? boardFrom(shared, engine.controls.get()) : { ...LAB_BOARD },
+)
+openExperiment(settleHash())
 exposeBenderApi()
 
 export default function Lab() {
