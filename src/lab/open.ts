@@ -1,8 +1,10 @@
-import { isControlKey, type Controls } from '../controls.ts'
+import { DEFAULT_CONTROLS, isControlKey, type Controls } from '../controls.ts'
 import { engine } from '../engine/engine.ts'
+import { groupKeys } from '../ui/controls/index.ts'
 import { boardHash } from '../ui/share.ts'
 import {
   EXPERIMENTS,
+  LAB_BOARD,
   experimentById,
   isOn,
   missingNeeds,
@@ -79,20 +81,62 @@ export function stepFrom(e: Experiment, step: number): Experiment {
   return EXPERIMENTS[(EXPERIMENTS.indexOf(e) + step + n) % n]!
 }
 
-/** Brings the stage in, so opening it is enough to hear it. One switched off
-    comes back on where its knobs were left. */
-export function openExperiment(e: Experiment) {
+const FADE_MS = 350
+
+// A stage coming in rises to its level over a moment rather than landing at
+// full on one sample. The rise is the board's own knob moving, and it lets go
+// the moment anything else moves that knob.
+function bringIn(e: Experiment, patch: Partial<Controls>) {
   const c = engine.controls.get()
+  const to = patch[e.level] ?? c[e.level]
+  if (!engine.running.get() || isOn(e, c) || to <= 0) {
+    engine.patch(patch)
+    return
+  }
+  let last = 0
+  engine.patch({ ...patch, [e.level]: last })
+  const started = performance.now()
+  const step = () => {
+    if (engine.controls.get()[e.level] !== last) return
+    const k = Math.min(1, (performance.now() - started) / FADE_MS)
+    last = k < 1 ? to * k : to
+    engine.patch({ [e.level]: last })
+    if (k < 1) requestAnimationFrame(step)
+  }
+  requestAnimationFrame(step)
+}
+
+const START: Controls = { ...DEFAULT_CONTROLS, ...LAB_BOARD }
+const opened = new Set<string>()
+
+/** Whether every knob the stage owns still sits where the lab started it. */
+const untouched = (e: Experiment, c: Controls) =>
+  groupKeys(e.group).every(k => c[k] === START[k])
+
+/** Opens the stage. The first time, a stage nobody has set up is brought in,
+    so opening it is enough to hear it. After that, and for a stage that was
+    set up or switched off, opening only looks: the sound stays as it was.
+    `bring` brings it in regardless. */
+export function openExperiment(e: Experiment, bring = false) {
+  const c = engine.controls.get()
+  const fresh = !opened.has(e.id) && untouched(e, c)
+  opened.add(e.id)
+  if (!bring && !fresh) return
   const patch = {
     ...missingNeeds(e, c),
     ...(isOn(e, c) ? {} : switchPatch(e, c, true)),
   }
-  if (Object.keys(patch).length > 0) engine.patch(patch)
+  if (Object.keys(patch).length > 0) bringIn(e, patch)
 }
+
+/** Forgets which stages have been opened, as a fresh page has. */
+export const forgetOpened = () => opened.clear()
 
 export function switchStage(e: Experiment, on: boolean) {
   engine.armStep()
-  engine.patch(switchPatch(e, engine.controls.get(), on))
+  const patch = switchPatch(e, engine.controls.get(), on)
+  if (on) bringIn(e, patch)
+  else engine.patch(patch)
 }
 
 /** Every stage but the beat and the tune switched out, in one undo step. */

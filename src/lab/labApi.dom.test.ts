@@ -7,11 +7,12 @@ import { GUIDE_MAX_CHARS, createBenderApi } from '../ui/agentApi.ts'
 import '../ui/testDom.ts'
 import { EXPERIMENTS, LAB_BOARD } from './experiments.ts'
 import { LAB_PREFACE, labApi } from './labApi.ts'
-import { WITHOUT, experimentHash } from './open.ts'
+import { WITHOUT, experimentHash, forgetOpened } from './open.ts'
 import { LOOPS } from './padLoops.ts'
 
 beforeEach(() => {
   engine.patch({ ...DEFAULT_CONTROLS, ...LAB_BOARD })
+  forgetOpened()
   location.hash = experimentHash('plinky')
 })
 
@@ -122,4 +123,10 @@ test('sweep leaves a move playing on a stage off screen, and still stops it', ()
   expect(engine.held.get().has(LOOPS)).toBe(false)
   expect(() => labApi.sweep([[0, 0]])).toThrow(/two or more places/)
   vi.unstubAllGlobals()
+})
+
+test('open brings in a stage that was switched off, where a visit would not', () => {
+  labApi.open('crusher')
+  labApi.off('crusher')
+  expect(labApi.open('crusher').on).toBe(true)
 })

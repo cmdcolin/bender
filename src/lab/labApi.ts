@@ -140,7 +140,7 @@ export const labApi = {
     const e = stageNamed(name)
     // Brought in here as well as by the page's own hash handler, so what
     // comes back already describes the stage as it will stand.
-    openExperiment(e)
+    openExperiment(e, true)
     location.hash = labHash(e.id)
     return describe(e)
   },

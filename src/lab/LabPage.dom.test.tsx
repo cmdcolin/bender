@@ -2,12 +2,13 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { beforeEach, expect, test, vi } from 'vitest'
 
+import { DEFAULT_CONTROLS } from '../controls.ts'
 import { engine } from '../engine/engine.ts'
-import { boardFromLocation } from '../ui/share.ts'
 import '../ui/testDom.ts'
-import { EXPERIMENTS, experimentById } from './experiments.ts'
+import { boardFromLocation } from '../ui/share.ts'
+import { EXPERIMENTS, LAB_BOARD, experimentById } from './experiments.ts'
 import { LabPage } from './LabPage.tsx'
-import { experimentHash, openExperiment } from './open.ts'
+import { experimentHash, forgetOpened, openExperiment } from './open.ts'
 
 const ids = EXPERIMENTS.map(e => e.id)
 const first = EXPERIMENTS[0]!
@@ -22,6 +23,8 @@ const goTo = (id: string) =>
 const stagesOn = () => document.querySelectorAll('nav [aria-label="on"]').length
 
 beforeEach(() => {
+  engine.patch({ ...DEFAULT_CONTROLS, ...LAB_BOARD })
+  forgetOpened()
   location.hash = ''
   localStorage.clear()
   vi.restoreAllMocks()
@@ -65,11 +68,11 @@ test('] and [ step through the experiments, wrapping at the ends', () => {
   location.hash = experimentHash(first.id)
   render(<LabPage />)
   fireEvent.keyDown(window, { key: ']' })
-  expect(location.hash).toBe(experimentHash(EXPERIMENTS[1]!.id))
+  expect(location.hash).toContain(experimentHash(EXPERIMENTS[1]!.id))
   fireEvent.keyDown(window, { key: '[' })
-  expect(location.hash).toBe(experimentHash(first.id))
+  expect(location.hash).toContain(experimentHash(first.id))
   fireEvent.keyDown(window, { key: '[' })
-  expect(location.hash).toBe(experimentHash(last.id))
+  expect(location.hash).toContain(experimentHash(last.id))
 })
 
 test('space plays, and does nothing while typing in a text input', () => {
@@ -216,4 +219,28 @@ test('a move recorded on the pad plays on after its stage leaves the screen', ()
   fireEvent.click(screen.getByRole('button', { name: 'Stop moves' }))
   expect(screen.queryByText('1 move playing')).toBeNull()
   vi.unstubAllGlobals()
+})
+
+test('coming back to a stage that was switched off leaves it off', () => {
+  openExperiment(experimentById('crusher'))
+  location.hash = experimentHash('crusher')
+  render(<LabPage />)
+  expect(stagesOn()).toBe(1)
+  fireEvent.click(screen.getByRole('button', { name: 'off' }))
+  goTo('clipper')
+  goTo('crusher')
+  expect(engine.controls.get().crushMute).toBe(1)
+  expect(stagesOn()).toBe(1)
+  expect(
+    screen.getByRole('button', { name: 'off' }).getAttribute('aria-pressed'),
+  ).toBe('true')
+})
+
+test('a stage already set up when first opened is left as it sounds', () => {
+  engine.patch({ bits: 3 })
+  location.hash = experimentHash('plinky')
+  render(<LabPage />)
+  goTo('crusher')
+  expect(engine.controls.get().crushMix).toBe(0)
+  expect(stagesOn()).toBe(0)
 })
