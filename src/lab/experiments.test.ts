@@ -11,6 +11,7 @@ import { THROWS } from '../ui/throws.ts'
 import {
   EXPERIMENTS,
   LAB_BOARD,
+  bumps,
   groupOf,
   isOn,
   levelOn,
@@ -21,6 +22,12 @@ import {
 } from './experiments.ts'
 
 const START = { ...DEFAULT_CONTROLS, ...LAB_BOARD }
+
+const LAB_BENDS = EXPERIMENTS.filter(e => BENDS.some(b => b.group === e.group))
+
+/** The board with each stage switched in, in turn. */
+const switchedIn = (stages: typeof EXPERIMENTS, from = START) =>
+  stages.reduce((c, e) => ({ ...c, ...switchPatch(e, c, true) }), from)
 
 describe('lab experiments', () => {
   it('have unique ids', () => {
@@ -39,15 +46,10 @@ describe('lab experiments', () => {
     for (const name of e.throws) expect(THROWS.map(t => t.name)).toContain(name)
   })
 
-  it.each(EXPERIMENTS.filter(e => BENDS.some(b => b.group === e.group)))(
-    '$id puts its bend on the chain',
-    e => {
-      const board = { ...START, ...missingNeeds(e, START) }
-      expect(BEND_SLOT_KEYS.map(k => bendAt(board[k])?.group)).toContain(
-        e.group,
-      )
-    },
-  )
+  it.each(LAB_BENDS)('$id puts its bend on the chain', e => {
+    const board = { ...START, ...missingNeeds(e, START) }
+    expect(BEND_SLOT_KEYS.map(k => bendAt(board[k])?.group)).toContain(e.group)
+  })
 
   it('leaves a knob the reader moved where it is', () => {
     const crusher = EXPERIMENTS.find(e => e.id === 'crusher')!
@@ -70,6 +72,35 @@ describe('lab experiments', () => {
     expect(isOn(e, off)).toBe(false)
     const back = { ...off, ...switchPatch(e, off, true) }
     expect(isOn(e, back)).toBe(true)
+  })
+
+  it("gives a bypassed bend's slot to the next bend before a sounding one", () => {
+    const six = LAB_BENDS.slice(0, BEND_SLOT_KEYS.length)
+    const seventh = LAB_BENDS[BEND_SLOT_KEYS.length]!
+    const full = switchedIn(six)
+    const off = { ...full, ...switchPatch(six[2]!, full, false) }
+    expect(bumps(seventh, off)).toBeUndefined()
+    const after = { ...off, ...switchPatch(seventh, off, true) }
+    expect(isOn(seventh, after)).toBe(true)
+    for (const e of six.filter(x => x !== six[2]))
+      expect(isOn(e, after), e.id).toBe(true)
+  })
+
+  it('names the sounding bend a seventh takes off the chain', () => {
+    const six = LAB_BENDS.slice(0, BEND_SLOT_KEYS.length)
+    const seventh = LAB_BENDS[BEND_SLOT_KEYS.length]!
+    const full = switchedIn(six)
+    const out = bumps(seventh, full)
+    expect(six.map(e => e.group)).toContain(out)
+    const after = { ...full, ...switchPatch(seventh, full, true) }
+    expect(isOn(seventh, after)).toBe(true)
+    expect(
+      isOn(
+        six.find(e => e.group === out)!,
+        after,
+      ),
+    ).toBe(false)
+    expect(bumps(seventh, START)).toBeUndefined()
   })
 
   it.each(EXPERIMENTS)('$id has only presets you can hear', e => {

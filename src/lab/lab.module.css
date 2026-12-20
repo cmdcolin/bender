@@ -148,9 +148,16 @@
   gap: var(--space-lg);
 }
 
-.count {
+.count,
+.note {
   color: var(--fg2);
   font-size: var(--fs-sm);
+}
+
+/* Out of the row while empty, and still in the page, so a screen reader reads
+   the note out when it appears. */
+.note:empty {
+  position: absolute;
 }
 
 /* Every control here is one the app already draws, so it takes the app's own

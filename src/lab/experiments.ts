@@ -388,17 +388,32 @@ export const LAB_BOARD: Partial<Controls> = groove(
 )
 
 // Six slots run bends, and only the bends in them are on the chain. A bend
-// with no slot takes the first one whose bend is silent, or the last.
+// with no slot takes the first one whose bend is silent or bypassed, or the
+// last.
+const silent = (c: Controls, slot: number) => {
+  const b = bendAt(slot)
+  return b === undefined || c[b.mix] === 0 || c[b.mute] === 1
+}
+
+function slotKeyFor(e: Experiment, c: Controls): ControlKey | undefined {
+  if (!BEND_UNITS.some(b => b.group === e.group)) return undefined
+  if (BEND_SLOT_KEYS.some(k => bendAt(c[k])?.group === e.group))
+    return undefined
+  return BEND_SLOT_KEYS.find(k => silent(c, c[k])) ?? BEND_SLOT_KEYS.at(-1)!
+}
+
 function slotFor(e: Experiment, c: Controls): Partial<Controls> {
-  const at = BEND_UNITS.findIndex(b => b.group === e.group)
-  if (at < 0) return {}
-  if (BEND_SLOT_KEYS.some(k => bendAt(c[k])?.group === e.group)) return {}
-  const quiet =
-    BEND_SLOT_KEYS.find(k => {
-      const b = bendAt(c[k])
-      return b === undefined || c[b.mix] === 0
-    }) ?? BEND_SLOT_KEYS.at(-1)!
-  return { [quiet]: at + 1 }
+  const key = slotKeyFor(e, c)
+  if (key === undefined) return {}
+  return { [key]: BEND_UNITS.findIndex(b => b.group === e.group) + 1 }
+}
+
+/** The panel name of the sounding bend that bringing `e` in takes off the
+    chain, when all six slots are sounding. */
+export function bumps(e: Experiment, c: Controls): string | undefined {
+  const key = slotKeyFor(e, c)
+  if (key === undefined || silent(c, c[key])) return undefined
+  return bendAt(c[key])?.group
 }
 
 /** The needs a stage still at stock lacks. A knob the reader has moved stays

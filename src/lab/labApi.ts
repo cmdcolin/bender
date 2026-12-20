@@ -9,7 +9,6 @@ import { formatValue, toPos } from '../ui/slider-scale.ts'
 import { THROWS } from '../ui/throws.ts'
 import {
   EXPERIMENTS,
-  isOn,
   presetsFor,
   startOverPatch,
   type Experiment,
@@ -22,7 +21,9 @@ import {
   letGoWithout,
   openExperiment,
   play,
+  settle,
   switchStage,
+  switchedOn,
 } from './open.ts'
 import {
   loopStates,
@@ -74,7 +75,7 @@ function axis(key: ControlKey, c: Controls) {
   }
 }
 
-const on = (e: Experiment, c: Controls) => e.bed === true || isOn(e, c)
+const on = (e: Experiment, c: Controls) => e.bed === true || switchedOn(e, c)
 
 function describe(e: Experiment) {
   const c = engine.controls.get()
@@ -251,6 +252,7 @@ export const labApi = {
       throw new Error(
         `${found.length > 1 ? `'${name}' starts more than one preset` : `no preset named '${name}'`} on ${e.group}; presets: ${presets.map(p => p.name).join(', ') || 'none'}`,
       )
+    settle(e)
     engine.armStep()
     engine.morphTo(found[0]!.apply(engine.controls.get()), PRESET_MORPH_S)
     return { loaded: found[0]!.name, does: found[0]!.blurb }

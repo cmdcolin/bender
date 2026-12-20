@@ -7,6 +7,7 @@ import { engine } from '../engine/engine.ts'
 import '../ui/testDom.ts'
 import { boardFromLocation } from '../ui/share.ts'
 import { EXPERIMENTS, LAB_BOARD, experimentById } from './experiments.ts'
+import { labApi } from './labApi.ts'
 import { LabPage } from './LabPage.tsx'
 import { experimentHash, forgetOpened, openExperiment } from './open.ts'
 
@@ -243,4 +244,20 @@ test('a stage already set up when first opened is left as it sounds', () => {
   goTo('crusher')
   expect(engine.controls.get().crushMix).toBe(0)
   expect(stagesOn()).toBe(0)
+})
+
+test("a bend that takes a sounding bend's slot says which one it replaced", () => {
+  location.hash = experimentHash('plinky')
+  render(<LabPage />)
+  act(() => {
+    for (const id of ['crusher', 'clipper', 'filter', 'comb', 'glitch', 'ring'])
+      labApi.on(id)
+  })
+  expect(screen.getByRole('status').textContent).toBe('')
+  act(() => {
+    labApi.on('shifter')
+  })
+  expect(screen.getByRole('status').textContent).toMatch(
+    /^The chain holds 6 bends, so Freq shifter replaced \w/,
+  )
 })

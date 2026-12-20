@@ -26,14 +26,17 @@ import styles from './lab.module.css'
 import {
   WITHOUT,
   allOff,
+  bumped,
   experimentFromHash,
   experimentHash,
   holdWithout,
   labHash,
+  leaving,
   letGoWithout,
   mirrorBoard,
   openExperiment,
   play,
+  settle,
   settleHash,
   startOverMoves,
   stepFrom,
@@ -135,6 +138,7 @@ function Presets({ experiment }: { experiment: Experiment }) {
           aria-pressed={standing === p.name}
           title={p.blurb}
           onClick={() => {
+            settle(experiment)
             engine.armStep()
             engine.morphTo(p.apply(engine.controls.get()), PRESET_MORPH_S)
           }}
@@ -179,7 +183,8 @@ function Screen({ running }: { running: boolean }) {
 }
 
 function StageSwitch({ experiment }: { experiment: Experiment }) {
-  const on = useBoardValue(c => isOn(experiment, c))
+  const out = useStoreValue(leaving).has(experiment.id)
+  const on = useBoardValue(c => isOn(experiment, c)) && !out
   if (experiment.bed) return null
   return (
     <ToggleButtonGroup
@@ -228,7 +233,9 @@ export function LabPage() {
       .map(e => e.id)
       .join(' '),
   )
-  const on = new Set(onIds.split(' ').filter(Boolean))
+  const out = useStoreValue(leaving)
+  const on = new Set(onIds.split(' ').filter(id => id !== '' && !out.has(id)))
+  const note = useStoreValue(bumped)
   const group = groupOf(experiment)
   const moves = useStoreValue(loopStates)
   const playing = [...moves.values()].filter(m => m === 'playing').length
@@ -395,6 +402,9 @@ export function LabPage() {
               </button>
             </span>
           )}
+          <span className={styles.note} role="status">
+            {note}
+          </span>
         </div>
         <div className={styles.stage}>
           <Screen running={running} />
