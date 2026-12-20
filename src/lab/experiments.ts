@@ -1,5 +1,5 @@
 import { DEFAULT_CONTROLS, isControlKey } from '../controls.ts'
-import { parseRow } from '../drums.ts'
+import { VOICE_LABELS, parseRow } from '../drums.ts'
 import { MACHINES } from '../machines.ts'
 import { PEDALS as PEDAL_UNITS } from '../pedals.ts'
 import {
@@ -138,11 +138,14 @@ export const EXPERIMENTS: readonly Experiment[] = [
     group: 'Prattle',
     kind: 'speech chip',
     shelf: SOURCES,
-    blurb: "A talking toy's speech chip, its pitch and speed set by one clock.",
+    blurb:
+      "A talking toy's speech chip saying a syllable on each hat, its pitch and speed set by one clock.",
     level: 'talkLevel',
     pad: ['talkClock', 'talkInflect'],
     throws: ['stutter', 'reboot', 'cut'],
-    needs: { talkLevel: 0.7 },
+    // The chip says its phrase once as the board starts, while its level is
+    // still down, so the lab has each hat speak the next syllable.
+    needs: { talkLevel: 0.7, talkStruck: VOICE_LABELS.indexOf('hat') + 1 },
   },
   {
     id: 'crusher',
