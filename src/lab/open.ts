@@ -105,13 +105,15 @@ export function allOff() {
   engine.patch(patch)
 }
 
-const withoutName = (e: Experiment) => `lab: without ${e.group}`
+// One name whatever the stage, so a hold that outlives its stage, as when ]
+// steps on under a finger, is still the hold that letting go releases.
+export const WITHOUT = 'lab: without'
 
 /** The board with the stage switched out for as long as it is held. */
 export const holdWithout = (e: Experiment) =>
-  engine.holdThrow(withoutName(e), switchPatch(e, engine.controls.get(), false))
+  engine.holdThrow(WITHOUT, switchPatch(e, engine.controls.get(), false))
 
-export const letGoWithout = (e: Experiment) => engine.letGoThrow(withoutName(e))
+export const letGoWithout = () => engine.letGoThrow(WITHOUT)
 
 // Run stops whatever is running. From silence it starts the toy's tune and the
 // kit together, the kit brought up if the board has it down.

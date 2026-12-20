@@ -24,6 +24,7 @@ import {
 } from './experiments.ts'
 import styles from './lab.module.css'
 import {
+  WITHOUT,
   allOff,
   experimentFromHash,
   experimentHash,
@@ -73,7 +74,6 @@ function holdProps(press: () => void, release: () => void) {
 function Throws({ experiment }: { experiment: Experiment }) {
   const held = useStoreValue(engine.held)
   const letters = throwKeys(useStoreValue(keymap))
-  const without = `lab: without ${experiment.group}`
   return (
     <div className={styles.throws}>
       {experiment.throws.map(name => {
@@ -101,12 +101,9 @@ function Throws({ experiment }: { experiment: Experiment }) {
       <Tip text={`The board with ${experiment.group} out, while held.`}>
         <button
           type="button"
-          className={held.has(without) ? styles.throwHeld : styles.throw}
-          aria-pressed={held.has(without)}
-          {...holdProps(
-            () => holdWithout(experiment),
-            () => letGoWithout(experiment),
-          )}
+          className={held.has(WITHOUT) ? styles.throwHeld : styles.throw}
+          aria-pressed={held.has(WITHOUT)}
+          {...holdProps(() => holdWithout(experiment), letGoWithout)}
         >
           <span className={styles.letter} />
           <span>without</span>

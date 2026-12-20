@@ -97,6 +97,26 @@ Then ask Claude Code to open the public URL, or
 | `bender.queue(write, when?)`           | lands the writes made inside `write` on the kit's step at the next bar, the next bar divisible by `when`, or `{ bar: 32 }`                                                            |
 | `bender.unqueue()`                     | drops queued writes                                                                                                                                                                   |
 
+## The lab
+
+The lab page at `/bender/lab/` opens one stage of the board at a time. It loads
+`window.bender` on the same board, and adds `window.benderLab` for the page's
+own controls. `benderLab.help` describes the calls.
+
+| Call                                | Effect                                                                           |
+| ----------------------------------- | -------------------------------------------------------------------------------- |
+| `benderLab.stages()`                | every stage with its id, its shelf and whether it is on                          |
+| `benderLab.stage(name?)`            | one stage: the pad's two knobs, its throws and its presets                       |
+| `benderLab.open(name)`              | puts a stage on screen and brings it in                                          |
+| `benderLab.on(name?)`, `off(name?)` | switches a stage in or out, the one on screen when no name is given              |
+| `benderLab.allOff()`                | switches out every stage except the beat and the tune                            |
+| `benderLab.pad(x, y, seconds?)`     | moves the pad's puck, each axis 0 to 1 along its knob's travel, gliding if asked |
+| `benderLab.hold(name, ms?)`         | holds a throw such as `'spin'`, or `'without'` for the board with the stage out  |
+| `benderLab.preset(name, stage?)`    | loads one of a stage's presets                                                   |
+| `benderLab.startOver(name?)`        | puts a stage's knobs back where the lab started them                             |
+| `benderLab.play()`                  | starts the beat and the tune when nothing is running                             |
+| `benderLab.link()`                  | the address of the stage on screen with its board                                |
+
 ## Effects on some machines
 
 Each bend and pedal runs on master, the whole mix, or on a set of machines and

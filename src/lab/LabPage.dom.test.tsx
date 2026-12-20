@@ -179,3 +179,26 @@ test('Start over shows only once there is something to undo', () => {
   expect(engine.controls.get().bits).not.toBe(3)
   expect(startOver()).toBeNull()
 })
+
+test('a hold on without outlives a step to the next stage and still lets go', () => {
+  location.hash = experimentHash('crusher')
+  render(<LabPage />)
+  const without = screen.getByRole('button', { name: /without$/ })
+  fireEvent.pointerDown(without, { pointerId: 1 })
+  expect(engine.held.get().size).toBe(1)
+  goTo('clipper')
+  fireEvent.pointerUp(screen.getByRole('button', { name: /without$/ }), {
+    pointerId: 1,
+  })
+  expect(engine.held.get().size).toBe(0)
+})
+
+test('the pad records a move and plays it until the button stops it', () => {
+  location.hash = experimentHash('crusher')
+  render(<LabPage />)
+  const loop = screen.getByRole('button', { name: 'Record a move' })
+  fireEvent.click(loop)
+  expect(loop.textContent).toBe('Stop recording')
+  fireEvent.click(loop)
+  expect(loop.textContent).toBe('Record a move')
+})

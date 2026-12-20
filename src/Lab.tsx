@@ -1,5 +1,6 @@
 import { engine } from './engine/engine.ts'
 import { LAB_BOARD } from './lab/experiments.ts'
+import { exposeLabApi, LAB_PREFACE } from './lab/labApi.ts'
 import { LabPage } from './lab/LabPage.tsx'
 import { openExperiment, settleHash } from './lab/open.ts'
 import { exposeBenderApi } from './ui/agentApi.ts'
@@ -15,7 +16,8 @@ engine.patch(
   shared ? boardFrom(shared, engine.controls.get()) : { ...LAB_BOARD },
 )
 openExperiment(settleHash())
-exposeBenderApi()
+exposeBenderApi(LAB_PREFACE)
+exposeLabApi()
 
 export default function Lab() {
   return <LabPage />

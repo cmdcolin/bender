@@ -266,6 +266,42 @@
   font-weight: normal;
 }
 
+/* The pad's recorder: a dot that blinks while it records and stays lit while
+   the move plays round. */
+
+.loop {
+  composes: outline from '../ui/button.module.css';
+  align-self: flex-start;
+  color: var(--fg);
+}
+
+.loop::before {
+  content: '';
+  width: 0.55em;
+  height: 0.55em;
+  border-radius: 50%;
+  background: var(--fg4);
+}
+
+.loop[data-state='recording']::before {
+  background: var(--accent);
+  animation: loopBlink 0.8s steps(2) infinite;
+}
+
+.loop[data-state='playing'] {
+  border-color: var(--accent);
+}
+
+.loop[data-state='playing']::before {
+  background: var(--accent);
+}
+
+@keyframes loopBlink {
+  50% {
+    opacity: 0.2;
+  }
+}
+
 /* The throws: held, and let go to spring back. The app's own throw keys. */
 
 .throws {

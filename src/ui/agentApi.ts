@@ -1637,8 +1637,10 @@ export const createBenderApi = () => recorded(rawBenderApi())
 
 export type BenderApi = ReturnType<typeof createBenderApi>
 
-export function exposeBenderApi() {
-  window.bender = createBenderApi()
+/** `preface` opens `help` on a page that has more to script than the board. */
+export function exposeBenderApi(preface = '') {
+  const api = createBenderApi()
+  window.bender = preface ? { ...api, help: `${preface} ${api.help}` } : api
   console.info(
     'window.bender is a scripting API for this page: read bender.help, then call bender.summary()',
   )
