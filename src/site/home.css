@@ -269,13 +269,13 @@
   }
 }
 .cardName {
-  font-size: 0.94rem;
+  font-size: var(--read);
   font-weight: 600;
   color: var(--fg);
 }
 .says {
   color: var(--fg4);
-  font-size: 0.82rem;
+  font-size: var(--read-sm);
   line-height: var(--prose-lh);
 }
 
@@ -314,7 +314,7 @@
 }
 .resumeHead {
   margin: 0 0 0.1rem;
-  font-size: 1rem;
+  font-size: var(--read);
   font-weight: 600;
 }
 .home .resume .resumeCta {
@@ -323,7 +323,7 @@
 }
 .freshLink {
   color: var(--fg3);
-  font-size: 0.9rem;
+  font-size: var(--read-sm);
 }
 .freshLink:hover,
 .freshLink:focus-visible {
@@ -417,7 +417,7 @@
 .autosaves summary {
   width: fit-content;
   color: var(--fg4);
-  font-size: 0.88rem;
+  font-size: var(--read-sm);
   cursor: pointer;
 }
 .autosaves summary:hover {
@@ -481,6 +481,6 @@
 }
 .whyCaption {
   padding-top: 0.35rem;
-  font-size: 0.85rem;
+  font-size: var(--read-sm);
   color: var(--fg4);
 }

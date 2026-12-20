@@ -30,8 +30,8 @@ importers:
         specifier: ^19.3.1
         version: 19.3.1(react@19.3.1)
       skillet-shared:
-        specifier: ^0.12.0
-        version: 0.12.0(astro@7.4.7(@types/node@26.6.6)(yaml@2.9.1))(firebase@13.2.0(@types/react@19.3.0)(react@19.3.1))
+        specifier: ^0.13.0
+        version: 0.13.0(astro@7.4.7(@types/node@26.6.6)(yaml@2.9.1))(firebase@13.2.0(@types/react@19.3.0)(react@19.3.1))
     devDependencies:
       '@testing-library/dom':
         specifier: ^10.4.2
@@ -2414,8 +2414,8 @@ packages:
   sisteransi@1.0.5:
     resolution: {integrity: sha512-bLGGlR1QxBcynn2d5YmDX4MGjlZvy2MRBDRNHLJ8VI6l6+9FUiyTFNJ0IveOSP0bcXgVDPRcfGqA0pjaqUpfVg==}
 
-  skillet-shared@0.12.0:
-    resolution: {integrity: sha512-u90teAIkULMO9epjbrCkncGNWrzu+6XgemLW9Bm/9X9s+FMuziMX2uHFY5HIIm/QIyFwPAU9K28x37M19FoQRA==}
+  skillet-shared@0.13.0:
+    resolution: {integrity: sha512-v/Vr/qjY3z+W+EwRrYdPdKWFyqVXs9md8KQ3BPKGi2PrpIPFn8BGuyE+LM1GhZKXRdZG6cmLiLEecFNhsxscpg==}
     peerDependencies:
       astro: ^7.4.2
       firebase: ^13.1.0
@@ -5069,7 +5069,7 @@ snapshots:
 
   sisteransi@1.0.5: {}
 
-  skillet-shared@0.12.0(astro@7.4.7(@types/node@26.6.6)(yaml@2.9.1))(firebase@13.2.0(@types/react@19.3.0)(react@19.3.1)):
+  skillet-shared@0.13.0(astro@7.4.7(@types/node@26.6.6)(yaml@2.9.1))(firebase@13.2.0(@types/react@19.3.0)(react@19.3.1)):
     dependencies:
       astro: 7.4.7(@types/node@26.6.6)(yaml@2.9.1)
       firebase: 13.2.0(@types/react@19.3.0)(react@19.3.1)
