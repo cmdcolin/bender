@@ -1,5 +1,6 @@
-/* The lab: experiments down the left, the one on screen to the right with the
-   scope, the pad and the throws over the stage's own panel. */
+/* The lab: stages down the left, and the one on screen to the right: what it
+   is, the transport, the scope beside the pad, the throws, its presets, and
+   its whole panel folded at the bottom. */
 
 .lab {
   display: grid;
@@ -12,6 +13,8 @@
   font-family: var(--font);
 }
 
+/* The stages */
+
 .sidebar {
   position: sticky;
   top: var(--space-lg);
@@ -20,26 +23,20 @@
   overflow-y: auto;
 }
 
-.sideHead {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
 .title {
   margin: 0;
   font-size: var(--fs-lg);
   font-weight: 600;
 }
 
-.menuToggle {
-  display: none;
-}
-
 .lede {
-  margin: var(--space-sm) 0 var(--space-lg);
+  margin: var(--space-sm) 0 0;
   color: var(--fg3);
   font-size: var(--fs-sm);
+}
+
+.picker {
+  display: none;
 }
 
 .shelfTitle {
@@ -76,6 +73,19 @@
   color: var(--fg);
 }
 
+.name {
+  display: flex;
+  gap: var(--space-sm);
+  align-items: center;
+}
+
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
 .kind {
   display: block;
   color: var(--fg3);
@@ -83,7 +93,12 @@
   font-weight: normal;
 }
 
+/* The stage on screen */
+
 .main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
   min-width: 0;
   outline: none;
 }
@@ -92,9 +107,13 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-md);
-  align-items: end;
+  align-items: start;
   justify-content: space-between;
-  margin-bottom: var(--space-md);
+}
+
+.titles {
+  min-width: 0;
+  max-width: 60ch;
 }
 
 .head h1 {
@@ -102,16 +121,41 @@
   font-size: var(--fs-xl);
 }
 
-.verbs {
+.blurb {
+  margin: var(--space-xs) 0 0;
+  color: var(--fg2);
+  font-size: var(--fs-md);
+}
+
+.verbs,
+.transport,
+.count {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-sm);
+  align-items: center;
+}
+
+.transport {
+  gap: var(--space-lg);
+}
+
+.count {
+  color: var(--fg2);
+  font-size: var(--fs-sm);
 }
 
 .verb,
 .verbOn,
-.throw,
-.throwOn {
+.play,
+.playOn,
+.preset,
+.presetOn,
+.more,
+.step,
+.pick {
   display: inline-flex;
+  gap: var(--space-sm);
   align-items: center;
   height: var(--ctl-h);
   padding: 0 var(--space-md);
@@ -121,41 +165,103 @@
   color: var(--fg);
   font: inherit;
   font-size: var(--fs);
+  line-height: 1;
   text-decoration: none;
+  white-space: nowrap;
   cursor: pointer;
 }
 
 .verb:hover,
-.throw:hover {
+.play:hover,
+.preset:hover,
+.more:hover,
+.step:hover,
+.pick:hover {
   border-color: var(--border-hover);
 }
 
 .verbOn,
-.throwOn {
+.playOn,
+.presetOn {
   border-color: var(--accent);
   background: var(--ctl-on-bg);
 }
 
+.play,
+.playOn {
+  height: calc(var(--ctl-h) + 10px);
+  padding: 0 var(--space-lg);
+  font-size: var(--fs-md);
+  font-weight: 600;
+}
+
+.key {
+  padding: 1px 5px;
+  border: 1px solid var(--border-quiet);
+  border-radius: 3px;
+  color: var(--fg3);
+  font-family: var(--mono);
+  font-size: var(--fs-2xs);
+  font-weight: normal;
+}
+
 .stage {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 260px;
+  grid-template-columns: minmax(0, 1fr) 300px;
   gap: var(--space-lg);
-  margin-bottom: var(--space-lg);
+}
+
+.screen {
+  position: relative;
+  min-height: 220px;
 }
 
 .scope {
   display: block;
   width: 100%;
   height: 100%;
-  min-height: 200px;
   border-radius: var(--surface-radius);
   background: var(--screen);
 }
 
-.hands {
+.cover,
+.notice {
+  position: absolute;
+  inset: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-md);
+  gap: var(--space-sm);
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  color: var(--fg2);
+  text-align: center;
+}
+
+.cover p {
+  margin: 0;
+}
+
+.notice {
+  padding: var(--space-lg);
+  color: var(--danger);
+}
+
+.bigPlay {
+  height: 56px;
+  padding: 0 var(--space-2xl);
+  border: 0;
+  border-radius: var(--pill-radius);
+  background: var(--accent);
+  color: var(--accent-ink);
+  font: inherit;
+  font-size: var(--fs-lg);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.hands {
+  min-width: 0;
 }
 
 .padWrap {
@@ -201,27 +307,102 @@
   font-weight: normal;
 }
 
+/* The throws: held, and let go to spring back. */
+
 .throws {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--space-sm);
 }
 
 .throw,
 .throwOn {
-  flex: 1;
-  justify-content: center;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  align-items: start;
+  min-height: 64px;
+  padding: var(--space-sm) var(--space-md);
+  border: 1px solid var(--border);
+  border-radius: var(--ctl-radius);
+  background: var(--surface-raised);
+  color: var(--fg);
+  font: inherit;
+  text-align: left;
   user-select: none;
   touch-action: none;
+  cursor: pointer;
+}
+
+.throw:hover {
+  border-color: var(--border-hover);
+}
+
+.throwOn {
+  border-color: var(--accent);
+  background: var(--ctl-on-bg);
+}
+
+.throwName {
+  font-size: var(--fs-md);
+  font-weight: 600;
+}
+
+.throwSays {
+  color: var(--fg3);
+  font-size: var(--fs-xs);
+}
+
+.throwOn .throwSays {
+  color: var(--fg2);
+}
+
+.throw .key,
+.throwOn .key {
+  position: absolute;
+  top: var(--space-sm);
+  right: var(--space-sm);
+}
+
+.presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+
+.more {
+  border-style: dashed;
+  color: var(--fg2);
 }
 
 .panel {
   min-width: 0;
+  /* The app's panel is drawn for a desktop; on a phone its rows scroll inside
+     the fold rather than widening the page. */
+  overflow-x: auto;
+  border-top: 1px solid var(--border-quiet);
+  padding-top: var(--space-sm);
+}
+
+.panel summary {
+  padding: var(--space-xs) 0;
+  color: var(--fg2);
+  font-size: var(--fs-md);
+  cursor: pointer;
+}
+
+.panel[open] summary {
+  margin-bottom: var(--space-sm);
 }
 
 @media (max-width: 800px) {
   .lab {
     grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-md);
+    padding: var(--space-md);
+    /* Room for the transport, which sits along the bottom edge. */
+    padding-bottom: calc(80px + env(safe-area-inset-bottom));
   }
 
   .sidebar {
@@ -229,32 +410,66 @@
     max-height: none;
   }
 
-  .menuToggle {
-    display: inline-flex;
-    align-items: center;
-    height: var(--ctl-h);
-    padding: 0 var(--space-md);
-    border: 1px solid var(--border);
-    border-radius: var(--ctl-radius);
-    background: var(--surface-raised);
-    color: var(--fg);
-    font: inherit;
-    font-size: var(--fs);
-    line-height: 1;
-    cursor: pointer;
+  .sideHead {
+    display: none;
+  }
+
+  .picker {
+    display: flex;
+    gap: var(--space-sm);
+  }
+
+  .pick {
+    flex: 1;
+    justify-content: center;
+    font-weight: 600;
   }
 
   .shelves[data-open='false'] {
     display: none;
   }
 
+  .head h1 {
+    font-size: var(--fs-lg);
+  }
+
   .stage {
     grid-template-columns: minmax(0, 1fr);
   }
 
+  .screen {
+    min-height: 140px;
+  }
+
   .hands {
     width: 100%;
-    max-width: 320px;
+    max-width: 300px;
     margin: 0 auto;
+  }
+
+  .throws {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .throw .key,
+  .throwOn .key {
+    display: none;
+  }
+
+  .transport {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 5;
+    justify-content: space-between;
+    padding: var(--space-sm) var(--space-md)
+      calc(var(--space-sm) + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--border);
+    background: var(--bg);
+  }
+
+  .transport .key {
+    display: none;
   }
 }

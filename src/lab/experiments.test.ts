@@ -12,8 +12,12 @@ import {
   EXPERIMENTS,
   LAB_BOARD,
   groupOf,
+  isOn,
+  levelOn,
   missingNeeds,
+  presetsFor,
   startOverPatch,
+  switchPatch,
 } from './experiments.ts'
 
 const START = { ...DEFAULT_CONTROLS, ...LAB_BOARD }
@@ -55,5 +59,24 @@ describe('lab experiments', () => {
   it('starts the kit over on the lab beat, not an empty pattern', () => {
     const clatter = EXPERIMENTS.find(e => e.id === 'clatter')!
     expect(startOverPatch(clatter).drumKick).toBe(LAB_BOARD.drumKick)
+  })
+
+  it.each(EXPERIMENTS)('$id is on once opened, and switches off and on', e => {
+    expect(groupKeys(e.group)).toContain(e.level)
+    expect(levelOn(e)).toBeGreaterThan(0)
+    const opened = { ...START, ...missingNeeds(e, START) }
+    expect(isOn(e, opened)).toBe(true)
+    const off = { ...opened, ...switchPatch(e, opened, false) }
+    expect(isOn(e, off)).toBe(false)
+    const back = { ...off, ...switchPatch(e, off, true) }
+    expect(isOn(e, back)).toBe(true)
+  })
+
+  it.each(EXPERIMENTS)('$id has only presets you can hear', e => {
+    for (const p of presetsFor(e)) {
+      const after = p.apply(START)
+      expect(isOn(e, after), p.name).toBe(true)
+      expect(p.stands(after), p.name).toBe(true)
+    }
   })
 })

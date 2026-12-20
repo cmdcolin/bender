@@ -1,5 +1,7 @@
 import { DEFAULT_CONTROLS, isControlKey } from '../controls.ts'
 import { parseRow } from '../drums.ts'
+import { MACHINES } from '../machines.ts'
+import { PEDALS as PEDAL_UNITS } from '../pedals.ts'
 import {
   BEND_SLOT_KEYS,
   BENDS as BEND_UNITS,
@@ -7,6 +9,8 @@ import {
   bendAt,
   groupKeys,
 } from '../ui/controls/index.ts'
+import { applyCut, CUTS, cutStands } from '../ui/presets/cuts.ts'
+import { applyRig, rigStands, rigsFor } from '../ui/presets/rigs.ts'
 
 import type { ControlKey, Controls } from '../controls.ts'
 import type { Group } from '../ui/controls/index.ts'
@@ -20,13 +24,21 @@ export interface Experiment {
   group: string
   /** What it is, under its name. */
   kind: string
+  /** What it does to the sound, in a sentence. */
+  blurb: string
   shelf: Shelf
+  /** The knob that makes it heard: its level, its mix or its amount. */
+  level: ControlKey
+  /** The beat and the tune every other stage plays through. It stays on, so
+      it has no switch and no place in the count of stages on. */
+  bed?: true
   /** The two knobs the pad sweeps, across and up. */
   pad: readonly [ControlKey, ControlKey]
   /** The throws beside the pad, by name. */
   throws: readonly string[]
   /** What it takes to hear the stage at all, put in when the stage is still at
-      stock: a bend with its mix at zero is a bend that is not there. */
+      stock: a bend with its mix at zero is a bend that is not there. Holds
+      `level` unless the stage boots audible. */
   needs?: Partial<Controls>
 }
 
@@ -49,6 +61,10 @@ export const EXPERIMENTS: readonly Experiment[] = [
     group: 'Plinky',
     kind: 'toy keyboard',
     shelf: SOURCES,
+    blurb:
+      'A toy keyboard chip playing its demo tune. Speed up its clock and let its voices leak into each other.',
+    level: 'chipLevel',
+    bed: true,
     pad: ['chipClockX', 'chipCrosstalk'],
     throws: ['brake', 'reboot', 'unplug'],
   },
@@ -57,6 +73,10 @@ export const EXPERIMENTS: readonly Experiment[] = [
     group: 'Clatter',
     kind: 'toy drums',
     shelf: SOURCES,
+    blurb:
+      'A toy drum machine playing a plain beat. Tune and decay stretch every hit.',
+    level: 'drumLevel',
+    bed: true,
     pad: ['drumTune', 'drumDecay'],
     throws: ['drop', 'stutter', 'cut'],
   },
@@ -65,6 +85,9 @@ export const EXPERIMENTS: readonly Experiment[] = [
     group: 'Glint',
     kind: 'FM chip',
     shelf: SOURCES,
+    blurb:
+      'A four-voice FM chip playing along with the toy. Brightness and feedback take it from bells to noise.',
+    level: 'fmLevel',
     pad: ['fmBright', 'fmFeedback'],
     throws: ['stutter', 'stop', 'cut'],
     needs: { fmLevel: 0.6 },
@@ -74,6 +97,9 @@ export const EXPERIMENTS: readonly Experiment[] = [
     group: 'Growler',
     kind: 'mono synth',
     shelf: SOURCES,
+    blurb:
+      'A mono synth with a resonant filter. Sweep the cutoff and push the emphasis.',
+    level: 'monoLevel',
     pad: ['monoCutoff', 'monoEmph'],
     throws: ['dive', 'stutter', 'stop'],
     needs: { monoLevel: 0.6 },
@@ -83,6 +109,9 @@ export const EXPERIMENTS: readonly Experiment[] = [
     group: 'Chaos osc',
     kind: 'cross-modulated oscillators',
     shelf: SOURCES,
+    blurb:
+      'Two oscillators modulating each other. Turn up the cross-mod for chaos.',
+    level: 'oscLevel',
     pad: ['oscAHz', 'oscXmod'],
     throws: ['dive', 'crush', 'stop'],
     needs: { oscLevel: 0.4 },
@@ -92,6 +121,9 @@ export const EXPERIMENTS: readonly Experiment[] = [
     group: 'Crusher',
     kind: 'bit crusher',
     shelf: BENDS,
+    blurb:
+      'Throws away bits and sample rate, so the sound turns gritty and aliased.',
+    level: 'crushMix',
     pad: ['srHz', 'bits'],
     throws: ['crush', 'stutter', 'cut'],
     needs: { crushMix: 1, bits: 6, srHz: 8000 },
@@ -101,6 +133,8 @@ export const EXPERIMENTS: readonly Experiment[] = [
     group: 'Clipper',
     kind: 'distortion',
     shelf: BENDS,
+    blurb: 'Drives the signal into a clipping circuit until it distorts.',
+    level: 'distMix',
     pad: ['distToneHz', 'driveDb'],
     throws: ['crush', 'drop', 'cut'],
     needs: { distMix: 1, driveDb: 24 },
@@ -110,6 +144,9 @@ export const EXPERIMENTS: readonly Experiment[] = [
     group: 'Screech filter',
     kind: 'resonant filter',
     shelf: BENDS,
+    blurb:
+      'A resonant filter that screams once the resonance passes self-oscillation.',
+    level: 'filtMix',
     pad: ['filtHz', 'filtRes'],
     throws: ['dive', 'stutter', 'stop'],
     needs: { filtMix: 1, filtHz: 1200, filtRes: 0.9 },
@@ -119,6 +156,9 @@ export const EXPERIMENTS: readonly Experiment[] = [
     group: 'Comb',
     kind: 'comb filter',
     shelf: BENDS,
+    blurb:
+      'A short delay fed back on itself, so everything rings at one pitch.',
+    level: 'combMix',
     pad: ['combHz', 'combFb'],
     throws: ['spin', 'stutter', 'cut'],
     needs: { combMix: 0.8, combFb: 0.9 },
@@ -128,6 +168,9 @@ export const EXPERIMENTS: readonly Experiment[] = [
     group: 'Glitch buffer',
     kind: 'stutter buffer',
     shelf: BENDS,
+    blurb:
+      'Grabs short slices of the sound and repeats or reverses them at random.',
+    level: 'glitchMix',
     pad: ['glitchSliceMs', 'glitchProb'],
     throws: ['stutter', 'stop', 'reboot'],
     needs: { glitchMix: 1, glitchProb: 0.5 },
@@ -137,6 +180,8 @@ export const EXPERIMENTS: readonly Experiment[] = [
     group: 'Ring mod',
     kind: 'ring modulator',
     shelf: BENDS,
+    blurb: 'Multiplies the sound by a carrier for bell-like, metallic tones.',
+    level: 'ringMix',
     pad: ['ringHz', 'ringDepth'],
     throws: ['dive', 'stutter', 'cut'],
     needs: { ringMix: 0.8 },
@@ -146,6 +191,9 @@ export const EXPERIMENTS: readonly Experiment[] = [
     group: 'Freq shifter',
     kind: 'frequency shifter',
     shelf: BENDS,
+    blurb:
+      'Moves every frequency up by the same number of hertz, so the harmonics stop lining up.',
+    level: 'shiftMix',
     pad: ['shiftHz', 'shiftFb'],
     throws: ['spin', 'stop', 'cut'],
     needs: { shiftMix: 0.8 },
@@ -155,6 +203,8 @@ export const EXPERIMENTS: readonly Experiment[] = [
     group: 'Codec',
     kind: 'broken audio codec',
     shelf: BENDS,
+    blurb: 'A low-bitrate audio codec dropping packets and misreading bits.',
+    level: 'codecMix',
     pad: ['codecRate', 'codecLoss'],
     throws: ['stutter', 'reboot', 'cut'],
     needs: { codecMix: 1 },
@@ -164,6 +214,9 @@ export const EXPERIMENTS: readonly Experiment[] = [
     group: 'Octave',
     kind: 'octave divider',
     shelf: BENDS,
+    blurb:
+      'Divides the pitch down an octave or two, the way a cheap octave pedal tracks a note.',
+    level: 'octMix',
     pad: ['octBreakHz', 'octSub'],
     throws: ['dive', 'drop', 'stop'],
     needs: { octMix: 1 },
@@ -173,6 +226,8 @@ export const EXPERIMENTS: readonly Experiment[] = [
     group: 'Gnash',
     kind: 'fuzz pedal',
     shelf: PEDALS,
+    blurb: 'A fuzz pedal on a battery you can run down.',
+    level: 'stompMix',
     pad: ['stompTone', 'stompDrive'],
     throws: ['drop', 'crush', 'cut'],
     needs: { stompMix: 1, stompLevel: 0.7 },
@@ -182,6 +237,8 @@ export const EXPERIMENTS: readonly Experiment[] = [
     group: 'Wraith',
     kind: 'tape echo',
     shelf: PEDALS,
+    blurb: 'A tape echo. Push the feedback past 1 and the repeats run away.',
+    level: 'dlyMix',
     pad: ['delayMs', 'dlyFb'],
     throws: ['spin', 'brake', 'cut'],
     needs: { dlyMix: 0.6 },
@@ -191,6 +248,8 @@ export const EXPERIMENTS: readonly Experiment[] = [
     group: 'Boing',
     kind: 'spring reverb',
     shelf: PEDALS,
+    blurb: 'A spring reverb tank. Hold crash to kick it.',
+    level: 'revMix',
     pad: ['revDecayS', 'revBoing'],
     throws: ['crash', 'stop', 'cut'],
     needs: { revMix: 0.5 },
@@ -200,6 +259,8 @@ export const EXPERIMENTS: readonly Experiment[] = [
     group: 'Ember',
     kind: 'valve amp',
     shelf: PEDALS,
+    blurb: 'A valve guitar amp and its speaker.',
+    level: 'ampMix',
     pad: ['ampTreble', 'ampGain'],
     throws: ['drop', 'crush', 'cut'],
     needs: { ampMix: 1, ampLevel: 0.7 },
@@ -209,6 +270,8 @@ export const EXPERIMENTS: readonly Experiment[] = [
     group: 'Feedback bus',
     kind: 'the board fed back into itself',
     shelf: BOARD,
+    blurb: "Sends the board's output back into its input.",
+    level: 'fbAmt',
     pad: ['fbDelayMs', 'fbAmt'],
     throws: ['spin', 'stop', 'cut'],
     needs: { fbAmt: 0.5 },
@@ -218,6 +281,9 @@ export const EXPERIMENTS: readonly Experiment[] = [
     group: 'Tape machine',
     kind: 'the master tape',
     shelf: BOARD,
+    blurb:
+      'Records the whole mix to worn tape, with wow, flutter and dropouts.',
+    level: 'tapeMix',
     pad: ['tapeWow', 'tapeDrop'],
     throws: ['brake', 'stop', 'stutter'],
     needs: { tapeMix: 1 },
@@ -227,6 +293,8 @@ export const EXPERIMENTS: readonly Experiment[] = [
     group: 'Brownout',
     kind: 'a supply that sags',
     shelf: BOARD,
+    blurb: 'A power supply that sags and drops out under load.',
+    level: 'brownAmt',
     pad: ['brownRate', 'brownAmt'],
     throws: ['reboot', 'unplug', 'stop'],
     needs: { brownAmt: 0.4 },
@@ -286,4 +354,67 @@ export function startOverPatch(e: Experiment): Partial<Controls> {
   const out: Partial<Controls> = {}
   for (const k of groupKeys(e.group)) out[k] = start[k]
   return { ...out, ...e.needs, ...slotFor(e, { ...DEFAULT_CONTROLS, ...out }) }
+}
+
+const MUTES = new Map<string, ControlKey>([
+  ...BEND_UNITS.map(b => [b.group, b.mute] as const),
+  ...PEDAL_UNITS.map(p => [p.group, p.mute] as const),
+  ...MACHINES.flatMap(m => ('mute' in m ? [[m.name, m.mute] as const] : [])),
+])
+
+/** Where `level` sits when the stage is brought in. */
+export const levelOn = (e: Experiment): number =>
+  e.needs?.[e.level] ?? DEFAULT_CONTROLS[e.level]
+
+/** Whether the stage is adding anything to what you hear. */
+export function isOn(e: Experiment, c: Controls): boolean {
+  const mute = MUTES.get(e.group)
+  return (
+    c[e.level] > 0 &&
+    (mute === undefined || c[mute] === 0) &&
+    Object.keys(slotFor(e, c)).length === 0
+  )
+}
+
+/** The writes that switch the stage in or out. Out bypasses it where it has a
+    bypass, so its settings come back with it, and turns it down where not. */
+export function switchPatch(
+  e: Experiment,
+  c: Controls,
+  on: boolean,
+): Partial<Controls> {
+  const mute = MUTES.get(e.group)
+  if (!on) return mute ? { [mute]: 1 } : { [e.level]: 0 }
+  return {
+    ...(mute ? { [mute]: 0 } : {}),
+    ...(c[e.level] > 0 ? {} : { [e.level]: levelOn(e) }),
+    ...slotFor(e, c),
+  }
+}
+
+/** A named setting of the stage, off the app's own cuts and rigs. */
+export interface Preset {
+  name: string
+  blurb: string
+  apply: (c: Controls) => Controls
+  stands: (c: Controls) => boolean
+}
+
+export function presetsFor(e: Experiment): Preset[] {
+  // Applied, then switched in, so a preset is always one you can hear.
+  const heard = (c: Controls) => ({ ...c, ...switchPatch(e, c, true) })
+  return [
+    ...rigsFor(e.group).map(rig => ({
+      name: rig.name,
+      blurb: rig.blurb,
+      apply: (c: Controls) => heard(applyRig(rig, c)),
+      stands: (c: Controls) => rigStands(rig, c),
+    })),
+    ...CUTS.filter(cut => cut.group === e.group).map(cut => ({
+      name: cut.name,
+      blurb: cut.blurb,
+      apply: (c: Controls) => heard(applyCut(cut, c)),
+      stands: (c: Controls) => cutStands(cut, c),
+    })),
+  ]
 }
