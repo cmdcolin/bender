@@ -125,6 +125,8 @@ const SCRIPTS: Record<string, string> = {
     'drives window.bender in headless Chrome and checks what bender.listen reports',
   agentreel:
     "records a real Claude Code session driving the app in Chrome, with the app's sound, to clips/agent-drive.mp4",
+  labreel:
+    "films the lab playing itself through window.benderLab, with the page's sound, to clips/lab.mp4 and its poster",
   agenttrim:
     'cuts the silent start and the tail off an agentreel take, leaving the groove between uncut',
   arrive:
