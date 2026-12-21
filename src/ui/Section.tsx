@@ -21,6 +21,7 @@ import {
   type Group,
   type SliderDef,
 } from './controls/index.ts'
+import { intoOf } from './controls/jacks.ts'
 import { useBoardValue, useStoreValue } from './ControlsContext.ts'
 import { MuteCap } from './DeviceVerbs.tsx'
 import { foldDrawing, zoomFor } from './drawingFor.tsx'
@@ -75,10 +76,14 @@ import { TuneRoll } from './TuneRoll.tsx'
 
 const ROWS_BY_GROUP = new Map<string, SliderDef[]>()
 
+// The rows whose readouts share a width. The jack's own key is left out: the
+// cap in the header draws it, and its readout can name every line at once.
 function panelRows(group: Group): SliderDef[] {
   let rows = ROWS_BY_GROUP.get(group.name)
   if (!rows) {
+    const jack = intoOf(group.name)
     rows = groupKeys(group)
+      .filter(key => key !== jack)
       .map(key => SLIDER_BY_KEY.get(key))
       .filter(def => def !== undefined)
     ROWS_BY_GROUP.set(group.name, rows)
