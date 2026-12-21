@@ -4,7 +4,7 @@ import { engine } from '../engine/engine.ts'
 import { appUrl } from '../site/paths.ts'
 import { useBoardValue, useStoreValue } from '../ui/ControlsContext.ts'
 import { isTyping, pressesSpace } from '../ui/isTyping.ts'
-import { keymap, throwKeys } from '../ui/keymap.ts'
+import { keymap, noteKeys, throwKeys } from '../ui/keymap.ts'
 import { read, write } from '../ui/persist.ts'
 import { Scope } from '../ui/Scope.tsx'
 import { OpenGroup } from '../ui/Section.tsx'
@@ -15,6 +15,7 @@ import { Tip } from '../ui/Tip.tsx'
 import { ToggleButtonGroup } from '../ui/ToggleButtonGroup.tsx'
 import {
   EXPERIMENTS,
+  KEYED,
   SHELVES,
   groupOf,
   isOn,
@@ -41,6 +42,7 @@ import {
   startOverMoves,
   stepFrom,
   switchStage,
+  toggleStage,
 } from './open.ts'
 import { loopStates, stopAllLoops } from './padLoops.ts'
 import { XYPad } from './XYPad.tsx'
@@ -238,6 +240,7 @@ export function LabPage() {
   const note = useStoreValue(bumped)
   const group = groupOf(experiment)
   const moves = useStoreValue(loopStates)
+  const letters = noteKeys(useStoreValue(keymap))
   const playing = [...moves.values()].filter(m => m === 'playing').length
 
   useThrowKeys()
@@ -264,6 +267,13 @@ export function LabPage() {
         play()
       } else if (e.key === '[' || e.key === ']') {
         go(stepFrom(experimentFromHash(location.hash), e.key === ']' ? 1 : -1))
+      } else {
+        // A letter switches its stage; with shift it opens it instead.
+        const stage = KEYED[noteKeys(keymap.get()).indexOf(e.key.toLowerCase())]
+        if (!stage || e.repeat) return
+        e.preventDefault()
+        if (e.shiftKey) go(stage)
+        else toggleStage(stage)
       }
     }
     window.addEventListener('hashchange', onHash)
@@ -281,7 +291,8 @@ export function LabPage() {
           <p className={styles.title}>Lab</p>
           <p className={styles.lede}>
             One stage at a time, all on one board. A dot marks a stage that is
-            on, a ring one whose pad is moving.
+            on, a ring one whose pad is moving. A bend's or pedal's letter
+            switches it, and shift with the letter opens it.
           </p>
         </div>
         <div className={styles.picker}>
@@ -337,6 +348,11 @@ export function LabPage() {
                             className={styles.moving}
                             aria-label="move playing"
                           />
+                        )}
+                        {KEYED.includes(e) && (
+                          <kbd className={styles.hotkey}>
+                            {letters[KEYED.indexOf(e)]}
+                          </kbd>
                         )}
                       </span>
                       <span className={styles.kind}>{e.kind}</span>

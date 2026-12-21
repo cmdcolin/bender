@@ -14,8 +14,10 @@ import {
   switchPatch,
   type Experiment,
 } from './experiments.ts'
+import { loopStates, movesText } from './padLoops.ts'
 
 const HASH_KEY = 'e'
+const MOVES_KEY = 'm'
 
 export const experimentHash = (id: string) => `#${HASH_KEY}=${id}`
 
@@ -25,10 +27,19 @@ const askedId = (hash: string) =>
 export const experimentFromHash = (hash: string): Experiment =>
   experimentById(askedId(hash))
 
-/** The address for a stage with the board beside it, in the app's own form,
-    so a reload or a copied link brings back the sound as well as the page. */
-export const labHash = (id: string) =>
-  `#${boardHash(`${HASH_KEY}=${id}`, engine.controls.get())}`
+/** The address for a stage with the board and the playing moves beside it,
+    the board in the app's own form, so a reload or a copied link brings back
+    the sound as well as the page. */
+export function labHash(id: string) {
+  const q = new URLSearchParams({ [HASH_KEY]: id })
+  const moves = movesText()
+  if (moves !== '') q.set(MOVES_KEY, moves)
+  return `#${boardHash(q.toString(), engine.controls.get())}`
+}
+
+/** The moves an address carries, as `movesText` wrote them. */
+export const movesFromHash = (hash: string) =>
+  new URLSearchParams(hash.replace(/^#/, '')).get(MOVES_KEY)
 
 /** The stage the address asks for, with the address rewritten when it named
     one the lab does not have. */
@@ -58,12 +69,14 @@ export function mirrorBoard(): () => void {
     if (document.visibilityState === 'hidden') flush()
   }
   const off = engine.controls.subscribe(write)
+  const offMoves = loopStates.subscribe(write)
   window.addEventListener('hashchange', write)
   window.addEventListener('pagehide', flush)
   document.addEventListener('visibilitychange', onHide)
   write()
   return () => {
     off()
+    offMoves()
     clearTimeout(id)
     window.removeEventListener('hashchange', write)
     window.removeEventListener('pagehide', flush)
@@ -244,6 +257,10 @@ export function switchStage(e: Experiment, on: boolean) {
   if (on) bringIn(e, switchPatch(e, engine.controls.get(), true))
   else takeOut(e)
 }
+
+/** Switches the stage the other way from how it stands. */
+export const toggleStage = (e: Experiment) =>
+  switchStage(e, !switchedOn(e, engine.controls.get()))
 
 /** Every stage but the beat and the tune switched out, in one undo step. */
 export function allOff() {

@@ -10,7 +10,7 @@ import { engine } from '../engine/engine.ts'
 import { createStore } from '../listeners.ts'
 import { sliderFor } from '../ui/controls/index.ts'
 import { fromPos } from '../ui/slider-scale.ts'
-import { experimentById, type Experiment } from './experiments.ts'
+import { EXPERIMENTS, experimentById, type Experiment } from './experiments.ts'
 
 import type { Controls } from '../controls.ts'
 
@@ -51,6 +51,15 @@ export const loopStates = createStore<ReadonlyMap<string, LoopState>>(new Map())
 /** Where each playing move has its pad right now. */
 export const loopAt = createStore<ReadonlyMap<string, PadAt>>(new Map())
 
+/** The path of each move, as far as it has been recorded, so the pad can
+    draw where a move goes. */
+export const loopPaths = createStore<ReadonlyMap<string, readonly PadAt[]>>(
+  new Map(),
+)
+
+const publishPaths = () =>
+  loopPaths.set(new Map([...loops].map(([id, l]) => [id, l.path])))
+
 const clamp01 = (v: number) => Math.min(Math.max(v, 0), 1)
 
 export const padPatch = (e: Experiment, at: PadAt): Partial<Controls> => ({
@@ -80,6 +89,7 @@ const beatMs = () =>
 
 function publish() {
   loopStates.set(new Map([...loops].map(([id, l]) => [id, l.state])))
+  publishPaths()
 }
 
 function step() {
@@ -165,6 +175,7 @@ export function handOn(e: Experiment, to: PadAt) {
   const t = now - l.started
   l.path.push({ x: clamp01(to.x), y: clamp01(to.y), t })
   if (t >= LONGEST_MS) finish(e.id, l)
+  else publishPaths()
 }
 
 /** A move written out rather than recorded: the pad passes through each place
@@ -176,4 +187,66 @@ export function sweep(e: Experiment, places: readonly PadAt[], ms: number) {
     t: (i * ms) / places.length,
   }))
   playPath(e.id, path, ms)
+}
+
+// The moves that are playing, written into the address beside the board, so
+// a copied link plays them too. Each is the stage, its lap in ms, and its path
+// sampled at even times round the lap, each place two characters, one for
+// each axis at 64 steps.
+const DIGITS =
+  'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'
+const STEPS = DIGITS.length - 1
+const SAMPLE_MS = 125
+const SAMPLES = [4, 64] as const
+
+const digit = (v: number) => DIGITS[Math.round(clamp01(v) * STEPS)]!
+
+/** The playing moves as text for the address, or '' when none plays. */
+export function movesText(): string {
+  const out: string[] = []
+  for (const [id, l] of loops) {
+    if (l.state !== 'playing') continue
+    const n = Math.min(
+      Math.max(Math.round(l.lap / SAMPLE_MS), SAMPLES[0]),
+      SAMPLES[1],
+    )
+    let places = ''
+    for (let i = 0; i < n; i++) {
+      const p = pointAt(l.path, (i * l.lap) / n)
+      places += digit(p.x) + digit(p.y)
+    }
+    out.push(`${id}:${Math.round(l.lap)}:${places}`)
+  }
+  return out.join(',')
+}
+
+/** The moves `text` names, read back; a part that does not read is skipped. */
+export function readMoves(
+  text: string,
+): { id: string; lap: number; places: PadAt[] }[] {
+  return text.split(',').flatMap(part => {
+    const [id, lapText, places = ''] = part.split(':')
+    const lap = Number(lapText)
+    if (
+      !EXPERIMENTS.some(e => e.id === id) ||
+      !(lap > 0) ||
+      places.length < 4 ||
+      places.length % 2 !== 0
+    )
+      return []
+    const at: PadAt[] = []
+    for (let i = 0; i < places.length; i += 2) {
+      const x = DIGITS.indexOf(places[i]!)
+      const y = DIGITS.indexOf(places[i + 1]!)
+      if (x < 0 || y < 0) return []
+      at.push({ x: x / STEPS, y: y / STEPS })
+    }
+    return [{ id: id!, lap: Math.min(lap, 120_000), places: at }]
+  })
+}
+
+/** Plays the moves `text` names, each round its own lap. */
+export function playMoves(text: string | null) {
+  for (const m of readMoves(text ?? ''))
+    sweep(experimentById(m.id), m.places, m.lap)
 }

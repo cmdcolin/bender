@@ -117,7 +117,7 @@ own controls. `benderLab.help` describes the calls.
 | `benderLab.preset(name, stage?)`          | loads one of a stage's presets                                                                                                              |
 | `benderLab.startOver(name?)`              | puts a stage's knobs back where the lab started them                                                                                        |
 | `benderLab.play()`                        | starts the beat and the tune when nothing is running                                                                                        |
-| `benderLab.link()`                        | the address of the stage on screen with its board                                                                                           |
+| `benderLab.link()`                        | the address of the stage on screen with its board and the moves playing                                                                     |
 
 ## Effects on some machines
 

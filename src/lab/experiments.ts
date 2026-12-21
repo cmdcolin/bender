@@ -367,6 +367,12 @@ export const EXPERIMENTS: readonly Experiment[] = [
   },
 ]
 
+/** The stages a letter switches: the bends, then the pedals, in the list's
+    order, one to each of the sixteen letters the app plays notes on. */
+export const KEYED: readonly Experiment[] = EXPERIMENTS.filter(
+  e => e.shelf === BENDS || e.shelf === PEDALS,
+)
+
 export const experimentById = (id: string | null): Experiment =>
   EXPERIMENTS.find(e => e.id === id) ?? EXPERIMENTS[0]!
 

@@ -8,6 +8,7 @@ import styles from './lab.module.css'
 import {
   handOn,
   loopAt,
+  loopPaths,
   loopStates,
   padPatch,
   toggleLoop,
@@ -15,8 +16,44 @@ import {
 } from './padLoops.ts'
 
 import type { Experiment } from './experiments.ts'
+import type { PadAt } from './padLoops.ts'
 
 const clamp01 = (v: number) => Math.min(Math.max(v, 0), 1)
+
+const GRID = [0.25, 0.5, 0.75]
+
+// The pad's places as SVG points, up the pad being down the drawing.
+const points = (path: readonly PadAt[], closed: boolean) =>
+  (closed && path.length > 0 ? [...path, path[0]!] : path)
+    .map(p => `${p.x.toFixed(3)},${(1 - p.y).toFixed(3)}`)
+    .join(' ')
+
+// The quarter lines, and the move's path: growing as it records, and the
+// whole loop, closed, while it plays.
+function Trace({ id, state }: { id: string; state: LoopState }) {
+  const path = useStoreValue(loopPaths).get(id) ?? []
+  return (
+    <svg
+      className={styles.trace}
+      viewBox="0 0 1 1"
+      preserveAspectRatio="none"
+      aria-hidden="true"
+    >
+      {GRID.map(v => (
+        <g key={v} className={v === 0.5 ? styles.middle : styles.quarter}>
+          <line x1={v} y1={0} x2={v} y2={1} />
+          <line x1={0} y1={v} x2={1} y2={v} />
+        </g>
+      ))}
+      {state !== 'idle' && path.length > 1 && (
+        <polyline
+          className={state === 'playing' ? styles.path : styles.pathLive}
+          points={points(path, state === 'playing')}
+        />
+      )}
+    </svg>
+  )
+}
 
 const LABELS: Record<LoopState, string> = {
   idle: 'Record a move',
@@ -86,6 +123,7 @@ export function XYPad({ experiment }: { experiment: Experiment }) {
           byHand(px + d[0], py + d[1])
         }}
       >
+        <Trace id={experiment.id} state={looping} />
         <span
           className={styles.puck}
           style={{ left: `${px * 100}%`, bottom: `${py * 100}%` }}

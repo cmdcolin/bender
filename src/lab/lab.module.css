@@ -94,6 +94,14 @@
   border-radius: 50%;
 }
 
+/* The letter that switches the stage, at the row's far end. */
+.hotkey {
+  margin-left: auto;
+  color: var(--fg4);
+  font-family: var(--mono);
+  font-size: var(--fs-xs);
+}
+
 .kind {
   display: block;
   color: var(--fg3);
@@ -257,6 +265,46 @@
 .pad:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+
+/* The quarter lines under the puck, and the path a move takes. */
+.trace {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.trace line,
+.trace polyline {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+}
+
+.quarter {
+  stroke: var(--border-quiet);
+}
+
+.middle {
+  stroke: var(--border);
+}
+
+.path,
+.pathLive {
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.path {
+  opacity: 0.45;
+}
+
+.pathLive {
+  opacity: 0.8;
 }
 
 .puck {

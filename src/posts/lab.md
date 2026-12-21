@@ -26,7 +26,8 @@ presets. Every stage shares one board, so a stage left on keeps sounding under
 the next.
 
 Press Record a move, drag the pad, and press the button again. The move plays
-round on the beat and keeps playing after you open another stage.
+round on the beat and keeps playing after you open another stage, and a copied
+link plays it too. Each bend and pedal has a letter that switches it on and off.
 
 The recording is a script calling `window.benderLab`, and the caption shows each
 call as it runs. The

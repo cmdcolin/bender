@@ -43,7 +43,7 @@ const HELP = `window.benderLab plays the bender lab, one stage of the board at a
 - pad(0.2, 0.9) puts the puck there, each axis 0 to 1 along its knob; pad(0.2, 0.9, 4) glides for 4 s.
 - sweep([[0.1, 0.2], [0.9, 0.8]], { bars: 2 }, 'wraith') plays the pad round those places every 2 bars, or every n seconds for a number, and keeps going. moves() lists them; still('wraith') stops one, still() all.
 - hold('spin', 2000) holds a throw for 2 seconds; hold('without') takes the stage out.
-- preset('name') loads a stage preset, startOver() resets its knobs, play() starts the beat, link() gives the address.`
+- preset('name') loads a stage preset, startOver() resets its knobs, play() starts the beat, link() gives the address with the moves.`
 
 const WITHOUT = 'without'
 const HOLD_MS = [100, 8000] as const
