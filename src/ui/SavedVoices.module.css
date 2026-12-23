@@ -1,15 +1,3 @@
-/* The library button in the panel's chrome, and the popover it opens. */
-
-.trigger {
-  composes: outline from './button.module.css';
-}
-
-/* A write that did not land. Red for as long as the ✕ is up, because two of the
-   three ways to save happen with this menu shut. */
-.triggerBad {
-  composes: outlineDanger from './button.module.css';
-}
-
 .body {
   display: flex;
   flex-direction: column;

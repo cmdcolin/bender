@@ -11,14 +11,17 @@ import './testDom.ts'
 // under test is the question, and that a press that cannot land yet still says
 // something.
 
-const saveBtn = () => screen.getByRole('button', { name: 'save' })
+const save = () => {
+  fireEvent.click(screen.getByRole('button', { name: 'board' }))
+  fireEvent.click(screen.getByRole('button', { name: 'save' }))
+}
 const dialog = () => screen.queryByRole('dialog', { name: 'why sign in' })
 
 test('save with nobody signed in asks the question, and names the board', () => {
   render(<App />)
   expect(dialog()).toBe(null)
 
-  fireEvent.click(saveBtn())
+  save()
   const card = screen.getByRole('dialog', { name: 'why sign in' })
   // The board is the stock one, so the name it offers is the preset it stands
   // on — and the dialog says which board is waiting on the answer.
@@ -57,8 +60,9 @@ test('the card shows the home page it is asking for an account to fill', () => {
 
 // Signed out there is no list to open, so `sign in` is the only box about the
 // account.
-test('with nobody signed in the library button gives way to the sign-in', () => {
+test('with nobody signed in the board menu offers no saved voices', () => {
   render(<App />)
-  expect(screen.queryByRole('button', { name: 'saved' })).toBe(null)
+  fireEvent.click(screen.getByRole('button', { name: 'board' }))
+  expect(screen.queryByRole('button', { name: /^saved voices/ })).toBe(null)
   expect(screen.getByRole('button', { name: 'sign in' })).toBeTruthy()
 })

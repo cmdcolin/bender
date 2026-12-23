@@ -4,12 +4,20 @@ Open the app and press keys. Type the letters printed on them, or click.
 
 ![The whole app: keyboards, a drum box and pedals on the bench, the header and the signal path map.](../public/guide/guide-app.jpg)
 
-![The header: random, mutate, drift, arc, reset, save, presets, share.](../public/guide/guide-header.jpg)
+![The header of the panel.](../public/guide/guide-header.jpg)
 
-**random** rolls a board, **presets** lists the named ones, **share** copies a
-link holding the whole board. Picking a preset or **random** starts a stopped
-board. **Space** stops and starts it. The speaker mutes everything, for a board
-that rings on by itself.
+**randomize** rolls a board, **undo** and **redo** step back and forth, and
+**presets** lists the named ones. Picking a preset or **randomize** starts a
+stopped board. **Space** stops and starts it. The speaker mutes everything, for
+a board that rings on by itself.
+
+**board ▾** has **share**, which copies a link holding the whole board, along
+with **save**, **reset**, **morph** (how long a change takes to arrive) and
+**land** (which downbeat it waits for). **more ways to randomize** holds the
+named rolls, **mutate**, **drift** and **arc**. While the board drifts,
+**randomize** becomes **stop drifting**.
+
+**sign in** is at the top of the panel, and the **☰** menu has sign out.
 
 Machines a board leaves silent fold to a row of names. Press one to bring it
 back.
@@ -136,8 +144,8 @@ Amber cables carry notes, purple cables carry drum hits.
 
 [![The arc's controls: Crazy, the arc's shape, its length in bars, glide or jump, and a wild roll.](../public/guide/guide-arc.jpg)](https://cmdcolin.github.io/bender/app/#p=1AaMAQ&v=3 'open this in the app')
 
-**arc** swings the board toward a wild twin of itself and back, in time with the
-kit.
+**arc**, under **more ways to randomize**, swings the board toward a wild twin
+of itself and back, in time with the kit.
 
 ## On a phone
 

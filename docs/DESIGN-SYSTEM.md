@@ -56,14 +56,17 @@ sets a control's height whatever font the system supplies.
   Variants: `actionOn` (running), `actionQuiet`, `actionPicked`, and the bend
   board's two-row keys `actionKey`, `actionKeyHeld`, `actionKeyFixed`,
   `actionKeyQuiet`
-- **outline:** header and toolbar chrome in a faint outline at the body size
-  (presets, random, add instrument, bend keys). Variants: `outlineOn` for
-  something running (arc, drift, a morph in flight), `outlineChosen` for an open
-  drawer or view (presets, meters, bend keys), `outlineWaiting`,
-  `outlineDanger`, `outlineIcon`, `outlineSelect`, and the split pair
-  `splitMain` / `splitCaret(On)`. `outline`, `outlineOn`, `outlineChosen` and
-  `outlineIcon` are shared with videoskillet's `ui.module.css` through the
-  `outline-kind` and `outline-states` sync regions
+- **solid:** the panel's top row, a flat fill with bright text. Variants:
+  `solidOn` for something running (a drift, the arc, a morph in flight),
+  `solidChosen` for the open presets, `solidWaiting`, `solidDanger`,
+  `solidIcon`, `solidSelect`
+- **outline:** toolbar chrome in a faint outline at the body size (add
+  instrument, bend keys). Variants: `outlineOn` for something running (a meter
+  or key that is running), `outlineChosen` for an open drawer or view (meters,
+  bend keys), `outlineWaiting`, `outlineDanger`, `outlineIcon`, `outlineSelect`.
+  `outline`, `outlineOn`, `outlineChosen` and `outlineIcon` are shared with
+  videoskillet's `ui.module.css` through the `outline-kind` and `outline-states`
+  sync regions
 - **chip:** every plain verb in a panel (cuts, rolls, + mod, tap, add a stage,
   ×). Variants: `chipOn`, `chipOff`, `chipDanger`, `chipLit` for a row that
   moves on its own, `chipBound` for a row a controller holds, `chipEmpty` for an

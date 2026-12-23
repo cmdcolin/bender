@@ -1,0 +1,119 @@
+/* The gap under the row is the header's. */
+.row {
+  align-items: center;
+  margin-bottom: var(--space-xs);
+}
+
+/* `randomize` takes what the other buttons leave, so the row ends on both of
+   the panel's edges. */
+.roll {
+  flex: 1;
+}
+
+.wide {
+  flex: 1;
+}
+
+.row .wide {
+  padding-inline: var(--space-md);
+}
+
+.shown {
+  composes: solidChosen from './button.module.css';
+}
+
+.running {
+  composes: solidOn from './button.module.css';
+}
+
+.bad {
+  composes: solidDanger from './button.module.css';
+}
+
+.digits {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Two buttons sharing an edge. */
+.pair {
+  display: flex;
+  flex: 1;
+}
+
+.pair > button,
+.cell > button {
+  flex: 1 1 auto;
+}
+
+.pair > button:not(:first-child),
+.cell > button:not(:first-child) {
+  margin-left: -1px;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+.pair > button:not(:last-child),
+.cell > button:not(:last-child) {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.sizer {
+  composes: solid from './button.module.css';
+  visibility: hidden;
+}
+
+.cell {
+  position: absolute;
+  inset: 0;
+  display: flex;
+}
+
+.cell > button:not(:only-child):last-child {
+  flex: none;
+}
+
+.flight {
+  composes: solid from './button.module.css';
+  position: relative;
+  overflow: hidden;
+}
+
+.fill {
+  position: absolute;
+  inset: 0;
+  background: var(--accent);
+  opacity: 0.35;
+  transform-origin: left;
+}
+
+.over {
+  position: relative;
+}
+
+/* A drift or the arc adds a button, which a phone has no width for, so presets
+   and the board menu take a line of their own and fill it. */
+@media (max-width: 760px) {
+  .crowded > div:last-child {
+    flex-basis: 100%;
+  }
+  .crowded > div:last-child > * {
+    flex: 1;
+  }
+}
+
+/* Tight, so the row stays on one line of a 390px phone, and of the desktop
+   panel while the arc is up. */
+div.row {
+  column-gap: var(--space-xs);
+}
+
+.row .sizer {
+  padding-inline: 5px;
+}
+
+@media (pointer: coarse) {
+  .row button {
+    padding-inline: 5px;
+  }
+}

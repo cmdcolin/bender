@@ -9,9 +9,11 @@ import { openStage } from './openStage.ts'
 import './testDom.ts'
 import * as wild from './wild.ts'
 
-test('the arc button turns Crazy up, opens Output and reads the arc', () => {
+test('arc turns Crazy up, opens Output and reads the arc in the top row', () => {
   const setWild = vi.spyOn(engine, 'setWild')
   render(<App />)
+  fireEvent.click(screen.getByRole('button', { name: 'board' }))
+  fireEvent.click(screen.getByRole('button', { name: /^more ways/ }))
   fireEvent.click(screen.getByRole('button', { name: 'arc' }))
   expect(engine.controls.get().arcDepth).toBe(0.7)
   expect(openStage.get()).toBe('Output')

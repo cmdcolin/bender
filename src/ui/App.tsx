@@ -1,33 +1,22 @@
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  useSyncExternalStore,
-  type DragEvent,
-} from 'react'
+import { useCallback, useEffect, useRef, useState, type DragEvent } from 'react'
 
-import { STEPS } from '../drums.ts'
 import { engine } from '../engine/engine.ts'
-import { PHRASE_LOCKS } from '../engine/phraseClock.ts'
 import { FromThePad } from '../lab/KeptBoard.tsx'
 import { play } from '../lab/open.ts'
 import { PlayView } from '../lab/PlayView.tsx'
 import { followHash, toBench, toPlay } from '../lab/visit.ts'
 import { pocketUrl, siteRoot } from '../site/paths.ts'
-import { versionLabel } from '../version.ts'
 import { AboutDialog } from './AboutDialog.tsx'
-import { Account } from './Account.tsx'
+import { SignInButton, SignOutRow } from './Account.tsx'
 import { ActivityPanel } from './ActivityPanel.tsx'
 import styles from './App.module.css'
 import { linkArc } from './arcLink.ts'
 import { BodyPad } from './BodyPad.tsx'
 import { ChainMap } from './ChainMap.tsx'
 import { GROUPS } from './controls/index.ts'
-import { useControlValue, useStoreValue } from './ControlsContext.ts'
-import { Dice } from './Dice.tsx'
+import { useStoreValue } from './ControlsContext.ts'
 import { useDrumKeys } from './drumKeys.ts'
-import { add, clearAdded, confine, confineToOne } from './fitted.ts'
+import { add, clearAdded } from './fitted.ts'
 import { HuntDialog } from './HuntDialog.tsx'
 import { Instruments } from './Instruments.tsx'
 import { isTyping, pressesSpace } from './isTyping.ts'
@@ -39,26 +28,17 @@ import { Menu } from './Menu.tsx'
 import { menuItem } from './menuItems.ts'
 import { midi } from './midi.ts'
 import { MidiButton, MidiMenuItem, MidiSheet } from './MidiPanel.tsx'
-import {
-  MORPH_LABELS,
-  MORPH_SECONDS,
-  morphSetting,
-  PHRASE_LOCK_LABELS,
-  setMorph,
-  setPhraseLock,
-  type MorphSeconds,
-} from './morph.ts'
+import { morphSetting, setMorph } from './morph.ts'
 import { forgetStaleStage, openStage } from './openStage.ts'
 import { read, write } from './persist.ts'
 import { PinnedStrip } from './PinnedStrip.tsx'
 import { Presets } from './PresetRow.tsx'
-import { mutate, presetNameFor } from './presets/index.ts'
+import { presetNameFor } from './presets/index.ts'
 import { pickBoard } from './quiet.ts'
 import { aimAt } from './reveal.ts'
 import { SavedVoices } from './SavedVoices.tsx'
 import { OpenGroup } from './Section.tsx'
 import { boardFrom, boardFromUrl, boardHash } from './share.ts'
-import { ShareButton } from './ShareButton.tsx'
 import { PathHint } from './Shelf.tsx'
 import { StageList } from './StageList.tsx'
 import { resetBoard } from './starterBoard.ts'
@@ -66,184 +46,34 @@ import { StartOverlay } from './StartOverlay.tsx'
 import { dragging } from './tapeDrop.ts'
 import { Tip } from './Tip.tsx'
 import { ToggleButtonGroup } from './ToggleButtonGroup.tsx'
+import { TopRow } from './TopRow.tsx'
 import { Transport } from './Transport.tsx'
 import { useBoardUrl } from './useBoardUrl.ts'
 import { useCurrentSession } from './useCurrentSession.ts'
-import { useSavedVoices, type VoiceFlash } from './useSavedVoices.ts'
+import { useSavedVoices } from './useSavedVoices.ts'
 import { useSyncedPrefs } from './useSyncedPrefs.ts'
 import { view } from './view.ts'
 import { suggestVoiceName, type SavedVoice } from './voiceModel.ts'
 import { WhySignInDialog } from './WhySignInDialog.tsx'
 
+import type { CloudUser } from './cloud.ts'
+
 const PRESETS_KEY = 'bender.presetsShown'
-
-const MUTATE_HELP =
-  'Keeps this board and nudges the controls of the stages on it a little way off where they sit. The tempo stays put and the timed things land back on the grid — shift for a wild nudge, alt for a gentle one.'
-
-const DRIFT_HELP =
-  'Lets the stages on the board nudge themselves somewhere near where they stand, one stage at a time, every fifteen seconds or every run of the land lock, forever. None of it lands in the walk, so one undo puts back the board you set drifting.'
-
-const nudged = (amount: number) => {
-  const current = engine.controls.get()
-  return confine(mutate(current, amount, Math.random), current, Math.random)
-}
-
-const SAVE_HELP =
-  'Keeps the board on screen as a voice, under the name the saved menu is offering. ctrl+S does the same. Saving again under that name overwrites that voice.'
-
-const SAVE_SIGNED_OUT_HELP =
-  'Keeps the board on screen under a name, on your account. Press it to read what an account is for; the board you are looking at is saved as soon as you sign in.'
-
-const morphLabel = (seconds: MorphSeconds) => `morph: ${MORPH_LABELS[seconds]}`
-
-const SLOT_LABELS = [
-  ...MORPH_SECONDS.map(morphLabel),
-  'stop here',
-  'on the one',
-  `in ${Math.max(...PHRASE_LOCKS)} bars`,
-]
-
-// Every label the slot can show is laid out hidden in one grid cell, so the
-// slot keeps the width of the widest and the row holds still when a morph
-// starts.
-function MorphControl(props: {
-  seconds: MorphSeconds
-  drifting: boolean
-  onSet: (s: MorphSeconds) => void
-}) {
-  return (
-    <span className={styles.morphSlot}>
-      {SLOT_LABELS.map(label => (
-        <span className={styles.morphSizer} key={label} aria-hidden>
-          {label}
-        </span>
-      ))}
-      <MorphFace {...props} />
-    </span>
-  )
-}
-
-function MorphFace(props: {
-  seconds: MorphSeconds
-  drifting: boolean
-  onSet: (s: MorphSeconds) => void
-}) {
-  const progress = useSyncExternalStore(
-    engine.morphProgress.subscribe,
-    engine.morphProgress.get,
-  )
-  const waiting = useStoreValue(engine.waiting)
-  return waiting !== null && !props.drifting ? (
-    <Waiting tick={waiting.tick} />
-  ) : progress !== null && !props.drifting ? (
-    <Tip
-      text={`Travelling over ${props.seconds}s. Press to stop here and keep the half-way board — grabbing a slider does the same.`}
-    >
-      <button className={styles.flight} onClick={() => engine.stopMorph()}>
-        <span
-          className={styles.flightFill}
-          style={{ transform: `scaleX(${progress})` }}
-        />
-        <span className={styles.flightLabel}>stop here</span>
-      </button>
-    </Tip>
-  ) : (
-    <Tip
-      text={
-        props.seconds > 0
-          ? `Presets, random, mutate and reset travel to the new board over ${props.seconds}s instead of cutting to it.`
-          : 'Presets, random, mutate and reset land in one frame. Pick a duration and they travel there instead — which is where the sounds between two presets live.'
-      }
-    >
-      <select
-        className={styles.morph}
-        value={props.seconds}
-        onChange={e => {
-          const picked = MORPH_SECONDS.find(s => String(s) === e.target.value)
-          if (picked !== undefined) props.onSet(picked)
-        }}
-      >
-        {MORPH_SECONDS.map(s => (
-          <option key={s} value={s}>
-            {morphLabel(s)}
-          </option>
-        ))}
-      </select>
-    </Tip>
-  )
-}
-
-// A change held for the downbeat, counting down the bars to it.
-function Waiting({ tick }: { tick: number }) {
-  const bars = useSyncExternalStore(engine.meter.subscribe, () =>
-    Math.max(Math.ceil((tick - engine.meter.get().tick) / STEPS), 1),
-  )
-  return (
-    <Tip text="The change lands on the downbeat the lock is waiting for. Press to call it off and keep the board as it stands.">
-      <button className={styles.flight} onClick={() => engine.stopMorph()}>
-        <span className={styles.flightLabel}>
-          {bars === 1 ? 'on the one' : `in ${bars} bars`}
-        </span>
-      </button>
-    </Tip>
-  )
-}
-
-function PhraseLockControl() {
-  const bars = useStoreValue(engine.phraseLock)
-  return (
-    <Tip
-      text={
-        bars === 0
-          ? 'Presets, random, mutate, reset, cuts, drift and the kit’s patterns set off at once. Pick a run of bars and, while the kit runs, they wait to land on its next downbeat.'
-          : `While the kit runs, presets, random, mutate, reset, cuts, drift and the kit’s patterns wait to land on the next downbeat of ${bars === 1 ? 'a bar' : `${bars} bars`}; a morph sets off early so it arrives there.`
-      }
-    >
-      <select
-        className={styles.morph}
-        value={bars}
-        onChange={e => {
-          const picked = PHRASE_LOCKS.find(b => String(b) === e.target.value)
-          if (picked !== undefined) setPhraseLock(picked)
-        }}
-      >
-        {PHRASE_LOCKS.map(b => (
-          <option key={b} value={b}>{`land: ${PHRASE_LOCK_LABELS[b]}`}</option>
-        ))}
-      </select>
-    </Tip>
-  )
-}
-
-function SteadyLabel({
-  widest,
-  children,
-}: {
-  widest: string
-  children: string
-}) {
-  return (
-    <span className={styles.holdsWidest}>
-      {children !== widest && (
-        <span className={styles.widest} aria-hidden>
-          {widest}
-        </span>
-      )}
-      <span>{children}</span>
-    </span>
-  )
-}
 
 function AppMenu({
   signedIn,
   coarse,
   onWhy,
   onMidi,
+  user,
+  onSignOut,
 }: {
   signedIn: boolean
   coarse: boolean
   onWhy: () => void
   onMidi: () => void
+  user: CloudUser | null
+  onSignOut: () => void
 }) {
   const [open, setOpen] = useState(false)
   const [button, setButton] = useState<HTMLButtonElement | null>(null)
@@ -307,173 +137,12 @@ function AppMenu({
           >
             {drawings ? 'hide stage diagrams' : 'show stage diagrams'}
           </button>
+          {user === null || (
+            <SignOutRow user={user} onSignOut={pick(onSignOut)} />
+          )}
         </Menu>
       )}
     </>
-  )
-}
-
-const ARC_HELP =
-  'Swing the board between the board you set and a wild twin of it, over bars. The first press turns Crazy up and opens its controls under Output; the button then shows how far into the wild twin the board stands.'
-
-function ArcButton() {
-  const depth = useControlValue('arcDepth')
-  const at = useSyncExternalStore(engine.meter.subscribe, () =>
-    Math.round(engine.meter.get().arc * 100),
-  )
-  return (
-    <Tip text={ARC_HELP}>
-      <button
-        className={depth > 0 ? styles.btnOn : styles.btn}
-        onClick={e => {
-          if (depth <= 0) engine.set('arcDepth', 0.7)
-          openStage.set('Output')
-          aimAt('arcDepth', e.currentTarget)
-        }}
-      >
-        <SteadyLabel widest="arc 100%">
-          {depth > 0 ? `arc ${at}%` : 'arc'}
-        </SteadyLabel>
-      </button>
-    </Tip>
-  )
-}
-
-function SaveButton({
-  saveFlash,
-  signedIn,
-  onSave,
-}: {
-  saveFlash: VoiceFlash['kind'] | undefined
-  signedIn: boolean
-  onSave: () => void
-}) {
-  return (
-    <Tip text={signedIn ? SAVE_HELP : SAVE_SIGNED_OUT_HELP}>
-      <button
-        className={saveFlash === 'failed' ? styles.btnBad : styles.btn}
-        onClick={() => onSave()}
-      >
-        <SteadyLabel widest="saved ✓">
-          {saveFlash === 'saved'
-            ? 'saved ✓'
-            : saveFlash === 'failed'
-              ? 'save ✕'
-              : 'save'}
-        </SteadyLabel>
-      </button>
-    </Tip>
-  )
-}
-
-function BoardVerbs({
-  seconds,
-  drifting,
-  onLanded,
-  onSetMorph,
-}: {
-  seconds: MorphSeconds
-  drifting: boolean
-  onLanded: (landed: boolean) => void
-  onSetMorph: (s: MorphSeconds) => void
-}) {
-  return (
-    <div className={styles.group}>
-      <Dice seconds={seconds} onLanded={onLanded} />
-      <Tip text={MUTATE_HELP}>
-        <button
-          className={styles.btn}
-          onClick={e =>
-            engine.morphTo(
-              nudged(e.shiftKey ? 0.3 : e.altKey ? 0.04 : 0.12),
-              seconds,
-            )
-          }
-        >
-          mutate
-        </button>
-      </Tip>
-      <Tip
-        text={
-          drifting
-            ? 'stop drifting and keep the board wherever it has got to'
-            : DRIFT_HELP
-        }
-      >
-        <button
-          className={drifting ? styles.btnOn : styles.btn}
-          onClick={() =>
-            drifting
-              ? engine.stopDrift()
-              : engine.startDrift(() => {
-                  const current = engine.controls.get()
-                  return confineToOne(
-                    mutate(current, 0.1, Math.random),
-                    current,
-                    Math.random,
-                  )
-                })
-          }
-        >
-          <SteadyLabel widest="drifting…">
-            {drifting ? 'drifting…' : 'drift'}
-          </SteadyLabel>
-        </button>
-      </Tip>
-      {drifting && (
-        <Tip text="Stop drifting and go back to where it was ten seconds ago.">
-          <button
-            className={styles.btn}
-            onClick={() => engine.driftBack(10, seconds)}
-          >
-            ⟲ 10s
-          </button>
-        </Tip>
-      )}
-      <ArcButton />
-      <MorphControl seconds={seconds} drifting={drifting} onSet={onSetMorph} />
-      <Tip text="Back to the board a new tab opens with, and every stage you added off the map. It lands in the walk, so undo brings back the controls you were on.">
-        <button
-          className={styles.btn}
-          onClick={() => {
-            clearAdded()
-            resetBoard(seconds)
-          }}
-        >
-          reset
-        </button>
-      </Tip>
-    </div>
-  )
-}
-
-// Pinned to the top right with both buttons always drawn, so nothing to its
-// left can push undo out from under the pointer.
-function History({ seconds }: { seconds: MorphSeconds }) {
-  const walk = useStoreValue(engine.history)
-  return (
-    <div className={`${styles.group} ${styles.history}`}>
-      <Tip text="Steps back through the boards you have been through (ctrl+z).">
-        <button
-          className={styles.menuBtn}
-          aria-label="undo"
-          onClick={() => engine.undo(seconds)}
-          disabled={!walk.past.length}
-        >
-          ↶
-        </button>
-      </Tip>
-      <Tip text="Steps forward again (ctrl+shift+z).">
-        <button
-          className={styles.menuBtn}
-          aria-label="redo"
-          onClick={() => engine.redo(seconds)}
-          disabled={!walk.future.length}
-        >
-          ↷
-        </button>
-      </Tip>
-    </div>
   )
 }
 
@@ -726,7 +395,6 @@ export function App(props: { openedFromLink?: boolean }) {
                     alt=""
                   />
                   <span className={styles.wordmark}>bender</span>
-                  <span className={styles.brandVersion}>{versionLabel}</span>
                 </button>
               </Tip>
               <div className={styles.chrome}>
@@ -737,6 +405,51 @@ export function App(props: { openedFromLink?: boolean }) {
                     setShowMidi(o => !o)
                   }}
                 />
+                <SignInButton
+                  user={lib.user}
+                  status={lib.status}
+                  onSignIn={lib.signIn}
+                />
+                <AppMenu
+                  signedIn={signedIn}
+                  coarse={coarse}
+                  onWhy={() => setWhy({ pending: null })}
+                  onMidi={() => {
+                    toBench()
+                    setShowMidi(true)
+                  }}
+                  user={lib.user}
+                  onSignOut={lib.signOut}
+                />
+              </div>
+            </div>
+            <TopRow
+              seconds={morphSeconds}
+              drifting={drifting}
+              onSetMorph={setMorph}
+              onLanded={setLanded}
+              presetsShown={presetsShown}
+              onTogglePresets={() => showPresets(!presetsShown)}
+              saveFlash={lib.flash?.kind}
+              signedIn={signedIn}
+              onSave={askSave}
+              onCopyLink={() => copyLink(boardQuery())}
+              onReset={() => {
+                clearAdded()
+                resetBoard(morphSeconds)
+              }}
+              onArc={from => {
+                // The arc's controls are on the board, which the MIDI view
+                // stands in for.
+                toBench()
+                setShowMidi(false)
+                if (engine.controls.get().arcDepth <= 0)
+                  engine.set('arcDepth', 0.7)
+                openStage.set('Output')
+                aimAt('arcDepth', from)
+              }}
+              savedCount={lib.status === 'ready' ? lib.voices.length : null}
+              voices={
                 <SavedVoices
                   voices={lib.voices}
                   recent={lib.recent}
@@ -750,54 +463,10 @@ export function App(props: { openedFromLink?: boolean }) {
                   onOpen={openVoice}
                   onDelete={lib.deleteVoice}
                   onCopyLink={voice => copyLink(voice.query)}
-                  flash={lib.flash}
-                  status={lib.status}
                   error={lib.error}
                 />
-                <Account
-                  user={lib.user}
-                  status={lib.status}
-                  onSignIn={lib.signIn}
-                  onSignOut={lib.signOut}
-                />
-                <AppMenu
-                  signedIn={signedIn}
-                  coarse={coarse}
-                  onWhy={() => setWhy({ pending: null })}
-                  onMidi={() => {
-                    toBench()
-                    setShowMidi(true)
-                  }}
-                />
-              </div>
-            </div>
-            <div className={styles.bar}>
-              <div className={styles.group}>
-                <Tip text="Named boards to jump to. Drag one sideways to stop part way there.">
-                  <button
-                    className={presetsShown ? styles.btnShown : styles.btn}
-                    aria-pressed={presetsShown}
-                    onClick={() => showPresets(!presetsShown)}
-                  >
-                    presets
-                  </button>
-                </Tip>
-                <SaveButton
-                  saveFlash={lib.flash?.kind}
-                  signedIn={signedIn}
-                  onSave={askSave}
-                />
-                <ShareButton onCopy={() => copyLink(boardQuery())} />
-                <PhraseLockControl />
-              </div>
-              <History seconds={morphSeconds} />
-              <BoardVerbs
-                seconds={morphSeconds}
-                drifting={drifting}
-                onLanded={setLanded}
-                onSetMorph={setMorph}
-              />
-            </div>
+              }
+            />
           </header>
           <aside
             ref={board}

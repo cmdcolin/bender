@@ -7,6 +7,10 @@
 .header {
   flex: none;
   padding: var(--space-xs) var(--space-lg) var(--space-2xs);
+  /* The gutter the panel under it keeps for its scrollbar, so the row ends
+     where the map does. */
+  overflow: hidden;
+  scrollbar-gutter: stable;
 }
 
 /* CROSS_REPO_SYNC(masthead-title-row) */
@@ -46,19 +50,11 @@
 .brand:hover .wordmark {
   color: #fff;
 }
-.brandVersion {
-  font-size: var(--fs-2xs);
-  font-weight: 400;
-  letter-spacing: var(--caps-track);
-  color: #ffffff70;
-  align-self: flex-end;
-}
-
 .chrome {
   flex-shrink: 0;
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: var(--space-xs);
   margin-left: auto;
 }
 
@@ -191,27 +187,11 @@
 }
 
 .menuBtn {
-  composes: outlineIcon from './button.module.css';
+  composes: solidIcon from './button.module.css';
 }
 
 .btn {
-  composes: outline from './button.module.css';
-}
-
-.btnBad {
-  composes: outlineDanger from './button.module.css';
-}
-
-.btnOn {
-  composes: outlineOn from './button.module.css';
-}
-
-.btnShown {
-  composes: outlineChosen from './button.module.css';
-}
-
-.morph {
-  composes: outlineSelect from './button.module.css';
+  composes: solid from './button.module.css';
 }
 
 /* CROSS_REPO_SYNC(morph-slot) */
@@ -223,35 +203,6 @@
   grid-area: 1 / 1;
 }
 /* CROSS_REPO_SYNC_END(morph-slot) */
-
-.morphSizer {
-  composes: outlineSelect from './button.module.css';
-  visibility: hidden;
-}
-
-.morphSlot > select,
-.morphSlot > button {
-  position: absolute;
-  inset: 0;
-}
-
-.flight {
-  composes: outlineOn from './button.module.css';
-  position: relative;
-  overflow: hidden;
-}
-
-.flightFill {
-  position: absolute;
-  inset: 0;
-  background: var(--accent);
-  opacity: 0.28;
-  transform-origin: left;
-}
-
-.flightLabel {
-  position: relative;
-}
 
 .box {
   container-type: inline-size;
@@ -319,20 +270,6 @@
   color: var(--accent2);
 }
 
-.holdsWidest {
-  display: grid;
-  grid-template-areas: 'said';
-  justify-items: center;
-}
-
-.holdsWidest > * {
-  grid-area: said;
-}
-
-.widest {
-  visibility: hidden;
-}
-
 @media (max-width: 760px) {
   .app {
     height: auto;
@@ -343,6 +280,7 @@
   .header {
     order: -1;
     padding-inline: var(--space-md);
+    scrollbar-gutter: auto;
     background: var(--surface);
     border-bottom: 1px solid var(--border);
   }

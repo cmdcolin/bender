@@ -75,10 +75,24 @@ beforeEach(() => {
   cloud.listener = null
 })
 
-const saveBtn = () => screen.getByRole('button', { name: 'save' })
-/** The avatar the account control shows once somebody is signed in. Its
-    accessible name is the account name. */
-const avatar = () => screen.getByRole('button', { name: 'Tester' })
+const press = (name: string | RegExp) =>
+  fireEvent.click(screen.getByRole('button', { name }))
+const menuRow = (name: string | RegExp) =>
+  screen.getByRole('menuitem', { name })
+
+const save = () => {
+  press('board')
+  press('save')
+}
+const signIn = () => press('sign in')
+/** The row the app menu carries once somebody is signed in. */
+const signedIn = async () => {
+  press('menu')
+  await waitFor(() => {
+    expect(menuRow('sign out')).toBeTruthy()
+  })
+  press('menu')
+}
 
 /** The name the dialog says the waiting save will land under. */
 const pendingName = () =>
@@ -95,7 +109,7 @@ test('a save pressed signed out lands on the sign-in that answers it', async () 
   const board = boardHash('', engine.controls.get())
   expect(board).not.toBe('')
 
-  fireEvent.click(saveBtn())
+  save()
   const name = pendingName()
   expect(name).not.toBe('')
 
@@ -115,7 +129,7 @@ test('a save pressed signed out lands on the sign-in that answers it', async () 
 
 test('the held save never overwrites a voice the account already had', async () => {
   render(<App />)
-  fireEvent.click(saveBtn())
+  save()
   const name = pendingName()
   // The name was worked out against an empty list, because signed out there is
   // no list. The account turns out to have that name already.
@@ -133,10 +147,8 @@ test('the held save never overwrites a voice the account already had', async () 
 
 test('a save keeps a voice another machine saved after this tab loaded', async () => {
   render(<App />)
-  fireEvent.click(screen.getByRole('button', { name: 'sign in' }))
-  await waitFor(() => {
-    expect(avatar()).toBeTruthy()
-  })
+  signIn()
+  await signedIn()
   // This tab fetched an empty list. Another machine saves a voice after that.
   cloud.voices = [{ name: 'from the phone', query: 'chipStarve=1' }]
 
@@ -157,14 +169,12 @@ test('closing the card drops the held save', async () => {
   act(() => {
     engine.writeBoard({ ...DEFAULT_CONTROLS, chipStarve: 0.8 })
   })
-  fireEvent.click(saveBtn())
+  save()
   expect(pendingName()).not.toBe('')
   fireEvent.click(screen.getByRole('button', { name: 'close' }))
 
-  fireEvent.click(screen.getByRole('button', { name: 'sign in' }))
-  await waitFor(() => {
-    expect(avatar()).toBeTruthy()
-  })
+  signIn()
+  await signedIn()
   await new Promise(r => setTimeout(r, 20))
   expect(cloud.writes).toEqual([])
 })
@@ -173,26 +183,23 @@ test('closing the card drops the held save', async () => {
 // name box in it, which read as a prompt to save.
 test('a sign-in nobody was mid-save for writes nothing, and opens nothing', async () => {
   render(<App />)
-  fireEvent.click(screen.getByRole('button', { name: 'sign in' }))
+  signIn()
 
-  await waitFor(() => {
-    expect(avatar()).toBeTruthy()
-  })
+  await signedIn()
   expect(cloud.writes).toEqual([])
   expect(screen.queryByRole('group', { name: 'saved voices' })).toBe(null)
   expect(screen.queryByLabelText('name for this voice')).toBe(null)
 })
 
-test('sign out lives under the avatar, not in the library', async () => {
+test('sign out lives in the app menu, not among the saved voices', async () => {
   render(<App />)
-  fireEvent.click(screen.getByRole('button', { name: 'sign in' }))
-  await waitFor(() => {
-    expect(avatar()).toBeTruthy()
-  })
+  signIn()
+  await signedIn()
 
-  fireEvent.click(screen.getByRole('button', { name: 'saved' }))
-  expect(screen.queryByRole('button', { name: 'sign out' })).toBe(null)
+  press('board')
+  press(/^saved voices/)
+  expect(screen.queryByRole('menuitem', { name: 'sign out' })).toBe(null)
 
-  fireEvent.click(avatar())
-  expect(screen.getByRole('menuitem', { name: 'sign out' })).toBeTruthy()
+  press('menu')
+  expect(menuRow('sign out')).toBeTruthy()
 })

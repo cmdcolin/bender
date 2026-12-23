@@ -25,13 +25,10 @@ const mount = (over: Partial<Parameters<typeof SavedVoices>[0]> = {}) => {
       onOpen={() => {}}
       onDelete={() => {}}
       onCopyLink={() => Promise.resolve(true)}
-      flash={null}
-      status="ready"
       error={null}
       {...over}
     />,
   )
-  fireEvent.click(screen.getByRole('button', { name: /^saved/ }))
   return { onRecallSession, onOpenSession }
 }
 

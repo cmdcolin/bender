@@ -390,9 +390,9 @@ const frame = () =>
     await new Promise(r => requestAnimationFrame(() => r(null)))
   })
 
-// The picker is the only place the next roll's duration is set, and a drift
-// runs until you stop it — so a leg of one must not stand in for a morph.
-test('a drift leaves the morph picker where it is', async () => {
+// A drift runs until you stop it, so a leg of one must not stand in for a
+// morph in the top row.
+test('a drift puts up no morph stop', async () => {
   render(<App />)
   act(() => engine.startDrift(() => ({ ...DEFAULT_CONTROLS, dlyFb: 0.9 })))
   await frame()
@@ -400,25 +400,21 @@ test('a drift leaves the morph picker where it is', async () => {
   // Mid-leg, which is exactly when the flight bar used to take the row.
   expect(engine.morphProgress.get()).not.toBeNull()
   expect(screen.queryByRole('button', { name: 'stop here' })).toBeNull()
-  expect(screen.getByDisplayValue(/^morph:/)).toBeTruthy()
 
   // And stopping keeps the board where it has got to, rather than letting the
   // leg carry it somewhere else for another twelve seconds.
   act(() => {
-    fireEvent.click(screen.getByText('drifting…'))
+    fireEvent.click(screen.getByText('stop drifting'))
   })
   expect(engine.drifting.get()).toBe(false)
   expect(engine.morphProgress.get()).toBeNull()
 })
 
-// A morph is still what the bar is for, and it still takes the picker's place
-// while one travels.
-test('a morph in flight puts the bar up instead', async () => {
+test('a morph in flight puts its stop in the top row', async () => {
   render(<App />)
   act(() => engine.morphTo({ ...DEFAULT_CONTROLS, dlyFb: 0.9 }, 8))
   await frame()
   expect(screen.getByRole('button', { name: 'stop here' })).toBeTruthy()
-  expect(screen.queryByDisplayValue(/^morph:/)).toBeNull()
 })
 
 // A heading is where the board keeps the controls that only mean anything

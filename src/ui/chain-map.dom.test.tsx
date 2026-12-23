@@ -6,6 +6,7 @@ import { engine } from '../engine/engine.ts'
 import { App } from './App.tsx'
 import { StageBar } from './ChainMap.tsx'
 import { GROUPS } from './controls/index.ts'
+import { setMorph } from './morph.ts'
 import './testDom.ts'
 
 // The map is the panel's only index, so every door on it has to be reachable
@@ -47,12 +48,9 @@ test('a touched stage draws a mark that is not a button', () => {
   }
 })
 
-// A board arrives however the morph row says boards arrive, so this cuts it
+// A board arrives however the morph setting says boards arrive, so this cuts it
 // first, or the assertion below reads a board still in flight.
-const cut = () =>
-  fireEvent.change(screen.getByDisplayValue(/^morph:/), {
-    target: { value: '0' },
-  })
+const cut = () => setMorph(0)
 
 // The mark used to double as a reset button; this is the regression, aimed at
 // proving it no longer does.
