@@ -1988,10 +1988,16 @@ export class Engine {
   /** What a shared link's start button runs. A groove plays without the toy's
       demo song under it; a board with no groove to play is the song somebody
       bent, so that one starts it. */
-  runLink() {
-    const c = this.controls.get()
+  runLink(c: Controls = this.controls.get()) {
     const groove = c.monoSeqOn !== 0 || PATTERN_KEYS.some(k => c[k] !== 0)
     this.setRun(!groove || c.chipTune === YOURS, true)
+  }
+
+  /** Start a stopped board on the one somebody just asked for, so picking a
+      preset or rolling is heard. A board already running keeps what it runs. */
+  playIfStopped(target: Controls) {
+    if (!this.songPlaying.get() && !this.drumsPlaying.get())
+      this.runLink(target)
   }
 
   // A key, on one keybed or the other. The memory is the toy's, so only the

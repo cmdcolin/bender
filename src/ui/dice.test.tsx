@@ -74,3 +74,11 @@ test('escape closes the menu without rolling', () => {
   expect(screen.queryByRole('menu')).toBeNull()
   expect(moved()).toBe(false)
 })
+
+test('a roll on a stopped board starts it', () => {
+  engine.setSongPlaying(false)
+  engine.setDrumsPlaying(false)
+  render(<Dice seconds={0} onLanded={() => {}} />)
+  fireEvent.click(face())
+  expect(engine.drumsPlaying.get()).toBe(true)
+})

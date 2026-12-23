@@ -248,3 +248,28 @@ test('the find field narrows the row to matching presets', () => {
   fireEvent.change(field, { target: { value: 'zzzz no such board' } })
   expect(screen.getByText('no preset matches')).toBeTruthy()
 })
+
+const quiet = () => {
+  engine.setSongPlaying(false)
+  engine.setDrumsPlaying(false)
+}
+
+test('a press on a stopped board starts it', () => {
+  quiet()
+  render(<Presets morphSeconds={0} onClose={() => {}} />)
+  act(() => {
+    fireEvent.click(chip(), { detail: 0 })
+  })
+  expect(engine.drumsPlaying.get()).toBe(true)
+})
+
+test('a press leaves a running board on what it was running', () => {
+  quiet()
+  engine.setSongPlaying(true)
+  render(<Presets morphSeconds={0} onClose={() => {}} />)
+  act(() => {
+    fireEvent.click(chip(), { detail: 0 })
+  })
+  expect(engine.drumsPlaying.get()).toBe(false)
+  quiet()
+})

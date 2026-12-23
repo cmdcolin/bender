@@ -28,6 +28,11 @@ const confinedAll = (roll: (c: Controls, rand: () => number) => Controls[]) => {
   return roll(current, Math.random).map(b => confine(b, current, Math.random))
 }
 
+const land = (target: Controls, seconds: MorphSeconds) => {
+  engine.morphTo(target, seconds)
+  engine.playIfStopped(target)
+}
+
 // Every way the panel has of handing you a board you did not ask for, behind
 // one button.
 //
@@ -57,7 +62,7 @@ const BLIND: Roll = {
   label: 'random',
   blurb:
     'A random preset, nudged off itself, on the stages already on the board. Stages off the board stay off, and your song, pattern and levels stay put.',
-  run: seconds => engine.morphTo(confined(randomLook), seconds),
+  run: seconds => land(confined(randomLook), seconds),
 }
 
 const HUNT: Roll = {
@@ -93,7 +98,7 @@ const ROLLS: Roll[] = [
     label: s.label,
     blurb: s.blurb,
     run: (seconds: MorphSeconds) =>
-      engine.morphTo(s.roll(engine.controls.get(), Math.random), seconds),
+      land(s.roll(engine.controls.get(), Math.random), seconds),
   })),
   HUNT,
   HUNT_TAIL,
