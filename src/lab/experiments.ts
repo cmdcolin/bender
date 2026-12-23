@@ -1,5 +1,6 @@
 import { DEFAULT_CONTROLS, isControlKey } from '../controls.ts'
 import { VOICE_LABELS, parseRow } from '../drums.ts'
+import { RADIO_RIVAL } from '../dsp/stages/radio.ts'
 import { MACHINES } from '../machines.ts'
 import { PEDALS as PEDAL_UNITS } from '../pedals.ts'
 import {
@@ -33,6 +34,8 @@ export interface Experiment {
   /** The beat and the tune every other stage plays through. It stays on, so
       it has no switch and no place in the count of stages on. */
   bed?: true
+  /** The sixteen letters were taken when it came, so none switches it. */
+  letterless?: true
   /** The two knobs the pad sweeps, across and up. */
   pad: readonly [ControlKey, ControlKey]
   /** The throws beside the pad, by name. */
@@ -296,6 +299,24 @@ export const EXPERIMENTS: readonly Experiment[] = [
     needs: { octMix: 1 },
   },
   {
+    id: 'radio',
+    group: 'Radio',
+    kind: 'FM transmitter and set',
+    shelf: BENDS,
+    blurb:
+      'Broadcasts the board to a pocket radio while the drum box fights it for the station.',
+    level: 'radioMix',
+    pad: ['radioDial', 'radioDist'],
+    throws: ['drop', 'unplug', 'cut'],
+    needs: {
+      radioMix: 1,
+      radioRival: RADIO_RIVAL.indexOf('Clatter'),
+      radioPower: -2,
+      radioGap: 700,
+    },
+    letterless: true,
+  },
+  {
     id: 'rackverb',
     group: 'Rack verb',
     kind: 'digital reverb',
@@ -413,7 +434,7 @@ export const EXPERIMENTS: readonly Experiment[] = [
 /** The stages a letter switches: the bends, then the pedals, in the list's
     order, one to each of the sixteen letters the app plays notes on. */
 export const KEYED: readonly Experiment[] = EXPERIMENTS.filter(
-  e => e.shelf === BENDS || e.shelf === PEDALS,
+  e => !e.letterless && (e.shelf === BENDS || e.shelf === PEDALS),
 )
 
 export const experimentById = (id: string | null): Experiment =>

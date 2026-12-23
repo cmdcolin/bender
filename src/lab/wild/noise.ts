@@ -1,7 +1,7 @@
 import { lineFor } from '../../jacks.ts'
 import { phraseControls } from '../../prattle.ts'
 import { choiceValue } from '../../ui/controls/index.ts'
-import { kit, tune } from '../../ui/presets/write.ts'
+import { kit, line, tune } from '../../ui/presets/write.ts'
 import { chain, wires, type WildShelf } from './wild.ts'
 
 export const NOISE: WildShelf = {
@@ -327,6 +327,58 @@ export const NOISE: WildShelf = {
         bars: 8,
       },
       throws: ['stutter', 'drop', 'stop'],
+    },
+    {
+      id: 'station',
+      name: 'The drums steal the station',
+      blurb:
+        'A bass line goes out over the radio while the drum box broadcasts beside it, and the set plays whichever is stronger and tears where they tie.',
+      stages: ['clatter', 'growler', 'radio'],
+      board: {
+        ...kit({
+          kick: 'x..x..x...x.....',
+          snare: '....x.......x..?',
+          hat: 'x.x.x.x.x.x.x.xx',
+        }),
+        ...line('C2 ~ . C2 D#2 . C3 . | C2 . G2 ~ . C2 . D#2'),
+        chipLevel: 0,
+        drumBpm: 122,
+        monoLevel: 1.1,
+        ...chain('Radio'),
+        radioMix: 1,
+        radioRival: choiceValue('radioRival', 'Clatter'),
+      },
+      across: {
+        name: 'the rival',
+        moves: [
+          ['radioPower', -24, 0],
+          ['radioGap', 200, 15000],
+          ['monoCutoff', 420, 5200],
+          ['radioFade', 0, 0.8, 'late'],
+        ],
+      },
+      up: {
+        name: 'losing it',
+        moves: [
+          ['radioDist', 0, 0.35],
+          ['drumDecay', 1, 0.3],
+          ['radioRail', 0, 1, 'early'],
+          ['radioDev', 10000, 90000, 'late'],
+          ['radioDial', 0, 0.45, 'end'],
+        ],
+      },
+      start: [0.15, 0.1],
+      move: {
+        places: [
+          [0.15, 0.1],
+          [0.6, 0.2],
+          [0.9, 0.55],
+          [0.55, 0.9],
+          [0.2, 0.45],
+        ],
+        bars: 4,
+      },
+      throws: ['stutter', 'drop', 'cut'],
     },
   ],
 }
