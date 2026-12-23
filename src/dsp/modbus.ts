@@ -302,6 +302,11 @@ export const DEST = {
   codecSmear: 242,
   codecClimb: 243,
   codecSieve: 244,
+  glitchRatchet: 245,
+  glitchSled: 246,
+  glitchDamage: 247,
+  glitchSmear: 248,
+  glitchAddrLine: 249,
 } as const
 export const N_DEST = Math.max(...Object.values(DEST)) + 1
 

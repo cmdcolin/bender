@@ -220,6 +220,16 @@ export const BUS_SPECS: Record<string, BusSpec> = {
       },
     ],
   },
+  'Glitch buffer|fault on the bus': {
+    label: 'glitch buffer bus wiring',
+    cut: 'glitchBusCut',
+    rows: [
+      {
+        chips: ['controller', 'anti-skip RAM'],
+        links: [[ribbon('glitchAddrLine', 'glitchAddrFault')]],
+      },
+    ],
+  },
   'Glint|fault on the bus': {
     label: 'glint bus wiring',
     cut: 'fmBusCut',

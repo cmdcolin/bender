@@ -64,6 +64,7 @@ const FM = { drumLevel: 0, chipLevel: 0.2, fmLevel: 0.9 }
 const KEYS = { drumLevel: 0, fmLevel: 0, chipLevel: 0.2, pcmLevel: 0.9 }
 // The crusher is a bend, so the whole board goes through it, fully wet.
 const CRUSH = { crushMix: 1 }
+const GLITCH = { bendSlot0: 5, glitchMix: 1, glitchProb: 0 }
 
 const BUSES: BusDef[] = [
   {
@@ -185,6 +186,14 @@ const BUSES: BusDef[] = [
     fault: 'crushDataFault',
     depth: 'crushBusCut',
     solo: CRUSH,
+  },
+  {
+    chip: 'glitch',
+    bus: 'addr',
+    line: 'glitchAddrLine',
+    fault: 'glitchAddrFault',
+    depth: 'glitchBusCut',
+    solo: GLITCH,
   },
 ]
 

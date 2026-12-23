@@ -262,6 +262,11 @@ export const DEST_CHOICES = [
   'codec smear',
   'codec climb',
   'codec sieve',
+  'glitch ratchet',
+  'glitch sled',
+  'glitch damage',
+  'glitch smear',
+  'glitch address line',
 ] as const
 
 export const ENV_KEYS = [
@@ -703,6 +708,11 @@ export const PATCH_GROUPS: Group[] = [
                 'dist draw',
                 'dist pin gain',
                 'glitch',
+                'glitch ratchet',
+                'glitch sled',
+                'glitch damage',
+                'glitch smear',
+                'glitch address line',
                 'shift Hz',
                 'shift drift',
                 'shift quadrature',

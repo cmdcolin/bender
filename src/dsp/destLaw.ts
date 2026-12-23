@@ -623,6 +623,35 @@ export const DEST_LAW = {
     knob: 'tapeAzimuth',
     note: 'Glides as the knob does, so the right head’s lag moves without a click.',
   },
+  glitchRatchet: {
+    law: 'add',
+    lo: -1,
+    hi: 1,
+    note: 'A wire here also puts the glitch buffer on its player path.',
+  },
+  glitchSled: {
+    law: 'add',
+    lo: 0,
+    hi: 1,
+    note: 'A wire here also puts the glitch buffer on its player path.',
+  },
+  glitchDamage: {
+    law: 'add',
+    lo: 0,
+    hi: 1,
+    note: 'A wire here also puts the glitch buffer on its player path.',
+  },
+  glitchSmear: {
+    law: 'add',
+    lo: 0,
+    hi: 1,
+    note: 'A wire here also puts the glitch buffer on its player path.',
+  },
+  glitchAddrLine: {
+    law: 'hop',
+    choices: 19,
+    note: 'The first setting is no line; any line puts the glitch buffer on its player path.',
+  },
 } as const satisfies Record<LiveDest, Law>
 
 export const WIRE_IS_KNOB = new Set<LiveDest>([

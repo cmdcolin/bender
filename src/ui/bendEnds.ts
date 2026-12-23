@@ -349,6 +349,11 @@ export const BEND_ENDS: Partial<
   fmEnvChain: [0.5, 0],
   chipCascade: [-0.5, -0.5],
   chipDivLeak: [0, -0.5],
+  glitchRatchet: [0, 0],
+  glitchSled: [0, 0.5],
+  glitchDamage: [null, -2],
+  glitchSpindle: [0, 0],
+  glitchSmear: [-0.5, -0.5],
 }
 
 /** How much louder the board gets when a key brings a silent stage up. */

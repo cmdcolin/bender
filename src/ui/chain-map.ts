@@ -291,6 +291,11 @@ const WIRE_BOX: Record<Exclude<keyof typeof DEST, `gone${number}`>, string> = {
   machineDrop: 'Tape machine',
   machineSqueal: 'Tape machine',
   machineAzimuth: 'Tape machine',
+  glitchRatchet: 'Glitch buffer',
+  glitchSled: 'Glitch buffer',
+  glitchDamage: 'Glitch buffer',
+  glitchSmear: 'Glitch buffer',
+  glitchAddrLine: 'Glitch buffer',
 }
 
 export const WIRE_TARGET: readonly string[] = (() => {
