@@ -1,6 +1,6 @@
 import { phraseControls } from '../../prattle.ts'
 import { choiceValue } from '../../ui/controls/index.ts'
-import { kit, line } from '../../ui/presets/write.ts'
+import { kit } from '../../ui/presets/write.ts'
 import { chain, wires, type WildShelf } from './wild.ts'
 
 export const NOISE: WildShelf = {
@@ -43,11 +43,12 @@ export const NOISE: WildShelf = {
       up: {
         name: 'cells dying',
         moves: [
-          ['chipStarve', 0, 0.29],
+          ['chipStarve', 0, 0.14],
           ['brownAmt', 0.05, 0.37],
           ['brownRate', 1, 11, 'late'],
-          ['outGain', 0, 12],
-          ['glitchSpindle', 0, 1, 'early'],
+          ['glitchSpindle', 0, 0.7, 'early'],
+          ['chipLevel', 0.6, 1.3],
+          ['drumLevel', 0.7, 1.5],
         ],
       },
       start: [0.1, 0.1],
@@ -89,13 +90,12 @@ export const NOISE: WildShelf = {
         fbSag: 0.5,
         fb2Ms: 61,
         fb3Ms: 2.3,
-        shiftMix: 0.5,
+        shiftMix: 0.4,
       },
       across: {
         name: 'loops',
         moves: [
           ['fb2Amt', 0.6, 1.5],
-          ['outGain', 3, -5, 'early'],
           ['fb3Amt', 0, 1.3, 'late'],
           ['filtRes', 0.75, 1.05],
           ['fbRails', 0, 0.9],
@@ -130,7 +130,6 @@ export const NOISE: WildShelf = {
         chipLevel: 0,
         drumLevel: 0,
         drumBpm: 104,
-        talkLevel: 1.3,
         talkStruck: choiceValue('talkStruck', 'hat'),
         glitchMix: 1,
         glitchClock: choiceValue('glitchClock', '1/2 step'),
@@ -143,7 +142,7 @@ export const NOISE: WildShelf = {
         moves: [
           ['glitchProb', 0.1, 1],
           ['glitchRatchet', 0, 1],
-          ['glitchDamage', 0, 0.75, 'late'],
+          ['glitchDamage', 0, 0.6, 'late'],
           ['glitchAddrLine', 0, 10, 'late'],
           ['modLfoHz', 1.3, 27],
         ],
@@ -152,11 +151,11 @@ export const NOISE: WildShelf = {
         name: 'swarm',
         moves: [
           ['talkClock', 0.55, 2.4],
+          ['talkLevel', 1.8, 4, 'early'],
           ['ringHz', 45, 2900],
-          ['ringMix', 0.1, 0.95, 'early'],
+          ['ringMix', 0.1, 0.8, 'early'],
           ['glitchSmear', 0, 0.8, 'late'],
           ['rackSize', 0.5, 1.6],
-          ['outGain', 2, 10],
         ],
       },
       start: [0.15, 0.15],
@@ -184,10 +183,6 @@ export const NOISE: WildShelf = {
           snare: '....x.......x...',
           hat: '..x....x..x....x',
         }),
-        ...line(
-          'C3 . G3 . | D#3 . A#3 . | C3 . G3 . | D#3 . A#3 .',
-          'x.x.x.x.x.x.x.x.',
-        ),
         ...chain('Codec'),
         ...wires(['LFO', 'codec sieve', 0.6], ['drum hit', 'codec climb', 0.3]),
         modLfoShape: choiceValue('modLfoShape', 'drunk'),
@@ -196,8 +191,7 @@ export const NOISE: WildShelf = {
         codecMix: 1,
         codecStamp: choiceValue('codecStamp', 'Clatter'),
         stompMix: 0.8,
-        stompLevel: 0.6,
-        outGain: 8,
+        stompLevel: 3,
       },
       across: {
         name: 'climbing',

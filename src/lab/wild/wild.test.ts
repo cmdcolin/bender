@@ -53,6 +53,11 @@ describe.each(WILDS)('$id', w => {
     }
   })
 
+  it('leaves the reader’s volume alone', () => {
+    const keys = [...Object.keys(w.board), ...moves.map(m => m[0])]
+    expect(keys).not.toContain('outGain')
+  })
+
   it('moves each knob once, over a stretch of its own range', () => {
     const keys = moves.map(m => m[0])
     expect(keys).toEqual([...new Set(keys)])

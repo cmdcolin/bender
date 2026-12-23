@@ -289,7 +289,7 @@ export function wildStart(w: Wild, c: Controls): Controls {
   // On the steps a link keeps, so a reload finds it unmoved.
   for (const [key] of [...w.across.moves, ...w.up.moves])
     board[key] = coerceControl(key, board[key])
-  return { ...board, outGain: w.board.outGain ?? c.outGain }
+  return { ...board, outGain: c.outGain }
 }
 
 function begin(w: Wild) {

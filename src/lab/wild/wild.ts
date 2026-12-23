@@ -50,7 +50,8 @@ export interface Wild {
       other. */
   stages: readonly string[]
   /** The board it starts on. Anything left out is at stock, which has Plinky
-      playing and the kit's pattern empty. Leaves out the knobs the pad moves. */
+      playing and the kit's pattern empty. Leaves out the knobs the pad moves,
+      and `outGain`, here and on the axes: that is the reader's own volume. */
   board: Partial<Controls>
   /** Calm at the left, out of control at the right. */
   across: Axis
