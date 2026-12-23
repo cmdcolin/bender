@@ -17,5 +17,6 @@ metadata:
 - A filter about half as long would cost about half as much, with less rejection
   between 16 and 24 kHz.
 - `src/dsp/tape.test.ts` holds the response at 16 kHz and the fold test; both
-  must still pass. Compare with paired `scripts/blocks.ts` runs on ada.
+  must still pass. Compare with paired `scripts/blocks.ts` runs on this machine,
+  with a fresh baseline since the figures above are from ada.
 - `LATENCY` changes with the tap count, and `Tape.roll` reads it.

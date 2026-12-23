@@ -166,4 +166,4 @@ which bends get built: for the bends themselves "anything can go".
 ## Working with Colin
 
 - Mouse first; no keyboard shortcuts.
-- Heavy test runs go to `scripts/ada.sh`, off the machine playing audio.
+- Heavy runs stay on this machine; ada is a lab server, not for bender.

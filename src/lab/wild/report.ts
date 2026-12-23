@@ -1,7 +1,6 @@
 // What a combination does across its pad, in numbers, for tuning one by.
 //
 //   node src/lab/wild/report.ts eatsitself
-//   scripts/ada.sh exec node src/lab/wild/report.ts eatsitself
 import { deviation } from '../../dsp/testRender.ts'
 import { EXPERIMENTS, isOn, switchPatch } from '../experiments.ts'
 import { WILDS } from './index.ts'

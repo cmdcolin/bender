@@ -58,9 +58,9 @@ queue on `BENDER_HEAVY_SLOTS` machine-wide slots (default 2,
 `scripts/heavy-run-slot.sh`), so four agents at once cannot overload the
 machine. `BENDER_HEAVY_SLOTS=0` turns the gate off.
 
-To keep heavy runs off this machine, run them on the shared box ada instead:
-`scripts/ada.sh typecheck`, `scripts/ada.sh test src/ui/agentApi.test.ts`. It
-syncs the working tree there and runs `pnpm` with the rest of the arguments.
+Run tests, benchmarks and experiments on this machine. ada is a lab server and
+bender is a personal project, so leave `scripts/ada.sh` alone unless Colin asks
+for it.
 
 For a DSP change meant to leave the sound alone, run `pnpm golden write` before
 it and `pnpm golden check` after: every preset, compared sample for sample.
