@@ -1,4 +1,4 @@
-import { STEPS } from '../drums.ts'
+import { CYCLE, STEPS } from '../drums.ts'
 import { engine } from '../engine/engine.ts'
 
 import type { Controls } from '../controls.ts'
@@ -19,7 +19,11 @@ interface Hold {
 
 const holds = new Map<string, Hold>()
 
-const barNow = () => Math.floor(engine.meter.get().tick / STEPS)
+const tickNow = () => engine.meter.get().tick
+const barNow = () => Math.floor(tickNow() / STEPS)
+
+// Where the kit's counter sits between a reboot and the first step after it.
+const OUT_OF_RESET = CYCLE - 1
 
 const kitCounting = () => engine.drumsPlaying.get() && engine.running.get()
 
@@ -92,34 +96,74 @@ export function startHold(
       'a hold in bars counts the kit’s bars, and the kit is not running: bender.play() first, or give milliseconds',
     )
   holds.get(name)?.end()
-  const from = barNow() + 1
-  const when =
+  const follow =
     every === undefined
-      ? `bar ${from}${bars > 1 ? ` to ${from + bars - 1}` : ''}`
-      : `the last ${bars === 1 ? 'bar' : `${bars} bars`} of every ${every}, until release`
-  const follow = () => {
-    const bar = barNow()
-    const counting = kitCounting()
-    if (every === undefined && (!counting || bar >= from + bars))
-      holds.get(name)?.end()
-    else if (
-      counting &&
-      (every === undefined ? bar >= from : bar % every >= every - bars)
-    )
-      press()
-    else lift()
-  }
+      ? once(name, bars, press)
+      : repeat(bars, every, press, lift)
   const offMeter = engine.meter.subscribe(follow)
   const offKit = engine.drumsPlaying.subscribe(follow)
-  holds.set(name, {
-    when,
+  const hold: Hold = {
+    when:
+      every === undefined
+        ? barsFrom(barNow() + 1, bars)
+        : `the last ${bars === 1 ? 'bar' : `${bars} bars`} of every ${every}, until release`,
     end() {
       offMeter()
       offKit()
       holds.delete(name)
       lift()
     },
-  })
+  }
+  holds.set(name, hold)
   if (every !== undefined) follow()
-  return when
+  return hold.when
+}
+
+const barsFrom = (from: number, bars: number) =>
+  `bar ${from}${bars > 1 ? ` to ${from + bars - 1}` : ''}`
+
+// Pushes on the next `bars` bars. A reboot, or a voice wired to clear the
+// counter, starts the bars again: a hold still waiting takes that as its next
+// bar, and one already pushing ends there, since the reboot throw would
+// otherwise keep the counter from ever reaching the end of its own hold.
+function once(name: string, bars: number, press: () => void) {
+  let from = barNow() + 1
+  let last = tickNow()
+  let pushing = false
+  const end = () => holds.get(name)?.end()
+  return () => {
+    const tick = tickNow()
+    // A counter wired to run backwards goes down a step at a time.
+    const restarted = tick < last - 1
+    last = tick
+    if (!kitCounting() || (pushing && (restarted || tick === OUT_OF_RESET)))
+      return end()
+    if (tick === OUT_OF_RESET) return
+    if (restarted) {
+      from = barNow()
+      holds.get(name)!.when = barsFrom(from, bars)
+    }
+    if (barNow() >= from + bars) end()
+    else if (barNow() >= from) {
+      pushing = true
+      press()
+    }
+  }
+}
+
+function repeat(
+  bars: number,
+  every: number,
+  press: () => void,
+  lift: () => void,
+) {
+  return () => {
+    if (
+      kitCounting() &&
+      tickNow() !== OUT_OF_RESET &&
+      barNow() % every >= every - bars
+    )
+      press()
+    else lift()
+  }
 }
