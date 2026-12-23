@@ -84,7 +84,9 @@ export const NOISE: WildShelf = {
         chipLevel: 0,
         drumLevel: 0,
         noiseLevel: 0.25,
-        filtMix: 0.8,
+        // The output volume is inside the feedback loop, so the filter rings by
+        // itself and the squeal holds with the volume down.
+        filtMix: 1,
         fbAmt: 1.45,
         fbCross: 0.7,
         fbSag: 0.5,
@@ -97,7 +99,7 @@ export const NOISE: WildShelf = {
         moves: [
           ['fb2Amt', 0.6, 1.5],
           ['fb3Amt', 0, 1.3, 'late'],
-          ['filtRes', 0.75, 1.05],
+          ['filtRes', 1, 1.1],
           ['fbRails', 0, 0.9],
           ['fbSlew', 0, 0.6, 'end'],
           ['modLfoHz', 1.7, 13],

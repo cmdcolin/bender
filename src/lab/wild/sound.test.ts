@@ -23,6 +23,9 @@ const CORNER_TO_CORNER_DB = 6
 const ALONG_AN_AXIS_DB = 3
 const BACK_TO_CALM_DB = 5
 
+const QUIET_BY = 15
+const LOST_WITH_VOLUME_DB = 12
+
 // As far as heard.test.ts asks a stage to change the bed.
 const STAGE_HEARD = 0.1
 const WIRE_HEARD = 0.05
@@ -75,6 +78,16 @@ describe.each(WILDS)('$id', w => {
     expect(levelDb(out)).toBeGreaterThan(QUIETEST_DB)
     expect(levelDb(out)).toBeLessThan(LOUDEST_DB)
     expect(pinned).toBeLessThan(MOST_PINNED)
+  })
+
+  // The output volume is inside the feedback bus's loop, so a combination that
+  // leans on that loop can die when the reader turns it down.
+  it('keeps going with the volume down', () => {
+    const c = boardAt(w, 'start')
+    const low = play({ ...c, outGain: c.outGain - QUIET_BY }, SECONDS).out
+    expect(levelDb(take('start').out) - levelDb(low)).toBeLessThan(
+      QUIET_BY + LOST_WITH_VOLUME_DB,
+    )
   })
 
   it('sounds different along each axis, and most from corner to corner', () => {
