@@ -49,10 +49,9 @@ import { read, write } from './persist.ts'
 import { PinnedStrip } from './PinnedStrip.tsx'
 import { Presets } from './PresetRow.tsx'
 import { mutate, presetNameFor } from './presets/index.ts'
-import { Recorder } from './Recorder.tsx'
+import { pickBoard } from './quiet.ts'
 import { aimAt } from './reveal.ts'
 import { SavedVoices } from './SavedVoices.tsx'
-import { Scope } from './Scope.tsx'
 import { OpenGroup } from './Section.tsx'
 import { boardFrom, boardFromUrl, boardHash } from './share.ts'
 import { ShareButton } from './ShareButton.tsx'
@@ -62,6 +61,7 @@ import { resetBoard } from './starterBoard.ts'
 import { StartOverlay } from './StartOverlay.tsx'
 import { dragging } from './tapeDrop.ts'
 import { Tip } from './Tip.tsx'
+import { Transport } from './Transport.tsx'
 import { useBoardUrl } from './useBoardUrl.ts'
 import { useCurrentSession } from './useCurrentSession.ts'
 import { useSavedVoices, type VoiceFlash } from './useSavedVoices.ts'
@@ -500,6 +500,12 @@ async function onDrop(e: DragEvent) {
   if (file) await engine.loadSample(file)
 }
 
+const Notice = (props: { role?: 'alert' | 'status'; children: string }) => (
+  <p className={styles.notice} role={props.role}>
+    {props.children}
+  </p>
+)
+
 export function App(props: { openedFromLink?: boolean }) {
   const running = useStoreValue(engine.running)
   const fault = useStoreValue(engine.fault)
@@ -551,7 +557,7 @@ export function App(props: { openedFromLink?: boolean }) {
   const morphToQuery = (query: string) => {
     const patch = boardFromUrl('', `#${query}`)
     if (patch !== null)
-      engine.morphTo(boardFrom(patch, engine.controls.get()), morphSeconds)
+      pickBoard(boardFrom(patch, engine.controls.get()), morphSeconds)
   }
   const recall = (voice: SavedVoice) => {
     morphToQuery(voice.query)
@@ -644,6 +650,26 @@ export function App(props: { openedFromLink?: boolean }) {
       </button>
 
       <div className={styles.body}>
+        <div className={styles.transport}>
+          <Transport
+            onRun={() => engine.toggleRun()}
+            notice={
+              fault !== '' ? (
+                <Notice role="alert">{fault}</Notice>
+              ) : !running ? (
+                <Notice>
+                  {`${coarse ? 'Tap' : 'Click'} to power on, then play the keys or pads. It gets loud and harsh: start with the volume low.`}
+                </Notice>
+              ) : sampleError !== '' ? (
+                <Notice role="alert">{sampleError}</Notice>
+              ) : stageFaults.count > 0 ? (
+                <Notice role="status">
+                  {faultText(stageFaults.count, stageFaults.stage)}
+                </Notice>
+              ) : null
+            }
+          />
+        </div>
         <main className={styles.left}>
           {presetsShown && (
             <Presets
@@ -651,35 +677,6 @@ export function App(props: { openedFromLink?: boolean }) {
               onClose={() => showPresets(false)}
             />
           )}
-          <div className={styles.top}>
-            <div className={styles.scope}>
-              <Scope />
-              {fault !== '' ? (
-                <p className={styles.hint} role="alert">
-                  <b className={styles.warn}>{fault}</b>
-                </p>
-              ) : !running ? (
-                <p className={styles.hint}>
-                  <b className={styles.warn}>
-                    {coarse
-                      ? 'tap to power on, then tap a key or a pad. Loud, harsh noise ahead: start with your volume low.'
-                      : 'click to power on, then play the letter keys or click a pad. Loud, harsh noise ahead: start with your volume low.'}
-                  </b>
-                </p>
-              ) : sampleError !== '' ? (
-                <p className={styles.hint} role="alert">
-                  <b className={styles.warn}>{sampleError}</b>
-                </p>
-              ) : stageFaults.count > 0 ? (
-                <p className={styles.hint} role="status">
-                  <b className={styles.warn}>
-                    {faultText(stageFaults.count, stageFaults.stage)}
-                  </b>
-                </p>
-              ) : null}
-            </div>
-            <Recorder />
-          </div>
           <PinnedStrip />
           <Instruments seconds={morphSeconds} onOpen={show} />
           <BodyPad onOpen={show} />

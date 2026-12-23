@@ -16,6 +16,7 @@ import { STAGE_ROLLS, stageRollsFor } from './presets/index.ts'
 import { rollIn, undoRoll, useCanUndoRoll } from './rollBack.ts'
 import { ShuffleMark } from './ShuffleMark.tsx'
 import { ControlSlider } from './Slider.tsx'
+import { SpeakerMark } from './SpeakerMark.tsx'
 import { levelOf, muteOf } from './stageLevels.ts'
 import { useHeardThrough, viaOf } from './stillHeard.ts'
 import { Tip } from './Tip.tsx'
@@ -23,21 +24,6 @@ import { Tip } from './Tip.tsx'
 import type { ControlKey } from '../controls.ts'
 import type { Group } from './controls/types.ts'
 import type { StageRoll } from './presets/index.ts'
-
-const SPEAKER = (muted: boolean) => (
-  <svg className={styles.speaker} viewBox="0 0 12 12" aria-hidden="true">
-    <path d="M1 4h2.5L7 1v10L3.5 8H1Z" />
-    {muted ? (
-      <path d="M8.5 4.2 9.2 3.5 10.5 4.8 11.8 3.5 12.5 4.2 11.2 5.5 12.5 6.8 11.8 7.5 10.5 6.2 9.2 7.5 8.5 6.8 9.8 5.5Z" />
-    ) : (
-      <path
-        d="M8.5 4a2.5 2.5 0 0 1 0 4M9.5 2.5a4.5 4.5 0 0 1 0 7"
-        fill="none"
-        stroke="currentColor"
-      />
-    )}
-  </svg>
-)
 
 // A Level dragged this close to zero on its way down is no Level to come back to.
 const AUDIBLE_LEVEL = 0.05
@@ -104,7 +90,7 @@ function Mute({
           onClick={popover ? () => setOpen(o => !o) : flip}
         >
           {popover && <FaceMeter stage={stage} />}
-          {SPEAKER(muted)}
+          <SpeakerMark muted={muted} />
           {heard && (
             <span className={styles.leak} role="img" aria-label="still heard" />
           )}

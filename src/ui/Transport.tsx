@@ -1,0 +1,181 @@
+import { DEFAULT_CONTROLS } from '../controls.ts'
+import { engine } from '../engine/engine.ts'
+import { sliderFor } from './controls/index.ts'
+import { useControlValue, useStoreValue } from './ControlsContext.ts'
+import { RecorderMore } from './RecorderMore.tsx'
+import { Scope } from './Scope.tsx'
+import { formatValue, fromPos, toPos } from './slider-scale.ts'
+import { SpeakerMark } from './SpeakerMark.tsx'
+import { Tip } from './Tip.tsx'
+import styles from './Transport.module.css'
+
+import type { CSSProperties, ReactNode } from 'react'
+
+const GAIN = sliderFor('outGain')
+const TRAVEL = 1000
+
+const cssVars = (vars: Record<`--${string}`, string>): CSSProperties => vars
+
+function clock(seconds: number): string {
+  const s = Math.floor(seconds)
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
+}
+
+function Run({ onRun }: { onRun: () => void }) {
+  const song = useStoreValue(engine.songPlaying)
+  const drums = useStoreValue(engine.drumsPlaying)
+  const going = song || drums
+  return (
+    <Tip
+      text={
+        going
+          ? 'Stops the tune and the kit (space). A board that feeds itself rings on: the speaker silences it.'
+          : 'Starts whatever last ran, or the kit (space).'
+      }
+    >
+      <button
+        className={going ? styles.runOn : styles.run}
+        aria-label={going ? 'stop' : 'play'}
+        aria-keyshortcuts="Space"
+        onClick={onRun}
+      >
+        {going ? '■' : '▶'}
+      </button>
+    </Tip>
+  )
+}
+
+function Rec() {
+  const recording = useStoreValue(engine.recording)
+  const seconds = useStoreValue(engine.recSeconds)
+  const stems = useStoreValue(engine.recStems)
+  return (
+    <div className={styles.split} role="group" aria-label="recorder">
+      <Tip
+        text={
+          recording
+            ? 'Stops the take and saves it.'
+            : stems
+              ? 'Records everything you hear from now until you stop, plus every source on its own — stopping saves the lot.'
+              : 'Records everything you hear, the whole session, from now until you stop — stopping saves it as a wav.'
+        }
+      >
+        <button
+          className={recording ? styles.recOn : styles.rec}
+          aria-label={
+            recording ? 'stop and save' : stems ? 'record stems' : 'record wav'
+          }
+          aria-pressed={recording}
+          onClick={() =>
+            recording ? engine.stopRecording() : engine.startRecording()
+          }
+        >
+          <span className={styles.lamp} aria-hidden="true" />
+          {recording ? (
+            <span role="timer" aria-label="take time">
+              {clock(seconds)}
+            </span>
+          ) : (
+            <span>rec</span>
+          )}
+        </button>
+      </Tip>
+      <RecorderMore recording={recording} recStems={stems} />
+    </div>
+  )
+}
+
+function Volume() {
+  const gain = useControlValue('outGain')
+  const muted = useStoreValue(engine.muted)
+  const at = toPos(GAIN, gain)
+  const stock = toPos(GAIN, DEFAULT_CONTROLS.outGain)
+  const reading = formatValue(GAIN, gain)
+  return (
+    <div className={styles.volume}>
+      <Tip
+        text={
+          muted
+            ? 'The speakers are off. Press to hear the board again.'
+            : 'Silences everything at once and leaves the board as it is.'
+        }
+      >
+        <button
+          className={muted ? styles.mutedOn : styles.mute}
+          aria-label="mute everything"
+          aria-pressed={muted}
+          onClick={() => engine.setMuted(!muted)}
+        >
+          <SpeakerMark muted={muted} />
+        </button>
+      </Tip>
+      <Tip text="The volume of the whole board. Double-click for 0 dB.">
+        <input
+          type="range"
+          className={styles.gain}
+          aria-label="volume"
+          aria-valuetext={reading}
+          min={0}
+          max={TRAVEL}
+          value={Math.round(at * TRAVEL)}
+          style={cssVars({
+            '--lo': `${Math.min(at, stock) * 100}%`,
+            '--hi': `${Math.max(at, stock) * 100}%`,
+            '--def': `${stock * 100}%`,
+          })}
+          onPointerDown={() => engine.armStep()}
+          onPointerUp={e => e.currentTarget.blur()}
+          onKeyDown={e => {
+            if (!e.repeat) engine.armStep()
+          }}
+          onChange={e =>
+            engine.set(
+              'outGain',
+              Math.round(fromPos(GAIN, Number(e.target.value) / TRAVEL) * 2) /
+                2,
+            )
+          }
+          onDoubleClick={() => engine.set('outGain', DEFAULT_CONTROLS.outGain)}
+        />
+      </Tip>
+      <span className={styles.reading}>{reading}</span>
+    </div>
+  )
+}
+
+/** Run, record, the scope and the volume, over whatever view is up. `notice`
+    lies over the scope. */
+export function Transport({
+  onRun,
+  notice,
+  children,
+}: {
+  onRun: () => void
+  notice?: ReactNode
+  children?: ReactNode
+}) {
+  const recError = useStoreValue(engine.recError)
+  const recNote = useStoreValue(engine.recNote)
+  return (
+    <div className={styles.bar} role="group" aria-label="transport">
+      {children}
+      <Run onRun={onRun} />
+      <Rec />
+      <div className={styles.screen}>
+        <Scope className={styles.scope} />
+        {notice}
+      </div>
+      <Volume />
+      {recError && (
+        <p className={styles.error} role="alert">
+          the take was not saved: {recError}
+        </p>
+      )}
+      {recNote && (
+        <p className={styles.note} role="status">
+          {recNote}
+        </p>
+      )}
+    </div>
+  )
+}

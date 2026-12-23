@@ -7,6 +7,7 @@ import { useCoarse } from './measure.ts'
 import styles from './PresetRow.module.css'
 import { PRESETS, presetPath, type PresetDef } from './presets/index.ts'
 import { presetMatches } from './presetSearch.ts'
+import { pickBoard } from './quiet.ts'
 import { Tip } from './Tip.tsx'
 
 import type { Glide } from '../engine/glide.ts'
@@ -79,7 +80,7 @@ function PresetChip(props: {
   const apply = () => {
     const { from, path } = road()
     const target = path.at(from, 1)
-    engine.morphTo(target, props.morphSeconds)
+    pickBoard(target, props.morphSeconds)
     engine.playIfStopped(target)
     if (props.def.shelf) void engine.fillFromShelf(props.def.shelf)
     props.onScrub({ name: props.def.name, from, path, t: 1, produced: target })

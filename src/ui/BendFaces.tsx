@@ -3,6 +3,7 @@ import { patchedOn, positionOf, stepOf } from './bendChain.ts'
 import { BEND_SLOT_KEYS } from './controls/index.ts'
 import { useBoardValue, useMeterValue } from './ControlsContext.ts'
 import styles from './Pedals.module.css'
+import { giveBack } from './quiet.ts'
 import { StompFace, type Face } from './StompFace.tsx'
 import { Tip } from './Tip.tsx'
 
@@ -130,7 +131,10 @@ export function BendFace({
       face={FACE[stage]!}
       seconds={seconds}
       onOpen={onOpen}
-      onClose={() => takeOffBench('bends', stage)}
+      onClose={() => {
+        giveBack(stage)
+        takeOffBench('bends', stage)
+      }}
       badge={<Position stage={stage} />}
     />
   )

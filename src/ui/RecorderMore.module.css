@@ -5,3 +5,11 @@
   min-width: 14rem;
   padding: var(--space-xs);
 }
+
+.caret {
+  composes: splitCaret from './button.module.css';
+}
+
+.caretOn {
+  composes: splitCaretOn from './button.module.css';
+}

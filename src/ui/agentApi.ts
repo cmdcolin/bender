@@ -93,6 +93,7 @@ import {
 import { linesText, parseLines } from './controls/jacks.ts'
 import { BandTally, MASK_DB } from './masking.ts'
 import { applyPreset, PRESETS, presetNameFor } from './presets/index.ts'
+import { layBench } from './quiet.ts'
 import { bundlesOf, masterRun } from './routes.ts'
 import { boardHash } from './share.ts'
 import { formatValue } from './slider-scale.ts'
@@ -1435,7 +1436,9 @@ function rawBenderApi(start: Partial<Controls>) {
           `no preset named '${name}'; bender.presets() lists all ${PRESETS.length}`,
         )
       release()
-      land(applyPreset(preset, engine.controls.get()), glide)
+      const board = applyPreset(preset, engine.controls.get())
+      land(board, glide)
+      layBench(board)
       if (preset.shelf) void engine.fillFromShelf(preset.shelf)
       return { loaded: preset.name, blurb: preset.blurb, ...summary() }
     },
@@ -1448,6 +1451,7 @@ function rawBenderApi(start: Partial<Controls>) {
         glide,
         new Set(Object.keys(start).filter(isControlKey)),
       )
+      layBench({ ...DEFAULT_CONTROLS, ...start })
       return summary()
     },
 

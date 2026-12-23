@@ -484,6 +484,11 @@ export class Engine {
   // by the one button that draws it, so a 30s morph costs that button per frame
   // and not the whole panel.
   readonly morphProgress = createStore<number | null>(null)
+  /** The last step of the walk, back or forward: the board it left and the one
+      it set off for. */
+  readonly stepped = createStore<{ from: Controls; to: Controls } | null>(null)
+  /** The speakers off, whatever the board is doing. Not part of the board. */
+  readonly muted = createStore(false)
   // The walk over boards you have been through. A store because the buttons that
   // offer it have to grey out and light up as it fills; it changes once per
   // gesture, not per frame.
@@ -689,6 +694,7 @@ export class Engine {
       }
     }
     const masterGain = ctx.createGain()
+    if (this.muted.get()) masterGain.gain.setValueAtTime(0, ctx.currentTime)
     node.connect(masterGain).connect(ctx.destination)
     node.onprocessorerror = () => this.onProcessorError()
     this.masterGain = masterGain
@@ -870,6 +876,7 @@ export class Engine {
     this.callOffBoard()
     this.armed = null
     this.history.set(step.history)
+    this.stepped.set({ from: this.controls.get(), to: step.value })
     this.travel(step.value, seconds)
   }
 
@@ -885,13 +892,20 @@ export class Engine {
   // here, so the walk covers all of them without each caller having to remember
   // to bank one. With the phrase lock on and the kit running, the change waits
   // to land on the next downbeat of the run, and banks when it sets off.
-  morphTo(target: Controls, seconds = 1, forceKeys?: ReadonlySet<ControlKey>) {
+  morphTo(
+    target: Controls,
+    seconds = 1,
+    forceKeys?: ReadonlySet<ControlKey>,
+    onLand?: () => void,
+  ) {
     this.stopHunt()
     const land = () => {
       this.bank()
+      onLand?.()
       this.travel(target, seconds, forceKeys)
     }
     if (this.queue('board', { land, seconds })) return
+    onLand?.()
     this.morphNow(target, seconds, forceKeys)
   }
 
@@ -1954,11 +1968,24 @@ export class Engine {
   fadeIn(seconds = 1.5) {
     const ctx = this.ctx
     const gain = this.masterGain
-    if (!ctx || !gain) return
+    if (!ctx || !gain || this.muted.get()) return
     const now = ctx.currentTime
     gain.gain.cancelScheduledValues(now)
     gain.gain.setValueAtTime(0, now)
     gain.gain.linearRampToValueAtTime(1, now + seconds)
+  }
+
+  /** Stop leaves a board that feeds itself ringing; this silences it. A take
+      goes on recording the board. */
+  setMuted(on: boolean) {
+    this.muted.set(on)
+    const ctx = this.ctx
+    const gain = this.masterGain
+    if (!ctx || !gain) return
+    const now = ctx.currentTime
+    gain.gain.cancelScheduledValues(now)
+    gain.gain.setValueAtTime(on ? 1 : 0, now)
+    gain.gain.linearRampToValueAtTime(on ? 0 : 1, now + 0.03)
   }
 
   // Space is one run/stop line over both machines. It stops whatever is running

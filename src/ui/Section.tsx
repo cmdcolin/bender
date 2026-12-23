@@ -45,6 +45,7 @@ import { MicPatch, MicSwitch } from './MicPatch.tsx'
 import { Mixer } from './Mixer.tsx'
 import { LeadPathDiagram, MonoPathDiagram } from './MonoPathDiagram.tsx'
 import { MonoRoll } from './MonoRoll.tsx'
+import { wasAsked } from './openStage.ts'
 import { OrderRack } from './OrderRack.tsx'
 import { PatchBay } from './PatchBay.tsx'
 import { PcmKeysDiagram } from './PcmKeysDiagram.tsx'
@@ -381,7 +382,7 @@ export function OpenGroup({
     if (fresh) markLooked(group.name)
   }, [fresh, group.name])
   useEffect(() => {
-    if (stacked) return undefined
+    if (stacked || !wasAsked(group.name)) return undefined
     const raf = requestAnimationFrame(() => {
       if (el.current) scrollIntoPanel(el.current)
     })

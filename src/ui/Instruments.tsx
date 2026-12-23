@@ -25,11 +25,13 @@ import { LeadKeys, MonoKeys } from './MonoKeys.tsx'
 import { PcmKeys } from './PcmKeys.tsx'
 import { AddPedal } from './Pedals.tsx'
 import { PrattleFace } from './PrattleFace.tsx'
+import { effectsOut, layout, sounding, unfold, wake } from './quiet.ts'
 import { SheetFace } from './SheetFace.tsx'
 import { SourceMeters, SourceMetersSwitch } from './SourceMeters.tsx'
 import { levelOf } from './stageLevels.ts'
 import { dragging } from './tapeDrop.ts'
 import { TapeLoopFace } from './TapeLoopFace.tsx'
+import { Tip } from './Tip.tsx'
 
 import type { MorphSeconds } from './morph.ts'
 import type { ComponentType } from 'react'
@@ -40,6 +42,27 @@ type Machine = ComponentType<{
   onOpen?: (stage: string) => void
 }>
 type Row = [stage: string, Machine: Machine][]
+
+// The faces this board leaves silent, by name.
+function QuietRow({ stages }: { stages: readonly string[] }) {
+  if (stages.length === 0) return null
+  return (
+    <div
+      className={styles.quiet}
+      role="group"
+      aria-label="silent on this board"
+    >
+      <span className={styles.quietWords}>silent on this board</span>
+      {stages.map(stage => (
+        <Tip key={stage} text={`Bring ${stage} back and turn it up.`}>
+          <button className={styles.quietName} onClick={() => wake(stage)}>
+            {stage}
+          </button>
+        </Tip>
+      ))}
+    </div>
+  )
+}
 
 function FourTrackFace({
   seconds,
@@ -113,8 +136,18 @@ export function Instruments({
   )
   const over = useStoreValue(dragging)
   const tapeHeld = (micOn && micOnTape) || over
-  const face = (stage: string) =>
+  const out = useStoreValue(layout)
+  const heard = useBoardValue(c =>
+    out.quiet.filter(stage => sounding(c, stage)).join('|'),
+  )
+  useEffect(() => {
+    if (heard) unfold(heard.split('|'))
+  }, [heard])
+  const onBench = (stage: string) =>
     shows(stage) || (stage === 'Spool' && tapeHeld)
+  const face = (stage: string) =>
+    onBench(stage) &&
+    (!out.quiet.includes(stage) || (stage === 'Spool' && tapeHeld))
 
   const faces = (machines: Row) =>
     machines
@@ -131,13 +164,20 @@ export function Instruments({
   const keyboards = faces(KEYBOARDS)
   useStoreValue(added)
   const mic = useBoardValue(c => shownOn(c).has('Mic'))
-  const { grid: staged, pedals, bends } = useStoreValue(bench)
+  const benched = useStoreValue(bench)
+  const staged = benched.grid
+  const effects = effectsOut(benched, out).length > 0
+  const quiet = [
+    ...INSTRUMENTS.filter(stage => onBench(stage) && !face(stage)),
+    ...[...benched.pedals, ...benched.bends].filter(s => out.quiet.includes(s)),
+  ]
   const kit = staged ? [] : faces(KIT)
   const stagedKit = staged ? faces(KIT) : []
   const tapes = faces(OTHERS)
 
   const bringUp = (stage: string) => {
     bring(stage)
+    unfold([stage])
     const level = levelOf(stage)
     if (level && engine.controls.get()[level] === 0) {
       engine.armStep()
@@ -145,7 +185,7 @@ export function Instruments({
     }
   }
 
-  const choices = BENCH_MACHINES.filter(m => !face(m.name)).map(m => ({
+  const choices = BENCH_MACHINES.filter(m => !onBench(m.name)).map(m => ({
     stage: m.name,
     kind: m.kind,
   }))
@@ -164,17 +204,14 @@ export function Instruments({
         <BendKeysSwitch />
         <SourceMetersSwitch />
       </div>
+      <QuietRow stages={quiet} />
       <SourceMeters />
       <BendKeys morphSeconds={seconds} />
       <GateBench>
         {stagedKit.length > 0 && (
           <div className={styles.stage}>{stagedKit}</div>
         )}
-        {(keyboards.length > 0 ||
-          mic ||
-          kit.length > 0 ||
-          pedals.length > 0 ||
-          bends.length > 0) && (
+        {(keyboards.length > 0 || mic || kit.length > 0 || effects) && (
           <div className={styles.shelf}>
             {(keyboards.length > 0 || mic) && (
               <div className={styles.lane}>
@@ -183,7 +220,7 @@ export function Instruments({
                 {mic && <MicFace seconds={seconds} onOpen={onOpen} />}
               </div>
             )}
-            {(kit.length > 0 || pedals.length > 0 || bends.length > 0) && (
+            {(kit.length > 0 || effects) && (
               <EffectShelf
                 className={styles.rack}
                 before={kit}

@@ -154,6 +154,12 @@
   border-color: var(--alarm-edge);
 }
 
+/* A muted speaker. */
+.outlineIconMuted {
+  composes: outlineIcon;
+  color: var(--alarm);
+}
+
 .outlineSelect {
   composes: outline;
   appearance: none;

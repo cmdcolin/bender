@@ -4,6 +4,7 @@ import { App } from './ui/App.tsx'
 import { benchForScene } from './ui/fitted.ts'
 import { loadPhraseLock } from './ui/morph.ts'
 import { stampLocal } from './ui/prefs.ts'
+import { followWalk, layBench } from './ui/quiet.ts'
 import { keepRunState } from './ui/runState.ts'
 import { boardFromLocation, isSceneHash, shelfFromHash } from './ui/share.ts'
 import { STARTER_BOARD, startFresh } from './ui/starterBoard.ts'
@@ -29,6 +30,8 @@ if (isSceneHash(window.location.hash)) {
 // never carried either way — see runState.
 const returning = keepRunState()
 if (!shared && !returning) startFresh()
+if (shared && !returning) layBench(engine.controls.get())
+followWalk()
 
 loadPhraseLock()
 exposeBenderApi('', STARTER_BOARD)

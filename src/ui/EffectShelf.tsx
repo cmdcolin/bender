@@ -30,6 +30,7 @@ import {
 import styles from './EffectShelf.module.css'
 import cables from './GateCables.module.css'
 import { PedalFace } from './Pedals.tsx'
+import { effectsOut, layout } from './quiet.ts'
 import { Tip } from './Tip.tsx'
 
 const CORD_COLOUR = 'var(--audio)'
@@ -57,12 +58,11 @@ const sameBoxes = (a: Box[], b: Box[]) =>
   a.length === b.length && a.every((box, i) => b[i] && sameBox(box, b[i]))
 
 function useEffectFaces() {
-  const { pedals, bends } = useStoreValue(bench)
-  const shown = [...bends, ...pedals]
+  const shown = effectsOut(useStoreValue(bench), useStoreValue(layout))
   const runs = runsFrom(useBoardValue(c => runText(effectRuns(c))))
   const chain = runs.flatMap(r => r.chain)
   const placed = chain.filter(stage => shown.includes(stage))
-  const loose = bends.filter(stage => !chain.includes(stage))
+  const loose = shown.filter(s => !isPedal(s) && !chain.includes(s))
   return { placed, loose, cords: runs.flatMap(r => cordsFor(r, placed)) }
 }
 

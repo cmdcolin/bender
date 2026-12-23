@@ -6,6 +6,7 @@ import { useStoreValue } from './ControlsContext.ts'
 import { add } from './fitted.ts'
 import styles from './Pedals.module.css'
 import { switchPedalOn } from './power.ts'
+import { giveBack, layout, unfold } from './quiet.ts'
 import { StompFace, type Face } from './StompFace.tsx'
 import { Tip } from './Tip.tsx'
 
@@ -101,20 +102,28 @@ const BY_SOUND: { section: string; kinds: Record<string, string> }[] = [
 
 function bringUpPedal(stage: string) {
   putOnBench('pedals', stage)
+  unfold([stage])
   switchPedalOn(stage)
 }
 
 function bringUpSocketed(stage: string) {
   switchOn(stage)
   add([stage])
+  unfold([stage])
   putOnBench('bends', stage)
 }
 
 export function AddPedal() {
   const { pedals, bends } = useStoreValue(bench)
+  const { lent } = useStoreValue(layout)
   const choices = BY_SOUND.flatMap(({ section, kinds }) =>
     Object.entries(kinds)
-      .filter(([stage]) => !pedals.includes(stage) && !bends.includes(stage))
+      .filter(
+        ([stage]) =>
+          !pedals.includes(stage) &&
+          !bends.includes(stage) &&
+          !lent.includes(stage),
+      )
       .map(([stage, kind]) => ({ stage, kind, section })),
   )
   return (
@@ -144,7 +153,10 @@ export function PedalFace({
       face={FACE[stage]!}
       seconds={seconds}
       onOpen={onOpen}
-      onClose={() => takeOffBench('pedals', stage)}
+      onClose={() => {
+        giveBack(stage)
+        takeOffBench('pedals', stage)
+      }}
     />
   )
 }
