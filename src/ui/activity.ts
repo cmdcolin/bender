@@ -187,6 +187,15 @@ export function recorded(api: RawBenderApi) {
 
     stop: after(api.stop.bind(api), () => 'stop'),
 
+    hold: after(
+      api.hold.bind(api),
+      ({ held, when }, _what, _span?) => `hold ${short(held)}, ${when}`,
+    ),
+
+    release: after(api.release.bind(api), ({ released }, _name?) =>
+      released.length > 0 ? `release ${short(released.join(', '))}` : undefined,
+    ),
+
     hit: after(
       api.hit.bind(api),
       (_result, what, _at = {}) =>

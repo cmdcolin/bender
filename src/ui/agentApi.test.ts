@@ -11,6 +11,7 @@ import { lineFor } from '../jacks.ts'
 import { HOLD, REST, TUNE_LANE_KEYS } from '../tune.ts'
 import { activity, ACTIVITY_LINES } from './activity.ts'
 import { createBenderApi, GUIDE_MAX_CHARS } from './agentApi.ts'
+import { compareReadings } from './agentCompare.ts'
 import { sliderFor } from './controls/index.ts'
 import { boardFromUrl } from './share.ts'
 import './testDom.ts'
@@ -133,10 +134,13 @@ test('help and every guide topic fit in one browser tool result', () => {
     'route',
     'bay',
     'sound',
+    'wild',
+    'perform',
+    'tape',
   ])
     expect(bender.guide(topic).length).toBeLessThanOrEqual(GUIDE_MAX_CHARS)
   expect(() => bender.guide('nope')).toThrow(
-    "no guide topic 'nope'; topics: read, change, music, drums, perform, line, lead, rot, hit, speak, clock, bay, route, tape, sound",
+    "no guide topic 'nope'; topics: read, change, music, drums, perform, line, lead, rot, hit, speak, clock, bay, route, tape, sound, wild",
   )
 })
 
@@ -1254,4 +1258,120 @@ test('wire says why it refuses, and unwire frees a wire', () => {
   } finally {
     bender.reset()
   }
+})
+
+test('a number names a bar count or a labelled choice, not its position', () => {
+  expect(bender.set({ arcBars: 4 }).applied).toEqual({ arcBars: '4 bars' })
+  expect(bender.set({ modPhraseBars: 8 }).applied).toEqual({
+    modPhraseBars: '8',
+  })
+  expect(bender.set({ arcBars: 3 }).failed[0]).toMatch(/no choice is 3/)
+  expect(bender.set({ monoRange1: 8 }).applied.monoRange1).toBe('8′')
+})
+
+test('a wrong name is answered with the nearest real ones', () => {
+  const { unknown } = bender.set({ delayFeedback: 1, lfoRate: 1 })
+  expect(unknown[0]).toMatch(/did you mean .*dlyFb/)
+  expect(unknown[1]).toMatch(/did you mean .*modLfoHz/)
+  expect(() => bender.wire('lfo', 'reverb mix')).toThrow(/verb decay/)
+  expect(() => bender.wire('lfo', 'dlyFb')).toThrow(/bay cannot push dlyFb/)
+  expect(bender.presets('zzz')[0]).toMatch(/no preset name or blurb says 'zzz'/)
+  expect(bender.find('delay zzz').length).toBeGreaterThan(0)
+  expect(() => bender.move('vary', { every: 4 } as object)).toThrow(/every/)
+})
+
+test('tune warns when no machine would play it', () => {
+  bender.set({ chipLevel: 0 })
+  expect(bender.tune('C4')).toMatchObject({
+    warnings: [expect.stringMatching(/nothing plays/)],
+  })
+})
+
+test('hold pushes values for a while and leaves the board and history alone', () => {
+  vi.useFakeTimers()
+  try {
+    const before = bender.summary().undo
+    expect(bender.hold({ glitchMix: 1 }, 500)).toMatchObject({
+      held: 'glitchMix',
+      values: { glitchMix: '1.00' },
+    })
+    bender.hold('spin', 200)
+    expect([...engine.held.get().keys()]).toEqual([
+      'agent:glitchMix',
+      'agent:spin',
+    ])
+    expect(engine.controls.get().glitchMix).toBe(DEFAULT_CONTROLS.glitchMix)
+    expect(bender.summary().undo).toBe(before)
+    vi.advanceTimersByTime(500)
+    expect(engine.held.get().size).toBe(0)
+  } finally {
+    vi.useRealTimers()
+  }
+  expect(() => bender.hold('wobble')).toThrow(/throws: spin/)
+  expect(() => bender.hold({ glitchMox: 1 })).toThrow(/closest keys: glitchMix/)
+  expect(() => bender.hold({ glitchMix: 1 }, { bars: 1 })).toThrow(/kit/)
+  expect(() => bender.release('spin')).toThrow(/nothing held/)
+})
+
+test('a hold every eighth bar pushes on that bar alone until released', async () => {
+  await onTheClock(() => {
+    atTick(5)
+    bender.hold({ glitchMix: 1 }, { bars: 1, every: 8 })
+    const on = () => engine.held.get().has('agent:glitchMix')
+    expect(on()).toBe(false)
+    atTick(7 * 16)
+    expect(on()).toBe(true)
+    atTick(8 * 16)
+    expect(on()).toBe(false)
+    atTick(15 * 16)
+    expect(on()).toBe(true)
+    expect(bender.summary().busy).toContain('holding glitchMix')
+    expect(bender.release()).toEqual({ released: ['glitchMix'] })
+    expect(on()).toBe(false)
+  })
+})
+
+test('a one-off hold in bars starts on the next bar and ends by itself', async () => {
+  await onTheClock(() => {
+    atTick(5)
+    expect(bender.hold('crush', { bars: 2 }).when).toBe('bar 1 to 2')
+    const on = () => engine.held.get().has('agent:crush')
+    expect(on()).toBe(false)
+    atTick(16)
+    expect(on()).toBe(true)
+    atTick(48)
+    expect(on()).toBe(false)
+    expect(bender.summary().busy).toBe('idle')
+  })
+})
+
+test('compareReadings says what moved between two readings', () => {
+  const was = {
+    peak: '-12.0 dBFS',
+    reboots: 0,
+    sources: ['Growler'],
+    sourcePeaks: { Growler: '-12.0 dBFS' },
+    bands: { Growler: { air: -60 } },
+    drumHits: [],
+    effects: {},
+    rail: 1,
+    arc: 0,
+  }
+  expect(compareReadings(was, was)).toEqual(['nothing moved by 3 dB or more'])
+  expect(
+    compareReadings(was, {
+      ...was,
+      peak: '-6.0 dBFS',
+      sources: ['Growler', 'Clatter'],
+      bands: { Growler: { air: -48 } },
+      drumHits: ['kick'] as never[],
+      arc: 0.6,
+    }),
+  ).toEqual([
+    'peak +6 dB (-6.0 dBFS)',
+    'sources started: Clatter',
+    'drum hits started: kick',
+    'Growler bands: air +12 dB',
+    'arc 0 to 0.6',
+  ])
 })

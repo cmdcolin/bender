@@ -192,6 +192,30 @@ bender.drums({
 `!4:4` plays the kick on every bar but the fourth. The `b` steps brake the board
 like a tape stop, and `event every` fires them on the fourth bar alone.
 
+## Glitch every eighth bar
+
+```text
+Every eighth bar, throw a big glitch that undoes itself.
+```
+
+```js
+bender.hold({ glitchMix: 1, glitchProb: 1 }, { bars: 1, every: 8 })
+```
+
+The values are pushed for the last bar of every eight and let go on the next
+downbeat, so the board stays as written. `bender.release()` ends it, and
+`bender.hold('stutter', { bars: 1 })` throws one on the next bar only.
+
+## Build and fall back
+
+```text
+Over eight bars, let the whole thing come apart and snap back.
+```
+
+```js
+bender.set({ arcDepth: 1, arcShape: 'rise', arcBars: 8 })
+```
+
 ## Send it to a friend
 
 ```text
@@ -209,6 +233,8 @@ the kit and the bassline and leaves the toy's demo song off.
 - **Timbre:** no reading covers a squelch, a slip or a drift, so Claude checks
   the controls it set and leaves the sound to your ears.
 - **Bar position:** `listen` lists which voices hit, not the bar each landed in.
+- **What a change did:** `bender.listen(2000, { vs: 'last' })` lists what moved
+  since the reading before.
 - **Glides:** `set` with a glide, in seconds or bars, returns at once. Start a
   glide in one call and listen in the next, since one call held across a long
   glide can time out.

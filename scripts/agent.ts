@@ -184,6 +184,55 @@ try {
   )
   const starved = (await evaluate(page, 'bender.listen(4000)')) as Heard
   check('a starved rail reboots the chip', (starved.reboots ?? 0) > 0, starved)
+
+  await evaluate(
+    page,
+    `bender.load('techno'), bender.play(), bender.listen(2000)`,
+  )
+  const cut = (await evaluate(
+    page,
+    `(async () => {
+      const undo = bender.summary().undo
+      bender.hold('cut', 4000)
+      await new Promise(r => setTimeout(r, 1000))
+      const during = await bender.listen(1500, { vs: 'last' })
+      await new Promise(r => setTimeout(r, 2500))
+      const after = await bender.listen(1500)
+      return { during, after, undo, now: bender.summary().undo }
+    })()`,
+  )) as {
+    during: { changed: string[]; held?: string[] }
+    after: Heard & { held?: string[] }
+    undo: number
+    now: number
+  }
+  check(
+    'a held throw changes the sound, then lets go with no undo step',
+    Boolean(cut.during.held?.includes('cut')) &&
+      cut.during.changed.some(l => /^peak|stopped/.test(l)) &&
+      cut.after.held === undefined &&
+      cut.after.peak !== 'silent' &&
+      cut.now === cut.undo,
+    cut,
+  )
+
+  const eighth = (await evaluate(
+    page,
+    `(async () => {
+      bender.hold({ glitchMix: 1, glitchProb: 1 }, { bars: 1, every: 2 })
+      await bender.next(2)
+      const off = (await bender.listen(600)).held ?? []
+      await bender.next()
+      const on = (await bender.listen(600)).held ?? []
+      bender.release()
+      return { off, on, busy: bender.summary().busy }
+    })()`,
+  )) as { off: string[]; on: string[]; busy: string }
+  check(
+    'a hold every other bar pushes on the second bar alone',
+    eighth.off.length === 0 && eighth.on.length === 1 && eighth.busy === 'idle',
+    eighth,
+  )
 } finally {
   page.close()
   chrome.kill()

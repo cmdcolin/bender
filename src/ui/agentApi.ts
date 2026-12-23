@@ -68,6 +68,14 @@ import {
   TUNE_LANES,
 } from '../tune.ts'
 import { recorded } from './activity.ts'
+import { compareReadings, type Reading } from './agentCompare.ts'
+import {
+  heldNow,
+  holding,
+  release,
+  startHold,
+  type HoldSpan,
+} from './agentHold.ts'
 import { OWN_DEPTH, soldered, spare, SRC_OFF, WIRES } from './bayWire.ts'
 import { CARDS, keyOf, type CardStage } from './cards.ts'
 import { coerceControl } from './coerce.ts'
@@ -88,6 +96,7 @@ import { bundlesOf, masterRun } from './routes.ts'
 import { boardHash } from './share.ts'
 import { formatValue } from './slider-scale.ts'
 import { STRUCK_HOME, strike, type Struck } from './strikes.ts'
+import { THROWS } from './throws.ts'
 
 // The Claude in Chrome extension cuts a returned string at 1000 characters and
 // blocks some longer ones outright, so each text an agent reads stays under
@@ -99,7 +108,7 @@ const GUIDE = {
   change: `Changing controls. bender.set({ chipStarve: 0.8, chipTone: 'reed' }), or set('chipStarve', 0.8) for one, accepts numbers, choice names and unique prefixes of them, and returns four lists. applied names what changed, adjusted lists values clamped to the range or rounded to the step, unknown lists unknown keys with the closest real ones, and failed lists values set could not read; set leaves those controls unchanged. Seconds as a second argument, or { bars: 8 } at the kit's tempo, glide the controls there; set returns at once, so listen in a later call. Each call adds one undo step, and bender.undo() and bender.redo() walk them. bender.presets('word') lists presets, bender.load('dying toy') loads one, and bender.reset() restores the defaults; load and reset glide the same way. bender.say('the kick drops') labels the changes the page lists for a listener.`,
   music: `Writing music. bender.tune('C4 E4 G4 ~ . C5') writes the melody memory, one token a step, up to 32: a note name from C2 to C#7, a dot for a rest, or a tilde to hold. It also switches the chip to the memory, at tuneRate steps a second. An array of up to three strings writes one lane each. Glint, Parlor, Growler and Howler follow it on fm-, pcm-, mono- and leadKeyGate; 'lane 1' to 'lane 3' follow one lane, and tuneLift keeps lanes off Plinky. bender.drums({ kick: 'x...x...', hat: '..x...x.' }) writes the named rows: kick, snare, hat, clap, tom, bell, open hat, cymbal and accent. x is a hit, ? a hit with probability drumChance, . a rest. Each character is a sixteenth, so a beat is four. A row's length sets its loop, an empty string clears it, and rows left out keep theirs. bpm: 130 sets the tempo. bender.guide('drums') covers Euclid rows, ratchets, nudges, faults and bar conditions.`,
   drums: `More drums. In a row, a g is a ghost, a hit struck soft. x(3,8) is a Euclidean row of 3 hits over 8 steps (x(3,8,2) turns it by 2), and [xxx] strikes one step three times as a ratchet on that column. The rows ratchet ('..3...2.'), nudge (twelfths late, '....6...'), retrig (1 to 9: roll, growl, scream, 20 to 960 Hz: '....3...') and event (c cut, d drop, b brake, f freeze, r reboot: '............bbbb') take one character a column. 'event every': '4:4' fires the event row on the fourth bar of every four, and 'snare bars': '!4:4' plays a voice row on every bar but the fourth; the conditions are ${CONDS.join(', ')}, and '' or 'off' means every bar. bender.board().drums reads all of these back in the same form. drumWander from 0 to 1 strays the kit off the grid for a bar now and then, and the wander field of bender.listen names the strays it played.`,
-  perform: `Performing the kit. bender.drums({ mute: 'kick, open hat' }) silences rows and keeps their steps; mute: '' brings them back. set({ drumHatLevel: 0.5, drumKickDecay: 2 }) trims one voice; a bay wire on 'hat level' rides it. echo: '............x...' is the echo row: hits on its steps also go into Wraith, the tape delay, which it turns up if it is off. fill: 'on' holds the fill key down. 'step bars' gives each column a condition, one token a column: '. . . . . . . . . . . . fill fill fill fill' plays the last beat only while fill is on. A dot plays every bar; the rest are ${STEP_CONDS.slice(1).join(', ')}, and pre plays when the last column with an A:B before it played. bender.move('vary') rewrites the pattern as the panel's buttons do: ${DRUM_MOVES.map(m => m.name).join(', ')}. { back: true } shifts backwards and { seed: 7 } repeats a roll. Inside bender.queue all of these land on the bar.`,
+  perform: `Performing the kit. bender.drums({ mute: 'kick, open hat' }) silences rows, keeping their steps; mute: '' brings them back. set({ drumHatLevel: 0.5 }) trims one voice; a bay wire on 'hat level' rides it. echo: '............x...' sends hits on those steps into Wraith, the tape delay, turning it up if off. fill: 'on' holds the fill key down. 'step bars' conditions each column, one token apiece: '. . . . . . . . . . . . fill fill fill fill' plays the last beat only while fill is on. A dot plays every bar; the rest are ${STEP_CONDS.slice(1).join(', ')}, and pre plays when the last column with an A:B before it played. bender.move('vary') rewrites the pattern like the panel's buttons: ${DRUM_MOVES.map(m => m.name).join(', ')}. { back: true } shifts backwards and { seed: 7 } repeats a roll. Inside bender.queue these land on the bar.`,
   line: `The bassline. bender.line('. A3 A3 A4 . A3 A3 A3', { accent: '...x', slide: '' }) writes a second 32-step memory, one token a step as in tune, and turns it on. It steps with the kit's sixteenths while the kit runs; sync: 'eighths' or 'off' changes that, and off runs with the toy's song at monoSeqRate. It plays on Growler, whose stock 32′ range sounds each note two octaves down: write A3 for a 55 Hz A1, as sounds in the result shows. on: 'Glint' or 'Parlor' moves it. accent and slide take x and . a step: an accent hits harder and opens the filter, a slide glides into the next note. Left out, they keep theirs. The target's KeyGate jumper also plays the tune: 'no, cut' drops it, 'lane 1' keeps one lane. The result warns about anything keeping it silent. Growler's sound is monoCutoff, monoEmph, monoContour, monoFD and monoGate. The techno and acid techno presets load a groove to riff on.`,
   lead: `Howler, the lead: a second build of Growler's card with a 32-step memory of its own, so a lead plays over the bassline. bender.line('. . C5 ~ . C5 . D#5', { on: 'Howler', accent: '..x....x', slide: '...x' }) writes Howler's memory and leaves Growler's alone, with the same tokens, accent, slide and sync as the bassline. monoSeqTo: 'Howler' plays the bassline's memory on Howler too, beside its own. Howler's stock 8′ sounds the notes as written. Its level starts at 0: set leadLevel (0.9 is loud) and leadKeyGate: 'no, cut' to keep the toy's tune off it. Its sound is leadCutoff, leadEmph (near 1 it screams), leadSweep, leadFold, leadGate and leadAccent. The hard techno howl preset loads a 150 bpm groove with a lead to riff on, and howler torn tears the lead into noise.`,
   rot: `Memory faults, on Growler's memory as monoSeq* and Howler's as leadSeq*, all off by default. SeqAddrLine and SeqAddrFault fault a wire from the counter: { monoSeqAddrLine: 'A0', monoSeqAddrFault: 'to ground' } plays every step twice. SeqAddrCross plays the steps out of order and SeqCarry: 'wraps at 8' folds the line into its first 8 steps. SeqDataLine and SeqDataFault fault a wire out: D0 to D5 move notes by 1 to 32 semitones, the same wrong notes every lap; D6 is the accent and D7 the slide. SeqLeak (0 to 1) writes each note into the next step, so the line smears into repeats; SeqRot ('every bar') leaks one bit a bar, so notes sink and accents drop out. Those two change the memory itself and the damage stays when they are cleared: line and board show what it holds as ram, and bender.restore(), or restore('Howler'), writes the line back, as bender.line does.`,
@@ -109,10 +118,11 @@ const GUIDE = {
   bay: `The patch bay: four wires, each from a source onto a target. bender.wire('lfo', 'filtHz', { octaves: 1 }) patches a free wire that takes the cutoff an octave up at the LFO's peak and an octave down at its trough. An amount is the push at the source's full swing: -1 to 1 for the LFO, 0 to 1 for an envelope, the mic or a hit, so a quiet one pushes less. { settings: 2 } steps a selector two settings, { by: 0.3 } adds 0.3 to the knob, and a number is the raw depth, -2 to 2. The target is a control key or a bay label such as 'filt cut'; describe(key).wire says how a wire moves it. Wiring a destination again reuses its wire; { wire: 2 } picks one. describe('mod0Src') lists the sources. The LFO is modLfoHz, modLfoShape and modLfoSync, the lanes modLaneA0 to A15, the phrase modPhraseBars and modPhraseShape. bender.unwire(1) or unwire('filtHz') frees a wire; heard() reads each wire's push.`,
   route: `Routing effects. Each bend and pedal runs on master, the whole mix after the summing amp, or on a set of lines, machines and the mic, before the mix bus. bender.route({ Ricochet: ['Clatter', 'Plinky'], Boing: ['Sheet'] }) puts the echo on the kit and the toy and the reverb on Sheet; 'master' or [] puts a unit back. Names ignore case. Units on the same set run in rack order. A set inside a wider one runs first and the wider set hears its output, so echo on Clatter + Plinky then reverb on Clatter + Plinky + Sheet reverbs the echo; sets that only overlap run side by side. route() reads back each unit's lines, its place in the chain, bypass, mix and heard (its return in the last meter), and each machine's own units and the shared ones on its line. listen(ms) lists each heard effect's return peak as effects, and set({ echoLines: 'Clatter+Plinky' }) also works.`,
   tape: `Spool, the tape loop. await bender.tape('78s') rolls a random tape off a shelf; bender.tape() lists the shelves and says whether links work. Any other words search archive.org and load the first of the top hits that has an mp3: tape('moon landing'). A link, tape('https://youtube.com/watch?v=…'), is fetched with yt-dlp, but only on a dev server with yt-dlp installed. It resolves once the tape is on the reel, with its name as tape, or with problem saying what went wrong. Spool keeps the front of a long recording. Loading brings sampleLevel to 0.7 if it was 0. find('spool') lists its controls: sampleSpeed, sampleMode, loopIn, loopOut, loopWear and more.`,
-  sound: `Sound. Audio waits for a click: await bender.start() returns running or says to click an empty area. bender.play() starts the kit, bassline and tune; play('song') a demo song, play('drums') the kit alone; stop() stops all. A screenshot measures no sound. await bender.listen(1500) reads the meters that many ms, at most 20000: meters arrived against due, peak dBFS, limiter reduction, lowest toy rail (1 is full), reboots, sources, sourcePeaks, notes, drumHits. bands is each source's dBFS in sub <90 Hz, low, mid 350-1.4k, presence 1.4-5.6k and air; owners is each band's share by source. masked gives each lead the share of its energy under the rest by ${MASK_DB} dB, its top masker and band. Over 0.3 the lead is buried: raise it, cut the masker, patch a unit onto it alone (filtLines, ampLines), or duck it to the kick: set({ noiseDuck: 0.8 }), any machine's …Duck. link() returns a URL to this board.`,
+  sound: `Sound. Audio waits for a click: await bender.start() returns running or says to click an empty area. bender.play() starts the kit, bassline and tune; play('song') a demo song, play('drums') the kit alone; stop() stops all. A screenshot measures no sound. await bender.listen(1500) reads the meters that many ms, at most 20000: meters arrived against due, peak dBFS, limiter reduction, lowest toy rail (1 is full), reboots, sources, sourcePeaks, notes, drumHits. bands is each source's dBFS in sub <90 Hz, low, mid 350-1.4k, presence 1.4-5.6k and air; owners is each band's share by source. masked gives each lead the share of its energy under the rest by ${MASK_DB} dB, its top masker and band. Over 0.3 the lead is buried: raise it, cut the masker, patch a unit onto it alone (filtLines, ampLines), or duck it: set({ noiseDuck: 0.8 }), any …Duck. link() returns a URL to this board.`,
+  wild: `Calm to wild, and momentary glitches. The arc carries the board toward a wild twin and back over bars, leaving the written board alone: bender.set({ arcDepth: 1, arcShape: 'swell', arcBars: 8 }). Shapes: hold, rise (builds, then snaps back), snap, swell, spikes, weather. arcSeed rolls another twin. A preset keeps the arc running; arcDepth 0 ends it. bender.hold(values or a throw name, span) pushes controls, then lets go by itself, with no undo step: hold('stutter', 500), hold({ glitchMix: 1, glitchProb: 1 }, { bars: 1 }) for the next bar, or { bars: 1, every: 8 } for every eighth bar until bender.release(). Throws: ${THROWS.map(t => t.name).join(', ')}. To tell what changed, listen(2000), act, then listen(2000, { vs: 'last' }).`,
 }
 
-const HELP = `window.bender controls bender, a circuit-bent toy keyboard and drum machine built on Web Audio. Each call reads or changes the controls the panel shows, and a person can move a control between your calls, so read it again before using it. Return arrays and objects as they are: the browser tool cuts a returned string at 1000 characters. Start with bender.summary(). The rest is in ${Object.keys(GUIDE).length} topics: bender.guide('read') covers board, find and describe; 'change' covers set, presets, load, reset and undo; 'route' effects; 'bay' wires; 'music' covers tune and drums, 'drums' the rest of the kit, 'perform' its mutes, fills, echo row and pattern moves, 'line' the bassline memory, 'lead' Howler's and 'rot' their faults; 'sound' covers start, play, stop, listen and link; 'hit' strikes things; 'speak' gives Prattle words; 'tape' loads Spool; 'clock' lands changes on the bar with position, next and queue.`
+const HELP = `window.bender controls bender, a circuit-bent toy keyboard and drum machine on Web Audio. Each call reads or changes what the panel shows, and a person can move a control between your calls. Return arrays and objects as they are: the browser tool cuts a returned string at 1000 characters. Start with bender.summary(). bender.guide(topic) has the rest, in ${Object.keys(GUIDE).length} topics: 'read' board, find, describe; 'change' set, presets, load, undo; 'wild' calm-to-wild arcs and self-undoing glitches; 'route' effects; 'bay' wires; 'music' tune and drums; 'drums' more of the kit; 'perform' mutes, fills, echo, pattern moves; 'line' bassline; 'lead' Howler; 'rot' memory faults; 'sound' start, play, listen, link; 'hit' strikes; 'speak' Prattle; 'tape' Spool; 'clock' position, next, queue.`
 
 type Topic = keyof typeof GUIDE
 
@@ -142,6 +152,41 @@ function choiceMatches(choices: readonly string[], asked: string) {
     : choices.flatMap((c, i) => (c.toLowerCase().startsWith(lower) ? [i] : []))
 }
 
+const wordsOf = (name: string) =>
+  name
+    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .toLowerCase()
+    .split(/[\s_.-]+/)
+    .filter(Boolean)
+
+// Bay labels sharing a word, or part of one, with what was asked, as 'reverb'
+// finds 'verb decay'.
+function noDestination(into: string) {
+  const def = isControlKey(into) ? SLIDER_BY_KEY.get(into) : undefined
+  const words = [...wordsOf(into), ...wordsOf(def?.label ?? '')]
+  const near = (SLIDER_BY_KEY.get('mod0Dest')?.choices ?? [])
+    .filter(
+      label =>
+        !label.startsWith('retired') &&
+        wordsOf(label).some(l =>
+          words.some(
+            w =>
+              l.length > 2 && w.length > 2 && (w.includes(l) || l.includes(w)),
+          ),
+        ),
+    )
+    .slice(0, 6)
+  return [
+    `no bay destination '${into}'`,
+    def &&
+      `the bay cannot push ${into}; move it with set, a glide or bender.hold`,
+    near.length > 0 && `nearest destinations: ${near.join(', ')}`,
+    `give a control key such as filtHz or srHz, or a bay label such as 'filt cut'; describe('mod0Dest').choices lists every label`,
+  ]
+    .filter(Boolean)
+    .join('; ')
+}
+
 function destNamed(into: string) {
   const def = SLIDER_BY_KEY.get('mod0Dest')
   const labels = def?.choices ? choiceMatches(def.choices, into) : []
@@ -153,7 +198,7 @@ function destNamed(into: string) {
     refuse(
       labels.length > 1
         ? `'${into}' starts more than one bay label: ${labels.map(i => def?.choices?.[i]).join(', ')}`
-        : `no bay destination '${into}'; give a control key such as filtHz or srHz, or a bay label such as 'filt cut'`,
+        : noDestination(into),
     )
   )
 }
@@ -390,16 +435,20 @@ function score(def: SliderDef, word: string): number {
 function search(query: string, limit: number) {
   const phrase = query.toLowerCase().trim()
   const words = phrase.split(/\s+/).filter(Boolean)
+  const some =
+    words.length > 1 &&
+    !ALL_SLIDERS.some(def => words.every(w => score(def, w) > 0))
   return ALL_SLIDERS.map(def => {
     const scores = words.map(w => score(def, w))
-    if (scores.includes(0)) return { def, score: 0 }
+    // With no control matching every word, rank those matching some.
+    if (!some && scores.includes(0)) return { def, score: 0 }
     const named = `${groupOf(def.key)} ${def.label}`.toLowerCase()
     return {
       def,
       score:
         scores.reduce((a, b) => a + b, 0) +
         (words.length > 1 && named.includes(phrase) ? 100 : 0) +
-        (def.role ? 5 : 0),
+        (def.role && scores.some(n => n > 0) ? 5 : 0),
     }
   })
     .filter(hit => hit.score > 0)
@@ -423,6 +472,13 @@ function distance(a: string, b: string) {
   return row[b.length]!
 }
 
+// How the control keys shorten words a guess spells out.
+const KEY_ABBREVIATIONS = new Map([
+  ['delay', 'dly'],
+  ['reverb', 'rev'],
+  ['feedback', 'fb'],
+])
+
 function unknownKey(name: string) {
   const lower = name.toLowerCase()
   const near = CONTROL_KEYS.map(key => ({
@@ -432,15 +488,42 @@ function unknownKey(name: string) {
     .filter(k => k.d <= Math.max(2, Math.floor(name.length / 4)))
     .toSorted((a, b) => a.d - b.d)
     .slice(0, 3)
-  return near.length > 0
-    ? `${name}: no control has this key; closest keys: ${near.map(k => k.key).join(', ')}`
-    : `${name}: no control has this key; bender.find(words) searches the controls`
+  if (near.length > 0)
+    return `${name}: no control has this key; closest keys: ${near.map(k => k.key).join(', ')}`
+  const words = wordsOf(name)
+  const short = words.map(w => KEY_ABBREVIATIONS.get(w) ?? w)
+  const meant = [
+    ...new Set([...search(short.join(' '), 2), ...search(words.join(' '), 2)]),
+  ].map(def => `${def.key} (${groupOf(def.key)}: ${def.label})`)
+  return `${name}: no control has this key; ${meant.length > 0 ? `did you mean ${meant.join(', ')}? ` : ''}bender.find(words) searches the controls`
+}
+
+// Choices that are bar counts, where a number means bars rather than a position
+// in the list.
+const BAR_COUNTS: ReadonlySet<ControlKey> = new Set([
+  'arcBars',
+  'modPhraseBars',
+])
+
+// A number outside a selector's positions can still name a choice by the number
+// it is labelled with, as 8 names the 8′ range.
+function labelled(key: ControlKey, n: number) {
+  const def = SLIDER_BY_KEY.get(key)
+  const counted = BAR_COUNTS.has(key)
+  if (!def?.choices || (!counted && n >= def.min && n <= def.max))
+    return undefined
+  const found = def.choices.flatMap((c, i) =>
+    Number.parseFloat(c) === n ? [i] : [],
+  )
+  if (found.length === 1) return def.min + found[0]!
+  if (counted) throw new Error(`no choice is ${n}; ${range(def)}`)
+  return undefined
 }
 
 function numberFor(key: ControlKey, asked: Value): number {
   if (typeof asked === 'number') {
     if (!Number.isFinite(asked)) throw new Error('not a finite number')
-    return asked
+    return labelled(key, asked) ?? asked
   }
   if (JACK_KEYS.has(key)) return parseLines(asked)
   const def = SLIDER_BY_KEY.get(key)
@@ -918,6 +1001,7 @@ function summary() {
     engine.hunting.get() && 'hunting',
     engine.drifting.get() && 'drifting',
     engine.recording.get() && 'recording',
+    ...holding().map(held => `holding ${held}`),
   ].filter(Boolean)
   return {
     audio: audioState(),
@@ -941,7 +1025,12 @@ const PLAYERS = MACHINES.flatMap(m =>
   'keybed' in m ? [{ name: m.name, notes: engine.notesOn[m.keybed] }] : [],
 )
 
-async function listen(ms: Value = 1500) {
+let lastReading: Reading | undefined
+
+async function listen(ms: Value = 1500, opts: { vs?: string } = {}) {
+  const was = lastReading
+  if (opts.vs !== undefined && opts.vs !== 'last')
+    throw new Error(`listen compares with { vs: 'last' }, the reading before`)
   const asked = typeof ms === 'string' && ms.trim() === '' ? NaN : Number(ms)
   if (Number.isNaN(asked))
     throw new Error(
@@ -966,7 +1055,9 @@ async function listen(ms: Value = 1500) {
   // Each meter message carries peaks since the previous one, so the first
   // message after subscribing covers audio from before this call.
   let first = true
+  const pushed = new Set(heldNow())
   const off = engine.meter.subscribe(() => {
+    for (const name of heldNow()) pushed.add(name)
     if (first) {
       first = false
       return
@@ -1014,7 +1105,7 @@ async function listen(ms: Value = 1500) {
         : [],
     ),
   )
-  return {
+  const reading = {
     seconds: span / 1000,
     // What the worklet actually delivered, against what it owes. It posts one
     // meter every METER_EVERY blocks from inside its render, so the rate is the
@@ -1047,7 +1138,49 @@ async function listen(ms: Value = 1500) {
       ),
     ),
     arc: Number(arc.toFixed(2)),
+    ...(pushed.size > 0 && { held: [...pushed] }),
   }
+  lastReading = reading
+  return opts.vs === undefined
+    ? reading
+    : was
+      ? {
+          changed: compareReadings(was, reading),
+          ...(reading.held && { held: reading.held }),
+        }
+      : { ...reading, changed: ['no earlier reading to compare with'] }
+}
+
+function patchFor(changes: Record<string, Value>) {
+  const applied: Record<string, string> = {}
+  const adjusted: string[] = []
+  const unknown: string[] = []
+  const failed: string[] = []
+  const patch: Partial<Controls> = {}
+  const named = new Set<ControlKey>()
+  for (const [asName, asked] of Object.entries(changes)) {
+    const into = INTO_ALIAS.get(asName)
+    const name = into ?? asName
+    if (!isControlKey(name)) {
+      unknown.push(unknownKey(name))
+      continue
+    }
+    try {
+      const want =
+        into && typeof asked === 'number'
+          ? linesFromJack(asked)
+          : numberFor(name, asked)
+      const got = coerceControl(name, want)
+      if (got !== want)
+        adjusted.push(`${name}: asked ${asked}, set ${show(name, got)}`)
+      patch[name] = got
+      named.add(name)
+      applied[name] = show(name, got)
+    } catch (e) {
+      failed.push(`${name}: ${errorText(e)}`)
+    }
+  }
+  return { patch, named, applied, adjusted, unknown, failed }
 }
 
 const isPlainObject = (v: unknown) =>
@@ -1226,46 +1359,68 @@ function rawBenderApi() {
           },
           rest[1] ?? 0,
         )
-      const applied: Record<string, string> = {}
-      const adjusted: string[] = []
-      const unknown: string[] = []
-      const failed: string[] = []
-      const patch: Partial<Controls> = {}
-      const named = new Set<ControlKey>()
-      for (const [asName, asked] of Object.entries(changes)) {
-        const into = INTO_ALIAS.get(asName)
-        const name = into ?? asName
-        if (!isControlKey(name)) {
-          unknown.push(unknownKey(name))
-          continue
-        }
-        try {
-          const want =
-            into && typeof asked === 'number'
-              ? linesFromJack(asked)
-              : numberFor(name, asked)
-          const got = coerceControl(name, want)
-          if (got !== want)
-            adjusted.push(`${name}: asked ${asked}, set ${show(name, got)}`)
-          patch[name] = got
-          named.add(name)
-          applied[name] = show(name, got)
-        } catch (e) {
-          failed.push(`${name}: ${errorText(e)}`)
-        }
-      }
+      const { patch, named, ...report } = patchFor(changes)
       land(patch, rest[0], named)
-      return { applied, adjusted, unknown, failed }
+      return report
     },
 
     presets(query = '') {
       const lower = query.toLowerCase()
-      return PRESETS.filter(
+      const rows = PRESETS.filter(
         p =>
           p.name.toLowerCase().includes(lower) ||
           p.blurb.toLowerCase().includes(lower),
       ).map(p => `${p.name}: ${p.blurb}`)
+      return rows.length > 0
+        ? rows
+        : [
+            `no preset name or blurb says '${query}'; try one word, such as drone, noise, acid or techno, or presets() for all`,
+          ]
     },
+
+    hold(what: string | Record<string, Value>, span?: HoldSpan) {
+      if (queueing)
+        throw new Error(
+          'hold times itself; call it outside queue, as hold(values, { bars: 1 })',
+        )
+      if (typeof what === 'string') {
+        const found = THROWS.find(t => t.name === squash(what))
+        if (!found)
+          throw new Error(
+            `no throw named '${what}'; throws: ${THROWS.map(t => t.name).join(', ')}; or give values, as hold({ glitchMix: 1 }, 500)`,
+          )
+        const when = startHold(
+          found.name,
+          () => found.push(engine.controls.get()),
+          span,
+        )
+        return {
+          held: found.name,
+          when,
+          does: found.blurb,
+          warnings: engine.running.get() ? [] : [audioState()],
+        }
+      }
+      if (!isPlainObject(what))
+        throw new Error(
+          "hold takes values or a throw name, as hold({ glitchMix: 1 }, 500) or hold('stutter', 500)",
+        )
+      const { patch, applied, adjusted, unknown, failed } = patchFor(what)
+      const bad = [...unknown, ...failed]
+      if (bad.length > 0) throw new Error(`nothing held. ${bad.join('; ')}`)
+      const name = Object.keys(patch).join('+')
+      if (name === '') throw new Error('nothing to hold')
+      const when = startHold(name, () => patch, span)
+      return {
+        held: name,
+        when,
+        values: applied,
+        ...(adjusted.length > 0 && { adjusted }),
+        warnings: engine.running.get() ? [] : [audioState()],
+      }
+    },
+
+    release,
 
     load(name: string, glide: Glide = 0) {
       const lower = name.toLowerCase()
@@ -1278,12 +1433,14 @@ function rawBenderApi() {
         throw new Error(
           `no preset named '${name}'; bender.presets() lists all ${PRESETS.length}`,
         )
+      release()
       land(applyPreset(preset, engine.controls.get()), glide)
       if (preset.shelf) void engine.fillFromShelf(preset.shelf)
       return { loaded: preset.name, blurb: preset.blurb, ...summary() }
     },
 
     reset(glide: Glide = 0) {
+      release()
       land({ ...DEFAULT_CONTROLS }, glide)
       return summary()
     },
@@ -1320,11 +1477,19 @@ function rawBenderApi() {
       if (parsed.length > 1) patch.tunePoly = 1
       land(patch, 0)
       const c = engine.controls.get()
+      const players = playedBy(c)
+      const toy = c.chipLevel > 0 && c.chipMute === 0
       return {
         tune: tuneLines(c),
         rate: show('tuneRate', c.tuneRate),
         lifted: show('tuneLift', c.tuneLift),
-        'played by': playedBy(c),
+        'played by': players,
+        ...(!toy &&
+          Object.keys(players).length === 0 && {
+            warnings: [
+              'nothing plays this tune: Plinky is at chipLevel 0 or muted, and no other machine follows it; set chipLevel, or a level and its …KeyGate',
+            ],
+          }),
       }
     },
 
@@ -1471,6 +1636,11 @@ function rawBenderApi() {
     },
 
     move(name: string, opts: { back?: boolean; seed?: number } = {}) {
+      const extra = Object.keys(opts).filter(k => k !== 'back' && k !== 'seed')
+      if (extra.length > 0)
+        throw new Error(
+          `move takes back and seed, not ${extra.join(', ')}; it rewrites once. For a beat that varies by itself set drumWander or drumChance, or give rows 'bars' conditions`,
+        )
       const move = DRUM_MOVES.find(m => squash(m.name) === squash(name))
       if (!move)
         throw new Error(
@@ -1614,6 +1784,7 @@ function rawBenderApi() {
     },
 
     stop() {
+      release()
       engine.setSongPlaying(false)
       engine.setDrumsPlaying(false)
       return summary()
