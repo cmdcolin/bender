@@ -17,7 +17,8 @@ import type { Group } from '../ui/controls/index.ts'
 
 // One stage of the board at a time. Every experiment works on the one engine,
 // so a bend left on in one is still on in the next, and Start over puts back
-// only the stage on screen.
+// only the stage on screen. The combinations, which run several stages at once
+// off one pad, are in wild/.
 export interface Experiment {
   id: string
   /** The panel group it opens, by the name the app's panel uses. */
@@ -411,7 +412,8 @@ function slotKeyFor(e: Experiment, c: Controls): ControlKey | undefined {
   return BEND_SLOT_KEYS.find(k => silent(c, c[k])) ?? BEND_SLOT_KEYS.at(-1)!
 }
 
-function slotFor(e: Experiment, c: Controls): Partial<Controls> {
+/** The slot that puts the stage's bend on the chain, when it is not there. */
+export function slotFor(e: Experiment, c: Controls): Partial<Controls> {
   const key = slotKeyFor(e, c)
   if (key === undefined) return {}
   return { [key]: BEND_UNITS.findIndex(b => b.group === e.group) + 1 }

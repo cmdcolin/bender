@@ -33,6 +33,7 @@ const SLOW = [
   'src/dsp/modbus.test.ts',
   'src/dsp/stages/tapeDelay.test.ts',
   'src/dsp/stages/fmStrobe.test.ts',
+  'src/lab/wild/sound.test.ts',
 ]
 const full =
   !!process.env.BENDER_FULL ||
