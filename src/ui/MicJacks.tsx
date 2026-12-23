@@ -156,6 +156,7 @@ export function MicCap({ stage }: { stage: string }) {
         <button
           ref={setButton}
           className={here ? styles.capOn : styles.cap}
+          data-live={here || undefined}
           aria-label={`mic into ${stage}`}
           aria-expanded={open}
           onClick={() => setOpen(o => !o)}

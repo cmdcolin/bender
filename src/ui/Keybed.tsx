@@ -31,7 +31,7 @@ import { letterKeys } from './letters.ts'
 import { useCoarse, useWidth } from './measure.ts'
 import { menuCheck, menuItem } from './menuItems.ts'
 import { MiniRoll } from './MiniRoll.tsx'
-import { useOpenFace } from './openStage.ts'
+import { faceProps, useOpenFace } from './openStage.ts'
 import { Tip } from './Tip.tsx'
 
 import type { NoteDest } from '../engine/messages.ts'
@@ -426,6 +426,7 @@ export function Keybed({
       className={`${styles.body} ${short ? styles.short : ''} ${caseClass ?? ''} ${ring}`}
       role="group"
       aria-label={label}
+      {...faceProps(stage)}
     >
       {jack}
       <div className={styles.deck}>

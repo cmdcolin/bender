@@ -4,13 +4,18 @@ import { engine } from '../engine/engine.ts'
 import { isPedal } from '../pedals.ts'
 import { isBend } from './bendChain.ts'
 import { GROUPS, sliderFor } from './controls/index.ts'
-import { useBoardValue, useControlValue } from './ControlsContext.ts'
+import {
+  useBoardValue,
+  useControlValue,
+  useStoreValue,
+} from './ControlsContext.ts'
 import styles from './DeviceVerbs.module.css'
 import { FaceMeter } from './FaceMeter.tsx'
 import { JackCap } from './JackCap.tsx'
 import { Menu } from './Menu.tsx'
 import { menuCheck, menuItem } from './menuItems.ts'
 import { MicCap } from './MicJacks.tsx'
+import { openStage } from './openStage.ts'
 import { PowerSwitch } from './PowerSwitch.tsx'
 import { STAGE_ROLLS, stageRollsFor } from './presets/index.ts'
 import { rollIn, undoRoll, useCanUndoRoll } from './rollBack.ts'
@@ -273,6 +278,9 @@ export function DrawerSlider({ control }: { control: ControlKey }) {
 // The caps on every instrument and pedal on the bench: mute or bypass, the
 // mic jacks on it, roll the stage somewhere new, and a close cap where the
 // machine can be put away. An instrument's Level sits in its speaker cap.
+//
+// All but the speaker and the Level are one run, which the stylesheet shows on
+// the picked face, while something in it is on, and under the keyboard focus.
 export function DeviceVerbs({
   stage,
   seconds = 0,
@@ -295,25 +303,28 @@ export function DeviceVerbs({
   if (!group) throw new Error(`no stage named ${stage}`)
   const mute = muteOf(stage)
   const level = levelOf(stage)
+  const picked = useStoreValue(openStage) === stage
   return (
     <span className={styles.verbs}>
       {!(mute && !noMute && level) && <FaceMeter stage={stage} />}
       {mute && !noMute && <Mute stage={stage} control={mute} level={level} />}
       {level && !mute && <FaceLevel control={level} />}
-      {!noMic && <MicCap stage={stage} />}
-      <JackCap stage={stage} />
-      <Rolls group={group} seconds={seconds} more={more} />
-      {onClose && (
-        <Tip text={`Puts ${stage} away. Its sound stays on the board.`}>
-          <button
-            className={styles.cap}
-            aria-label={`put away ${stage}`}
-            onClick={onClose}
-          >
-            ×
-          </button>
-        </Tip>
-      )}
+      <span className={styles.run} data-picked={picked || undefined}>
+        {!noMic && <MicCap stage={stage} />}
+        <JackCap stage={stage} />
+        <Rolls group={group} seconds={seconds} more={more} />
+        {onClose && (
+          <Tip text={`Puts ${stage} away. Its sound stays on the board.`}>
+            <button
+              className={styles.cap}
+              aria-label={`put away ${stage}`}
+              onClick={onClose}
+            >
+              ×
+            </button>
+          </Tip>
+        )}
+      </span>
     </span>
   )
 }

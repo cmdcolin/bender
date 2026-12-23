@@ -77,6 +77,7 @@ function UnitJack({
         <button
           ref={setButton}
           className={label ? styles.capOn : styles.cap}
+          data-live={label ? true : undefined}
           data-control={into}
           aria-label={`patch ${stage} into`}
           aria-expanded={open}
@@ -162,6 +163,7 @@ function MachineJack({ stage, idle }: { stage: string; idle: string }) {
         <button
           ref={setButton}
           className={here ? styles.capOn : styles.cap}
+          data-live={here ? true : undefined}
           aria-label={`patch into ${stage}`}
           aria-expanded={open}
           onClick={() => setOpen(o => !o)}

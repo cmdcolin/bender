@@ -1,7 +1,20 @@
-.verbs {
+.verbs,
+.run {
   display: inline-flex;
   align-items: center;
   gap: inherit;
+}
+
+/* A run nobody is using keeps its room, so nothing moves when it comes back,
+   and takes no presses, so one there lands on the case and picks the face. */
+.run:not([data-picked], :has([data-live], [aria-expanded='true'])) {
+  opacity: 0;
+  pointer-events: none;
+}
+
+[data-face-root]:has(:focus-visible) .run {
+  opacity: 1;
+  pointer-events: auto;
 }
 
 .cap {

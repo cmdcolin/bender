@@ -22,7 +22,7 @@ import styles from './DrumKit.module.css'
 import { FaceBadge } from './FaceBadge.tsx'
 import { TrigPlate } from './GateCables.tsx'
 import { useCoarse, useWidth } from './measure.ts'
-import { useOpenFace } from './openStage.ts'
+import { faceProps, useOpenFace } from './openStage.ts'
 import { RailLamp } from './RailLamp.tsx'
 import { Tip } from './Tip.tsx'
 import { useStruck } from './useStruck.ts'
@@ -68,6 +68,7 @@ export function DrumKit({
       className={`${staged ? styles.kitStaged : styles.kit} ${ring}`}
       role="group"
       aria-label="clatter"
+      {...faceProps('Clatter')}
     >
       <TrigPlate />
       <div className={styles.deck}>
