@@ -291,7 +291,7 @@ function AppMenu({
               window.location.href = labUrl
             }}
           >
-            lab: one stage at a time
+            lab
           </button>
           {coarse || (
             <button
