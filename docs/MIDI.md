@@ -6,11 +6,13 @@ Chrome and Edge give a page raw access to MIDI, and bender uses it in the
 ## Binding controls
 
 Press **⚟** beside any control, then move a knob to bind that knob to the
-control. **auto-map** binds a known controller's knobs by CC number in one step.
-**learn in order** binds any controller: sweep each knob once, left to right,
-and each knob binds to the next control in line. Both bind in the same order:
-mixes and levels first, since a set gets played on those, then the rest down the
-signal path.
+control. The **midi** panel takes the board's place until you press **close** or
+`Esc`, and it has its own control picker with a **⚟**, so you can bind from
+there too. **auto-map** binds a known controller's knobs by CC number in one
+step. **learn in order** binds any controller: sweep each knob once, left to
+right, and each knob binds to the next control in line. Both bind in the same
+order: mixes and levels first, since a set gets played on those, then the rest
+down the signal path.
 
 A bound knob takes over its control only after it sweeps through the value
 already on screen. Without that, loading a preset would snap every control to

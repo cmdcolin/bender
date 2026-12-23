@@ -345,6 +345,45 @@ function EffectPads() {
   )
 }
 
+// A knob for any control. The board's own ⚟ are hidden behind this view.
+function KnobPicker() {
+  const armed = useStoreValue(midi.armed)
+  const bindings = useStoreValue(midi.bindings)
+  const [control, setControl] = useState(ALL_SLIDERS[0]?.key)
+  if (control === undefined) return null
+  const mine = armed === control
+  const binding = bindings[control]
+  return (
+    <div className={styles.row}>
+      <span className={styles.quiet}>knobs: any control</span>
+      <select
+        className={styles.select}
+        value={control}
+        onChange={e => {
+          const next = ALL_SLIDERS.find(s => s.key === e.target.value)
+          if (next !== undefined) setControl(next.key)
+        }}
+        aria-label="control to put on a knob"
+      >
+        {ALL_SLIDERS.map(s => (
+          <option key={s.key} value={s.key}>
+            {label(s.key)}
+          </option>
+        ))}
+      </select>
+      <Tip text="Press, then move a knob: it takes this control.">
+        <button
+          className={mine ? styles.modeOn : styles.mode}
+          onClick={() => midi.arm(mine ? null : control)}
+          aria-label={`bind ${label(control)} to a knob`}
+        >
+          {binding === undefined ? '⚟' : `CC${binding.controller}`}
+        </button>
+      </Tip>
+    </div>
+  )
+}
+
 // What the wire is actually carrying. A controller that does nothing is either
 // silent or misread, and only the raw bytes tell those apart.
 function Wire() {
@@ -449,7 +488,7 @@ export function Wired() {
                   // here, where every binding is listed whatever stage it lives on.
                   stranded > 0
                   ? `${stranded} knob${stranded === 1 ? '' : 's'} out of step with the board — sweep each through its value to pick it up`
-                  : 'press ⚟ on any control, then move a knob to bind it'
+                  : 'pick a control below, press its ⚟, then move a knob'
 
   return (
     <>
@@ -566,6 +605,7 @@ export function Wired() {
         </span>
       </div>
 
+      <KnobPicker />
       <Pads />
       <ThrowPads />
       <EffectPads />

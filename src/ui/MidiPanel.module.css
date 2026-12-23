@@ -1,4 +1,4 @@
-/* The button in the nameplate row, and what it opens.
+/* The button in the nameplate row, and the view it puts in the board's place.
 
    It was a section of the panel — a disclosure with a row of its own, and while
    nothing was connected that row wore an accent border across the whole width,
@@ -42,65 +42,19 @@ button.tabIdle {
   opacity: 0.85;
 }
 
-/* CROSS_REPO_SYNC(midi-card-css) */
-/* Shown, not modal: the ⚟ that binds a control is on the control, in the panel
-   behind this card. It opens in the panel's corner so it covers as little of
-   that panel as it can. */
-.card {
-  position: fixed;
-  /* The UA sheet sets inset-inline-start: 0 on every dialog, and with both
-     sides and a width set the start edge wins, opening the card in the far
-     corner of the window. */
-  left: auto;
-  right: 12px;
-  /* A shown dialog never reaches the top layer, so later siblings would paint
-     over it by DOM order without a stack level of its own. */
-  z-index: 10;
-  margin: 0;
-  max-width: min(440px, calc(100vw - 24px));
-  max-height: calc(100dvh - 88px);
-  overflow-y: auto;
-  padding: var(--space-md);
-  background: var(--surface);
-  color: var(--fg2);
-  border: 1px solid var(--border-hover);
-  border-radius: 5px;
-  box-shadow: var(--shadow-pop);
-}
-
-.cardHead {
+.sheetHead {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: var(--space-sm);
   padding-bottom: var(--space-xs);
 }
 
-.cardTitle {
+.sheetTitle {
   flex: 1;
+  margin: 0;
   font-size: var(--fs-md);
   font-weight: 600;
   color: var(--fg);
-}
-
-.close {
-  font: inherit;
-  background: none;
-  border: none;
-  color: var(--fg3);
-  font-size: var(--fs-md);
-  line-height: 1;
-  padding: 0 var(--space-2xs);
-  cursor: pointer;
-}
-
-.close:hover {
-  color: var(--fg);
-}
-/* CROSS_REPO_SYNC_END(midi-card-css) */
-
-/* Just under the nameplate row. */
-.card {
-  top: 44px;
 }
 
 /* Raw bytes, which are only ever read a character at a time. */
@@ -157,6 +111,8 @@ button.tabIdle {
 
 .select {
   composes: selectSm from './button.module.css';
+  min-width: 0;
+  max-width: 100%;
 }
 
 .clock {
@@ -169,8 +125,6 @@ button.tabIdle {
   display: flex;
   flex-direction: column;
   gap: 1px;
-  max-height: 220px;
-  overflow-y: auto;
   padding: var(--space-2xs);
 }
 

@@ -5,26 +5,26 @@ import { afterEach, expect, test, vi } from 'vitest'
 
 import { sliderFor } from './controls/index.ts'
 import { midi } from './midi.ts'
-import { MidiMenuItem, MidiPanel } from './MidiPanel.tsx'
+import { MidiButton, MidiMenuItem, MidiSheet } from './MidiPanel.tsx'
 import { fromPos } from './slider-scale.ts'
 import { ControlSlider } from './Slider.tsx'
 import './testDom.ts'
 
-// The wire lives behind a button in the nameplate row now rather than in a
-// section of its own. What that has to get right is the half it leaves outside:
+// The wire lives behind a button in the nameplate row, and its setup takes the
+// board's place while it is open. What that has to get right is the half it leaves outside:
 // a bound knob goes inert when the board moves out from under it, and the panel
 // saying nothing about that is a board whose knobs have quietly stopped working.
 
 const tab = () => screen.getByRole('button', { name: /^midi/ })
+const view = () => screen.queryByRole('region', { name: 'midi' })
 
 function Panel() {
   const [open, setOpen] = useState(false)
   return (
-    <MidiPanel
-      open={open}
-      onToggle={() => setOpen(o => !o)}
-      onClose={() => setOpen(false)}
-    />
+    <>
+      <MidiButton open={open} onToggle={() => setOpen(o => !o)} />
+      {open && <MidiSheet onClose={() => setOpen(false)} />}
+    </>
   )
 }
 
@@ -49,36 +49,40 @@ test('a second connect while the browser is asking asks nothing more', () => {
 
 test('the wire costs the panel nothing until it is asked for', () => {
   render(<Panel />)
-  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(view()).toBeNull()
   fireEvent.click(tab())
-  expect(screen.getByRole('dialog')).toBeTruthy()
+  expect(screen.getByRole('region', { name: 'midi' })).toBeTruthy()
 })
 
-// Not modal: binding a control is done on the control, with the ⚟ on its slider
-// row in whatever stage is open behind this. A dialog that took the panel away
-// would be one you have to close to use the thing it is about.
-test('the dialog leaves the panel behind it reachable', () => {
+// The view stands where the board's own ⚟ are, so it has to bind a control
+// without them.
+test('the view puts any control on a knob from its own picker', async () => {
+  midi.status.set('ready')
   render(<Panel />)
   fireEvent.click(tab())
-  const dialog = screen.getByRole<HTMLDialogElement>('dialog')
-  expect(dialog.open).toBe(true)
-  // show() and not showModal(): a modal makes the rest of the page inert, and
-  // the rest of the page is where the mark that binds a control lives.
-  expect(dialog.matches(':modal')).toBe(false)
+  await act(() => import('./MidiWired.tsx'))
+  const send = sliderFor('dlySend')
+  fireEvent.change(
+    await screen.findByRole('combobox', { name: 'control to put on a knob' }),
+    { target: { value: send.key } },
+  )
+  fireEvent.click(screen.getByRole('button', { name: /^bind .* to a knob$/ }))
+  expect(midi.armed.get()).toBe(send.key)
+  act(() => midi.arm(null))
 })
 
 test('escape and the close button both shut it', () => {
   render(<Panel />)
   fireEvent.click(tab())
   fireEvent.keyDown(window, { key: 'Escape' })
-  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(view()).toBeNull()
 
   fireEvent.click(tab())
-  fireEvent.click(screen.getByRole('button', { name: 'close midi' }))
-  expect(screen.queryByRole('dialog')).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'close' }))
+  expect(view()).toBeNull()
 })
 
-test('escape with a knob waiting on the wire lets go of it and leaves the dialog up', async () => {
+test('escape with a knob waiting on the wire lets go of it and leaves the view up', async () => {
   midi.status.set('ready')
   render(<Panel />)
   fireEvent.click(tab())
@@ -86,12 +90,12 @@ test('escape with a knob waiting on the wire lets go of it and leaves the dialog
   act(() => midi.arm('combMix'))
   fireEvent.keyDown(window, { key: 'Escape' })
   expect(midi.armed.get()).toBeNull()
-  expect(screen.queryByRole('dialog')).not.toBeNull()
+  expect(view()).not.toBeNull()
   fireEvent.keyDown(window, { key: 'Escape' })
-  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(view()).toBeNull()
 })
 
-test('escape with a slider armed before the card opened lets go of the slider and leaves the card', async () => {
+test('escape with a slider armed before the view opened lets go of the slider and leaves the view', async () => {
   midi.status.set('ready')
   render(
     <>
@@ -104,7 +108,7 @@ test('escape with a slider armed before the card opened lets go of the slider an
   await act(() => import('./MidiWired.tsx'))
   fireEvent.keyDown(window, { key: 'Escape' })
   expect(midi.armed.get()).toBeNull()
-  expect(screen.queryByRole('dialog')).not.toBeNull()
+  expect(view()).not.toBeNull()
 })
 
 test('escape lets go of a waiting knob on a later open too', async () => {
@@ -123,7 +127,7 @@ test('escape lets go of a waiting knob on a later open too', async () => {
     act(() => wait())
     fireEvent.keyDown(window, { key: 'Escape' })
     expect(midi.waiting()).toBe(false)
-    expect(screen.queryByRole('dialog')).not.toBeNull()
+    expect(view()).not.toBeNull()
   }
 })
 
@@ -174,7 +178,9 @@ test('a browser with no web midi says so rather than offering the wire', () => {
   render(<Panel />)
   expect(tab().textContent).toContain('n/a')
   fireEvent.click(tab())
-  expect(screen.getByRole('dialog').textContent).toMatch(/no Web MIDI/)
+  expect(screen.getByRole('region', { name: 'midi' }).textContent).toMatch(
+    /no Web MIDI/,
+  )
 })
 
 // The menu's way in stands for the button a touch screen leaves out, which is

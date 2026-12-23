@@ -34,7 +34,7 @@ import { useCoarse } from './measure.ts'
 import { Menu } from './Menu.tsx'
 import { menuItem } from './menuItems.ts'
 import { midi } from './midi.ts'
-import { MidiMenuItem, MidiPanel } from './MidiPanel.tsx'
+import { MidiButton, MidiMenuItem, MidiSheet } from './MidiPanel.tsx'
 import {
   MORPH_LABELS,
   MORPH_SECONDS,
@@ -509,9 +509,12 @@ export function App(props: { openedFromLink?: boolean }) {
   const coarse = useCoarse()
   const board = useRef<HTMLElement>(null)
   const open = useStoreValue(openStage)
+  const [showMidi, setShowMidi] = useState(false)
   const setOpen = openStage.set
   const openGroup = GROUPS.find(g => g.name === open)
   const show = (name: string | null) => {
+    // The stage opens on the board, which the MIDI view stands in for.
+    setShowMidi(false)
     if (name) add([name])
     setOpen(name)
   }
@@ -525,7 +528,6 @@ export function App(props: { openedFromLink?: boolean }) {
   const [showStart, setShowStart] = useState(!!props.openedFromLink)
   const [showAbout, setShowAbout] = useState(false)
   const [why, setWhy] = useState<{ pending: string | null } | null>(null)
-  const [showMidi, setShowMidi] = useState(false)
   const [presetsShown, setPresetsShown] = useState(
     () => read(PRESETS_KEY) === '1',
   )
@@ -701,10 +703,9 @@ export function App(props: { openedFromLink?: boolean }) {
                 </button>
               </Tip>
               <div className={styles.chrome}>
-                <MidiPanel
+                <MidiButton
                   open={showMidi}
                   onToggle={() => setShowMidi(o => !o)}
-                  onClose={() => setShowMidi(false)}
                 />
                 <SavedVoices
                   voices={lib.voices}
@@ -794,7 +795,9 @@ export function App(props: { openedFromLink?: boolean }) {
               />
             )}
 
-            {listed ? (
+            {showMidi ? (
+              <MidiSheet onClose={() => setShowMidi(false)} />
+            ) : listed ? (
               <StageList seconds={morphSeconds} />
             ) : (
               <>

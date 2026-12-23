@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, type ReactNode } from 'react'
+import { Suspense, lazy, useEffect } from 'react'
 
 import { useStoreValue } from './ControlsContext.ts'
 import { midi, type MidiStatus } from './midi.ts'
@@ -14,62 +14,43 @@ const Wired = lazy(() =>
   ),
 )
 
-// The wire, behind a button in the nameplate row. Everything it offers needs a
+// The button in the nameplate row for the wire. Everything it offers needs a
 // controller plugged in, so it takes no room in the panel until asked for.
 //
 // The button carries the status, because a stranded knob is a knob gone inert,
-// and a board whose knobs have gone quiet has to say why with the card shut.
-export function MidiPanel(props: {
-  open: boolean
-  onToggle: () => void
-  onClose: () => void
-}) {
+// and a board whose knobs have gone quiet has to say why with the view shut.
+export function MidiButton(props: { open: boolean; onToggle: () => void }) {
   const status = useStoreValue(midi.status)
   const stranded = Object.keys(useStoreValue(midi.pickups)).length
   const note = midiTabNote(status, stranded)
 
   return (
-    <>
-      <Tip
-        text={
-          status === 'ready'
-            ? stranded > 0
-              ? `${stranded} bound knob${stranded === 1 ? ' is' : 's are'} out of step with the board and doing nothing until you sweep each through its value. Press for the bindings, the pads and the wire`
-              : 'the bindings you have made, the pads, and what the wire is carrying'
-            : 'play the board from a MIDI controller: bind any control to a knob, the kit to a pad bank, the keys to a keybed'
+    <Tip
+      text={
+        status === 'ready'
+          ? stranded > 0
+            ? `${stranded} bound knob${stranded === 1 ? ' is' : 's are'} out of step with the board and doing nothing until you sweep each through its value. Press for the bindings, the pads and the wire`
+            : 'the bindings you have made, the pads, and what the wire is carrying'
+          : 'play the board from a MIDI controller: bind any control to a knob, the kit to a pad bank, the keys to a keybed'
+      }
+    >
+      <button
+        className={
+          stranded > 0
+            ? styles.tabWaiting
+            : status === 'ready'
+              ? styles.tabOn
+              : status === 'idle' || status === 'unsupported'
+                ? styles.tabIdle
+                : styles.tab
         }
+        aria-expanded={props.open}
+        onClick={props.onToggle}
       >
-        <button
-          className={
-            stranded > 0
-              ? styles.tabWaiting
-              : status === 'ready'
-                ? styles.tabOn
-                : status === 'idle' || status === 'unsupported'
-                  ? styles.tabIdle
-                  : styles.tab
-          }
-          aria-expanded={props.open}
-          onClick={props.onToggle}
-        >
-          midi
-          {note === null ? null : (
-            <span className={styles.tabNote}>{note}</span>
-          )}
-        </button>
-      </Tip>
-      {props.open && (
-        <MidiDialog
-          status={status}
-          onEnable={() => midi.enable()}
-          onClose={props.onClose}
-        >
-          <Suspense fallback={null}>
-            <Wired />
-          </Suspense>
-        </MidiDialog>
-      )}
-    </>
+        midi
+        {note === null ? null : <span className={styles.tabNote}>{note}</span>}
+      </button>
+    </Tip>
   )
 }
 
@@ -98,16 +79,12 @@ function midiTabNote(status: MidiStatus, stranded: number): string | null {
 }
 // CROSS_REPO_SYNC_END(midi-tab-note)
 
-// Non-modal: every control binds from its own ⚟, in the panel behind this card,
-// so the panel has to stay reachable with the card up. A shown dialog gets no
-// `cancel` event, so Escape is bound by hand. If anything is waiting on the
-// wire, the first Escape cancels that; only the second closes the dialog.
-function MidiDialog(props: {
-  status: MidiStatus
-  onEnable: () => void
-  onClose: () => void
-  children: ReactNode
-}) {
+// The MIDI setup, in the board's place under the nameplate. The board's own ⚟
+// are hidden while it is up, which is why it carries a control picker of its
+// own. If anything is waiting on the wire, the first Escape cancels that; only
+// the second closes the view.
+export function MidiSheet(props: { onClose: () => void }) {
+  const status = useStoreValue(midi.status)
   const { onClose } = props
 
   useEffect(() => {
@@ -124,26 +101,18 @@ function MidiDialog(props: {
   }, [onClose])
 
   return (
-    <dialog
-      ref={el => {
-        if (el && !el.open) el.show()
-      }}
-      aria-label="midi"
-      className={styles.card}
-    >
-      <div className={styles.cardHead}>
-        <span className={styles.cardTitle}>midi</span>
-        <button
-          className={styles.close}
-          onClick={() => onClose()}
-          aria-label="close midi"
-        >
-          ×
+    <section aria-label="midi">
+      <div className={styles.sheetHead}>
+        <h2 className={styles.sheetTitle}>midi</h2>
+        <button className={styles.btn} onClick={() => onClose()}>
+          close
         </button>
       </div>
-      {props.status === 'ready' ? (
-        props.children
-      ) : props.status === 'unsupported' ? (
+      {status === 'ready' ? (
+        <Suspense fallback={null}>
+          <Wired />
+        </Suspense>
+      ) : status === 'unsupported' ? (
         <div className={styles.hint}>
           this browser has no Web MIDI — try Chrome or Edge.
         </div>
@@ -151,16 +120,20 @@ function MidiDialog(props: {
         <div className={styles.row}>
           {/* Focus lands on the button that does the work, not on the close
               that comes first in the markup. */}
-          <button className={styles.btn} autoFocus onClick={props.onEnable}>
+          <button
+            className={styles.btn}
+            autoFocus
+            onClick={() => midi.enable()}
+          >
             connect a controller
           </button>
           <span className={styles.hint}>
-            {props.status === 'denied'
+            {status === 'denied'
               ? 'the browser refused — allow MIDI for this site and try again'
               : 'the browser will ask once, then remember'}
           </span>
         </div>
       )}
-    </dialog>
+    </section>
   )
 }
