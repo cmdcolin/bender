@@ -8,9 +8,15 @@ Open the app and press keys. Type the letters printed on them, or click.
 
 **random** rolls a board, **presets** lists the named ones, **share** copies a
 link holding the whole board. Picking a preset or **random** starts a stopped
-board. **Space** stops and starts it. The **☰** menu has the
-[lab](https://cmdcolin.github.io/bender/lab/), where one pad plays a stage or
-several at once.
+board. **Space** stops and starts it. The speaker mutes everything, for a board
+that rings on by itself.
+
+Machines a board leaves silent fold to a row of names. Press one to bring it
+back.
+
+**play** swaps the bench for
+[one big pad](https://cmdcolin.github.io/bender/app/#e=eatsitself). Pick a
+combination or a stage and drag. **bench** goes back, on the same board.
 
 [![The signal path map: power supply, the machines, mix bus, a pedal and output.](../public/guide/guide-map.jpg)](https://cmdcolin.github.io/bender/app/#p=UHgzZKQCeA&v=3 'open this in the app')
 

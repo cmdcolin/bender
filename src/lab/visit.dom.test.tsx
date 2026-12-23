@@ -1,0 +1,126 @@
+// @vitest-environment jsdom
+import { act, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+
+import { DEFAULT_CONTROLS } from '../controls.ts'
+import { engine } from '../engine/engine.ts'
+import '../ui/testDom.ts'
+import { App } from '../ui/App.tsx'
+import { boardFromLocation } from '../ui/share.ts'
+import { view } from '../ui/view.ts'
+import { wildById } from './entries.ts'
+import { LAB_BOARD } from './experiments.ts'
+import { experimentHash, forgetOpened, wildUp } from './open.ts'
+import { loopStates, stopAllLoops } from './padLoops.ts'
+import { landOnPad, toBench, toPlay } from './visit.ts'
+
+const eats = wildById('eatsitself')!
+const board = () => engine.controls.get()
+const heading = () => screen.getByRole('heading', { level: 1 }).textContent
+const press = (name: string) =>
+  fireEvent.click(screen.getByRole('button', { name }))
+const follow = (hash: string) =>
+  act(() => {
+    history.replaceState(null, '', hash)
+    window.dispatchEvent(new HashChangeEvent('hashchange'))
+  })
+
+beforeEach(() => {
+  act(() => {
+    stopAllLoops()
+    forgetOpened()
+    engine.patch({ ...DEFAULT_CONTROLS, bits: 5 })
+    history.replaceState(null, '', '#')
+    view.set('bench')
+  })
+  sessionStorage.clear()
+  localStorage.clear()
+})
+
+afterEach(() => {
+  act(() => stopAllLoops())
+  vi.restoreAllMocks()
+})
+
+test('going to the pad and back changes neither the board nor what runs', () => {
+  render(<App />)
+  const before = board()
+  act(() => engine.setDrumsPlaying(true))
+  press('play')
+  expect(screen.getByRole('slider', { name: /across/ })).toBeTruthy()
+  expect(location.hash).toMatch(/^#e=/)
+  expect(board()).toEqual(before)
+  press('bench')
+  expect(screen.queryByRole('slider', { name: /across/ })).toBeNull()
+  expect(location.hash).not.toContain('e=')
+  expect(board()).toEqual(before)
+  expect(engine.drumsPlaying.get()).toBe(true)
+  act(() => engine.setDrumsPlaying(false))
+})
+
+test('a combination opened from the bench keeps your board, and the bench gives it back', () => {
+  render(<App />)
+  act(() => toPlay())
+  act(() => {
+    location.hash = experimentHash(eats.id)
+    window.dispatchEvent(new HashChangeEvent('hashchange'))
+  })
+  expect(heading()).toBe(eats.name)
+  expect(board().bits).not.toBe(5)
+  act(() => toBench())
+  expect(screen.getByText(`The board is ${eats.name}`)).toBeTruthy()
+  expect(loopStates.get().get(eats.id)).toBe('playing')
+  press('Put my board back')
+  expect(board().bits).toBe(5)
+  expect(view.get()).toBe('bench')
+  expect(wildUp.get()).toBeNull()
+  expect(loopStates.get().size).toBe(0)
+})
+
+test('an address with a pad in it opens the pad over your board', () => {
+  render(<App />)
+  follow(experimentHash(eats.id))
+  expect(heading()).toBe(eats.name)
+  press('Put my board back')
+  expect(board().bits).toBe(5)
+})
+
+test("an address with a board and no pad leaves the pad for that board's bench", () => {
+  render(<App />)
+  act(() => toPlay())
+  follow('#set=bits:3')
+  expect(view.get()).toBe('bench')
+  expect(board().bits).toBe(3)
+})
+
+test('a page that loads on a bare pad address starts on the stock board with a beat', () => {
+  history.replaceState(null, '', experimentHash('plinky'))
+  landOnPad(location.hash)
+  expect(board()).toMatchObject(LAB_BOARD)
+  history.replaceState(null, '', '#e=crusher&set=bits:4,crushMix:0.7')
+  landOnPad(location.hash)
+  expect(board().bits).toBe(4)
+  expect(boardFromLocation()?.bits).toBe(4)
+})
+
+test('pressing a silent pad starts the sound', () => {
+  const run = vi.spyOn(engine, 'runAll').mockImplementation(() => {})
+  vi.spyOn(engine, 'start').mockResolvedValue(undefined)
+  render(<App />)
+  act(() => toPlay())
+  const pad = screen.getByRole('slider', { name: /across/ })
+  pad.setPointerCapture = () => {}
+  fireEvent.pointerDown(pad, { pointerId: 1, clientX: 5, clientY: 5 })
+  expect(run).toHaveBeenCalledTimes(1)
+})
+
+test('space on the pad runs the board once, not once for each view', () => {
+  const run = vi.spyOn(engine, 'runAll').mockImplementation(() => {})
+  const toggle = vi.spyOn(engine, 'toggleRun').mockImplementation(() => {})
+  vi.spyOn(engine, 'start').mockResolvedValue(undefined)
+  render(<App />)
+  act(() => toPlay())
+  fireEvent.keyDown(window, { key: ' ', code: 'Space' })
+  expect(run).toHaveBeenCalledTimes(1)
+  expect(toggle).not.toHaveBeenCalled()
+})

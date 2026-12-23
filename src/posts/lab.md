@@ -31,5 +31,5 @@ link plays it too. Each bend and pedal has a letter that switches it on and off.
 
 The recording is a script calling `window.benderLab`, and the caption shows each
 call as it runs. The
-[AI usage guide](https://github.com/cmdcolin/bender/blob/main/docs/AI-USAGE.md#the-lab)
+[AI usage guide](https://github.com/cmdcolin/bender/blob/main/docs/AI-USAGE.md#the-play-view)
 lists the calls.

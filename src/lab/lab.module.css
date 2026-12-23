@@ -2,31 +2,19 @@
    is, the transport, the scope beside the pad, the throws, its presets, and
    its whole panel folded at the bottom. */
 
+/* The list and the pad scroll apart, so a long list leaves the pad its size. */
 .lab {
+  flex: 1;
+  min-height: 0;
   display: grid;
-  grid-template-columns: 220px minmax(0, 1fr);
+  grid-template: minmax(0, 1fr) / 220px minmax(0, 1fr);
   gap: var(--space-xl);
-  max-width: 1400px;
-  margin: 0 auto;
-  padding: var(--space-lg);
-  color: var(--fg);
-  font-family: var(--font);
 }
 
 /* The stages */
 
 .sidebar {
-  position: sticky;
-  top: var(--space-lg);
-  align-self: start;
-  max-height: calc(100vh - 2 * var(--space-lg));
   overflow-y: auto;
-}
-
-.title {
-  margin: 0;
-  font-size: var(--fs-lg);
-  font-weight: 600;
 }
 
 .lede {
@@ -116,6 +104,7 @@
   flex-direction: column;
   gap: var(--space-md);
   min-width: 0;
+  overflow-y: auto;
   outline: none;
 }
 
@@ -155,7 +144,7 @@
 
 .verbs,
 .uses,
-.transport,
+.status,
 .count {
   display: flex;
   flex-wrap: wrap;
@@ -163,8 +152,13 @@
   align-items: center;
 }
 
-.transport {
+.status {
   gap: var(--space-lg);
+}
+
+/* Nothing to say, no room taken. */
+.status:not(:has(> :not(:empty))) {
+  display: none;
 }
 
 .count,
@@ -191,42 +185,53 @@
   text-decoration: none;
 }
 
-.play {
-  composes: outline from '../ui/button.module.css';
-  color: var(--fg);
-}
-
-.playOn {
-  composes: outlineOn from '../ui/button.module.css';
-}
-
-.bigPlay {
-  composes: outline from '../ui/button.module.css';
-  padding: 0 var(--space-lg);
-  border-color: var(--accent);
-  background: var(--accent);
-  color: var(--accent-ink);
-  font-weight: 600;
-}
-
-.key {
-  color: var(--fg4);
-  font-family: var(--mono);
-  font-size: var(--fs-xs);
-}
-
+/* The pad and the scope under it, as tall as the window leaves. */
 .stage {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 300px;
-  gap: var(--space-lg);
+  position: relative;
+  flex: 1 0 320px;
 }
 
-.screen {
-  position: relative;
-  min-height: 220px;
+.stageOn {
+  composes: outlineOn from '../ui/button.module.css';
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.stageOff {
+  composes: splitMain from '../ui/button.module.css';
+}
+
+.stageOpen {
+  composes: splitCaret from '../ui/button.module.css';
+  text-decoration: none;
+}
+
+.chip {
+  display: inline-flex;
+}
+
+.hint {
+  position: absolute;
+  inset: auto 0 var(--space-2xl);
+  margin: 0;
+  color: var(--fg);
+  font-size: var(--fs-md);
+  text-align: center;
+  pointer-events: none;
+}
+
+.fromPad {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap-ctl);
+  align-items: center;
+  color: var(--fg2);
+  font-size: var(--fs-sm);
 }
 
 .scope {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
   height: 100%;
@@ -234,7 +239,6 @@
   background: var(--screen);
 }
 
-.cover,
 .notice {
   position: absolute;
   inset: 0;
@@ -253,22 +257,11 @@
   color: var(--danger);
 }
 
-.hands {
-  min-width: 0;
-}
-
-.padWrap {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-xs);
-}
-
 .pad {
-  position: relative;
-  aspect-ratio: 1;
+  position: absolute;
+  inset: 0;
   border: 1px solid var(--border);
   border-radius: var(--surface-radius);
-  background: var(--surface);
   touch-action: none;
   cursor: crosshair;
 }
@@ -320,19 +313,22 @@
 
 .puck {
   position: absolute;
-  width: 18px;
-  height: 18px;
-  margin: 0 0 -9px -9px;
+  width: 26px;
+  height: 26px;
+  margin: 0 0 -13px -13px;
   border-radius: 50%;
   background: var(--accent);
   pointer-events: none;
 }
 
 .axes {
+  position: absolute;
+  inset: auto var(--space-lg) var(--space-md);
+  pointer-events: none;
   display: flex;
   justify-content: space-between;
   color: var(--fg3);
-  font-size: var(--fs-xs);
+  font-size: var(--fs-md);
 }
 
 .axes b {
@@ -345,7 +341,9 @@
 
 .loop {
   composes: outline from '../ui/button.module.css';
-  align-self: flex-start;
+  position: absolute;
+  top: var(--space-md);
+  right: var(--space-md);
   color: var(--fg);
 }
 
@@ -432,6 +430,8 @@
 
 .panel {
   min-width: 0;
+  /* Past this a slider sits too far from its name. */
+  max-width: 720px;
   /* The app's panel is drawn for a desktop; on a phone its rows scroll inside
      the fold rather than widening the page. */
   overflow-x: auto;
@@ -496,20 +496,20 @@
 
 @media (max-width: 800px) {
   .lab {
-    grid-template-columns: minmax(0, 1fr);
+    flex: none;
+    grid-template: auto auto / minmax(0, 1fr);
     gap: var(--space-md);
-    padding: var(--space-md);
-    /* Room for the transport, which sits along the bottom edge. */
-    padding-bottom: calc(80px + env(safe-area-inset-bottom));
   }
 
-  .sidebar {
-    position: static;
-    max-height: none;
+  /* The page scrolls. The pad and its throws come first, then the words. */
+  .sidebar,
+  .main {
+    overflow: visible;
   }
 
-  .sideHead {
-    display: none;
+  .stage,
+  .throws {
+    order: -1;
   }
 
   .picker {
@@ -527,38 +527,22 @@
     display: none;
   }
 
+  .shelves {
+    padding-top: var(--space-md);
+  }
+
+  /* The picker over it says the name. */
   .head h1 {
-    font-size: var(--fs-lg);
+    display: none;
   }
 
+  /* Short enough to leave the page something to scroll by. */
   .stage {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .screen {
-    min-height: 140px;
-  }
-
-  .hands {
-    width: 100%;
-    max-width: 300px;
-    margin: 0 auto;
+    flex: none;
+    height: 52vh;
   }
 
   .throws {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .transport {
-    position: fixed;
-    right: 0;
-    bottom: 0;
-    left: 0;
-    z-index: 5;
-    justify-content: space-between;
-    padding: var(--space-sm) var(--space-md)
-      calc(var(--space-sm) + env(safe-area-inset-bottom));
-    border-top: 1px solid var(--border);
-    background: var(--bg);
   }
 }

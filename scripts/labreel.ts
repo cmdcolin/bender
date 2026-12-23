@@ -106,7 +106,7 @@ const sinkId = spawnSync('pw-cli', ['ls', 'Node'])
   ?.match(/id (\d+),/)?.[1]
 
 const served = await serveDev(PORT)
-const labUrl = served.url.replace(/app\/$/, 'lab/')
+const labUrl = `${served.url}#e=plinky`
 
 const cleanUp = () => {
   for (const kid of kids.toReversed()) {

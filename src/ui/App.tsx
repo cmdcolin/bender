@@ -10,7 +10,11 @@ import {
 import { STEPS } from '../drums.ts'
 import { engine } from '../engine/engine.ts'
 import { PHRASE_LOCKS } from '../engine/phraseClock.ts'
-import { labUrl, pocketUrl, siteRoot } from '../site/paths.ts'
+import { FromThePad } from '../lab/KeptBoard.tsx'
+import { play } from '../lab/open.ts'
+import { PlayView } from '../lab/PlayView.tsx'
+import { followHash, toBench, toPlay } from '../lab/visit.ts'
+import { pocketUrl, siteRoot } from '../site/paths.ts'
 import { versionLabel } from '../version.ts'
 import { AboutDialog } from './AboutDialog.tsx'
 import { Account } from './Account.tsx'
@@ -61,11 +65,13 @@ import { resetBoard } from './starterBoard.ts'
 import { StartOverlay } from './StartOverlay.tsx'
 import { dragging } from './tapeDrop.ts'
 import { Tip } from './Tip.tsx'
+import { ToggleButtonGroup } from './ToggleButtonGroup.tsx'
 import { Transport } from './Transport.tsx'
 import { useBoardUrl } from './useBoardUrl.ts'
 import { useCurrentSession } from './useCurrentSession.ts'
 import { useSavedVoices, type VoiceFlash } from './useSavedVoices.ts'
 import { useSyncedPrefs } from './useSyncedPrefs.ts'
+import { view } from './view.ts'
 import { suggestVoiceName, type SavedVoice } from './voiceModel.ts'
 import { WhySignInDialog } from './WhySignInDialog.tsx'
 
@@ -248,7 +254,7 @@ function AppMenu({
   }
   return (
     <>
-      <Tip text="The lab, the simple version, computer keys and the rest of the settings.">
+      <Tip text="The simple version, computer keys and the rest of the settings.">
         <button
           ref={setButton}
           className={styles.menuBtn}
@@ -283,15 +289,6 @@ function AppMenu({
             }}
           >
             simple version
-          </button>
-          <button
-            role="menuitem"
-            className={menuItem(false)}
-            onClick={() => {
-              window.location.href = labUrl
-            }}
-          >
-            lab
           </button>
           {coarse || (
             <button
@@ -506,7 +503,10 @@ const Notice = (props: { role?: 'alert' | 'status'; children: string }) => (
   </p>
 )
 
+const VIEWS = ['play', 'bench'] as const
+
 export function App(props: { openedFromLink?: boolean }) {
+  const at = useStoreValue(view)
   const running = useStoreValue(engine.running)
   const fault = useStoreValue(engine.fault)
   const sampleError = useStoreValue(engine.sampleError)
@@ -521,7 +521,10 @@ export function App(props: { openedFromLink?: boolean }) {
   const show = (name: string | null) => {
     // The stage opens on the board, which the MIDI view stands in for.
     setShowMidi(false)
-    if (name) add([name])
+    if (name) {
+      toBench()
+      add([name])
+    }
     setOpen(name)
   }
   const toggle = (name: string) => show(open === name ? null : name)
@@ -538,6 +541,7 @@ export function App(props: { openedFromLink?: boolean }) {
     () => read(PRESETS_KEY) === '1',
   )
   const showPresets = (shown: boolean) => {
+    toBench()
     setPresetsShown(shown)
     write(PRESETS_KEY, shown ? '1' : '0')
   }
@@ -572,7 +576,11 @@ export function App(props: { openedFromLink?: boolean }) {
   useEffect(() => engine.holdTabWhileRecording(), [])
   useEffect(() => midi.letGoOnPageHide(), [])
   useEffect(linkArc, [])
-  useBoardUrl()
+  useBoardUrl(at === 'bench')
+  useEffect(() => {
+    window.addEventListener('hashchange', followHash)
+    return () => window.removeEventListener('hashchange', followHash)
+  }, [])
   useCurrentSession(libUid)
   useSyncedPrefs(libUid)
   useDrumKeys()
@@ -581,6 +589,8 @@ export function App(props: { openedFromLink?: boolean }) {
     const onKey = (e: KeyboardEvent) => {
       if (e.code !== 'Space' || e.repeat || e.metaKey || e.ctrlKey || e.altKey)
         return
+      // The pad has its own.
+      if (view.get() === 'play') return
       if (e.defaultPrevented || isTyping(e.target) || pressesSpace(e.target))
         return
       e.preventDefault()
@@ -649,10 +659,11 @@ export function App(props: { openedFromLink?: boolean }) {
         skip to the board
       </button>
 
-      <div className={styles.body}>
+      <div className={styles.body} data-view={at}>
         <div className={styles.transport}>
           <Transport
-            onRun={() => engine.toggleRun()}
+            onRun={() => (at === 'play' ? play() : engine.toggleRun())}
+            scope={at === 'bench'}
             notice={
               fault !== '' ? (
                 <Notice role="alert">{fault}</Notice>
@@ -668,18 +679,37 @@ export function App(props: { openedFromLink?: boolean }) {
                 </Notice>
               ) : null
             }
-          />
+          >
+            <ToggleButtonGroup
+              label="view"
+              options={VIEWS}
+              value={at}
+              large
+              tips={{
+                play: 'One pad over the whole scope, on this board or on a combination’s.',
+                bench: 'Every machine, pedal and setting of this board.',
+              }}
+              onChange={v => (v === 'play' ? toPlay() : toBench())}
+            />
+          </Transport>
         </div>
         <main className={styles.left}>
-          {presetsShown && (
-            <Presets
-              morphSeconds={morphSeconds}
-              onClose={() => showPresets(false)}
-            />
+          {at === 'play' ? (
+            <PlayView />
+          ) : (
+            <>
+              {presetsShown && (
+                <Presets
+                  morphSeconds={morphSeconds}
+                  onClose={() => showPresets(false)}
+                />
+              )}
+              <FromThePad />
+              <PinnedStrip />
+              <Instruments seconds={morphSeconds} onOpen={show} />
+              <BodyPad onOpen={show} />
+            </>
           )}
-          <PinnedStrip />
-          <Instruments seconds={morphSeconds} onOpen={show} />
-          <BodyPad onOpen={show} />
         </main>
 
         <div className={styles.side}>
@@ -702,7 +732,10 @@ export function App(props: { openedFromLink?: boolean }) {
               <div className={styles.chrome}>
                 <MidiButton
                   open={showMidi}
-                  onToggle={() => setShowMidi(o => !o)}
+                  onToggle={() => {
+                    toBench()
+                    setShowMidi(o => !o)
+                  }}
                 />
                 <SavedVoices
                   voices={lib.voices}
@@ -731,7 +764,10 @@ export function App(props: { openedFromLink?: boolean }) {
                   signedIn={signedIn}
                   coarse={coarse}
                   onWhy={() => setWhy({ pending: null })}
-                  onMidi={() => setShowMidi(true)}
+                  onMidi={() => {
+                    toBench()
+                    setShowMidi(true)
+                  }}
                 />
               </div>
             </div>
@@ -792,7 +828,7 @@ export function App(props: { openedFromLink?: boolean }) {
               />
             )}
 
-            {showMidi ? (
+            {at === 'play' ? null : showMidi ? (
               <MidiSheet onClose={() => setShowMidi(false)} />
             ) : listed ? (
               <StageList seconds={morphSeconds} />

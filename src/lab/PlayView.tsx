@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 
 import { engine } from '../engine/engine.ts'
-import { appUrl } from '../site/paths.ts'
 import { groupFor, sliderFor } from '../ui/controls/index.ts'
 import { useBoardValue, useStoreValue } from '../ui/ControlsContext.ts'
 import { isTyping, pressesSpace } from '../ui/isTyping.ts'
@@ -9,12 +8,12 @@ import { keymap, noteKeys, throwKeys } from '../ui/keymap.ts'
 import { read, write } from '../ui/persist.ts'
 import { Scope } from '../ui/Scope.tsx'
 import { OpenGroup } from '../ui/Section.tsx'
-import { boardHash } from '../ui/share.ts'
 import { formatValue } from '../ui/slider-scale.ts'
 import { useThrowKeys } from '../ui/throwKeys.ts'
 import { THROWS } from '../ui/throws.ts'
 import { Tip } from '../ui/Tip.tsx'
 import { ToggleButtonGroup } from '../ui/ToggleButtonGroup.tsx'
+import { viewOf } from '../ui/view.ts'
 import {
   isWild,
   nameOf,
@@ -33,6 +32,7 @@ import {
   presetsFor,
   type Experiment,
 } from './experiments.ts'
+import { Moves, PutBack } from './KeptBoard.tsx'
 import styles from './lab.module.css'
 import {
   WITHOUT,
@@ -40,7 +40,6 @@ import {
   entryFromHash,
   experimentHash,
   holdWithout,
-  keptIsPlain,
   labHash,
   leaving,
   letGoWithout,
@@ -48,7 +47,6 @@ import {
   note as noteStore,
   openEntry,
   play,
-  putBack,
   settle,
   settleHash,
   startOver,
@@ -58,7 +56,7 @@ import {
   toggleStage,
   wildUp,
 } from './open.ts'
-import { loopAt, loopStates, stopAllLoops } from './padLoops.ts'
+import { loopAt, loopStates } from './padLoops.ts'
 import { WILD_SHELVES } from './wild/index.ts'
 import { XYPad } from './XYPad.tsx'
 
@@ -185,26 +183,37 @@ function Presets({ experiment }: { experiment: Experiment }) {
   )
 }
 
-function Screen({ running }: { running: boolean }) {
+// The pad lies over the scope, so what a hand does to the sound shows under it.
+function Pad({ experiment }: { experiment: Entry }) {
   const fault = useStoreValue(engine.fault)
+  const song = useStoreValue(engine.songPlaying)
+  const drums = useStoreValue(engine.drumsPlaying)
+  const running = song || drums
   return (
-    <div className={styles.screen}>
+    <div className={styles.stage}>
       <Scope className={styles.scope} />
+      <XYPad
+        key={experiment.id}
+        experiment={experiment}
+        onPress={() => {
+          if (!running) play()
+        }}
+      />
       {fault !== '' ? (
         <p className={styles.notice} role="alert">
           {fault}
         </p>
       ) : (
-        !running && (
-          <div className={styles.cover}>
-            <button type="button" className={styles.bigPlay} onClick={play}>
-              ▶ Play
-            </button>
-          </div>
-        )
+        !running && <p className={styles.hint}>Press the pad to play</p>
       )}
     </div>
   )
+}
+
+const LISTS = ['combinations', 'stages'] as const
+const LEDES = {
+  combinations: 'Each is a board of its own. Yours is kept.',
+  stages: 'On the board as it stands. A letter switches one; shift opens it.',
 }
 
 function StageSwitch({ experiment }: { experiment: Experiment }) {
@@ -244,43 +253,39 @@ function StartOver({ experiment }: { experiment: Entry }) {
   )
 }
 
-// The one way back from a combination's board, on every page while it is up.
-function PutBack() {
-  const up = useStoreValue(wildUp)
-  if (!up) return null
-  const plain = keptIsPlain(up)
-  return (
-    <button
-      type="button"
-      className={styles.verb}
-      title={
-        plain
-          ? 'The board the lab starts on'
-          : `The board and the moves you had before you opened ${wildById(up.id)?.name}`
-      }
-      onClick={putBack}
-    >
-      {plain ? 'Back to the plain board' : 'Put my board back'}
-    </button>
-  )
-}
-
-function StageLink({ stage }: { stage: Experiment }) {
+// A stage of the combination: the name switches it, the arrow opens its own pad.
+function StageChip({ stage }: { stage: Experiment }) {
   const out = useStoreValue(leaving).has(stage.id)
   const on = useBoardValue(c => isOn(stage, c)) && !out
-  return (
+  const open = (className: string | undefined, text: string) => (
     <a
-      className={styles.verb}
+      className={className}
       href={experimentHash(stage.id)}
+      aria-label={`Open ${stage.group}`}
       title={stage.blurb}
       onClick={ev => {
         ev.preventDefault()
         go(stage)
       }}
     >
-      {stage.group}
-      {on && <span className={styles.dot} aria-label="on" />}
+      {text}
     </a>
+  )
+  // The beat and the tune are what the rest plays over, and have no switch.
+  if (stage.bed) return open(styles.verb, stage.group)
+  return (
+    <span className={styles.chip}>
+      <button
+        type="button"
+        className={on ? styles.stageOn : styles.stageOff}
+        aria-pressed={on}
+        title={on ? `Take ${stage.group} out` : `Bring ${stage.group} back in`}
+        onClick={() => toggleStage(stage)}
+      >
+        {stage.group}
+      </button>
+      {open(styles.stageOpen, '›')}
+    </span>
   )
 }
 
@@ -317,16 +322,16 @@ function Moved({ wild, axis, at }: { wild: Wild; axis: Axis; at: 0 | 1 }) {
   )
 }
 
-export function LabPage() {
+export function PlayView() {
   const [experiment, setExperiment] = useState(() =>
     entryFromHash(location.hash),
   )
   const [menu, setMenu] = useState(false)
   const [panelOpen, setPanelOpen] = useState(() => read(PANEL_KEY) === 'open')
   const main = useRef<HTMLElement>(null)
-  const song = useStoreValue(engine.songPlaying)
-  const drums = useStoreValue(engine.drumsPlaying)
-  const running = song || drums
+  const [list, setList] = useState<(typeof LISTS)[number]>(
+    isWild(experiment) ? 'combinations' : 'stages',
+  )
   const onIds = useBoardValue(c =>
     EXPERIMENTS.filter(e => !e.bed && isOn(e, c))
       .map(e => e.id)
@@ -341,21 +346,26 @@ export function LabPage() {
   const from = stage && wildById(up?.id)
   const moves = useStoreValue(loopStates)
   const letters = noteKeys(useStoreValue(keymap))
-  const playing = [...moves.values()].filter(m => m === 'playing').length
 
   useThrowKeys()
 
   useEffect(() => {
-    document.title = `${nameOf(experiment)} — bender lab`
+    document.title = `${nameOf(experiment)} — bender`
+    return () => {
+      document.title = 'bender'
+    }
   }, [experiment])
 
   useEffect(mirrorBoard, [])
 
   useEffect(() => {
     const onHash = () => {
+      // An address with no pad in it is the bench's, which App follows.
+      if (viewOf(location.hash) !== 'play') return
       const next = settleHash()
       openEntry(next)
       setExperiment(next)
+      setList(isWild(next) ? 'combinations' : 'stages')
       setMenu(false)
       const el = main.current
       if (el && el.getBoundingClientRect().top < 0) el.scrollIntoView()
@@ -386,16 +396,7 @@ export function LabPage() {
 
   return (
     <div className={styles.lab}>
-      <nav className={styles.sidebar} aria-label="Experiments">
-        <div className={styles.sideHead}>
-          <p className={styles.title}>Lab</p>
-          <p className={styles.lede}>
-            A combination runs several stages off one pad, on a board of its
-            own. The rest is one stage at a time, all on one board. A dot marks
-            what is on, a ring a pad that is moving. A bend's or pedal's letter
-            switches it, and shift with the letter opens it.
-          </p>
-        </div>
+      <nav className={styles.sidebar} aria-label="Pads">
         <div className={styles.picker}>
           <button
             type="button"
@@ -424,16 +425,27 @@ export function LabPage() {
           </button>
         </div>
         <div id="lab-experiments" className={styles.shelves} data-open={menu}>
-          {[
-            ...WILD_SHELVES.map(({ name, wilds }) => ({
-              name,
-              entries: wilds as readonly Entry[],
-            })),
-            ...SHELVES.map(name => ({
-              name,
-              entries: EXPERIMENTS.filter(e => e.shelf === name),
-            })),
-          ].map(shelf => (
+          <ToggleButtonGroup
+            label="What the list shows"
+            options={LISTS}
+            value={list}
+            full
+            large
+            onChange={setList}
+          />
+          <p className={styles.lede}>{LEDES[list]}</p>
+          {(list === 'combinations'
+            ? WILD_SHELVES.map(({ name, wilds }) => ({
+                name,
+                entries: wilds as readonly Entry[],
+              }))
+            : SHELVES.map(name => ({
+                name,
+                entries: EXPERIMENTS.filter(
+                  e => e.shelf === name,
+                ) as readonly Entry[],
+              }))
+          ).map(shelf => (
             <div key={shelf.name}>
               <h2 className={styles.shelfTitle}>{shelf.name}</h2>
               <ul className={styles.list}>
@@ -476,7 +488,13 @@ export function LabPage() {
           ))}
         </div>
       </nav>
-      <main ref={main} id="experiment" className={styles.main} tabIndex={-1}>
+      <section
+        ref={main}
+        id="experiment"
+        className={styles.main}
+        aria-label="Pad"
+        tabIndex={-1}
+      >
         <header className={styles.head}>
           <div className={styles.titles}>
             <h1>
@@ -501,15 +519,6 @@ export function LabPage() {
           </div>
           <div className={styles.verbs}>
             {stage && <StageSwitch key={stage.id} experiment={stage} />}
-            <a
-              className={styles.verb}
-              href={appUrl}
-              onClick={e => {
-                e.currentTarget.href = `${appUrl}#${boardHash('', engine.controls.get())}`
-              }}
-            >
-              Open in the app
-            </a>
             <PutBack />
             <StartOver experiment={experiment} />
           </div>
@@ -517,7 +526,7 @@ export function LabPage() {
         {wild && (
           <div className={styles.uses} role="group" aria-label="Stages it runs">
             {stagesOf(wild).map(e => (
-              <StageLink key={e.id} stage={e} />
+              <StageChip key={e.id} stage={e} />
             ))}
             {othersOf(wild).map(name => (
               <span key={name} className={styles.other}>
@@ -526,17 +535,7 @@ export function LabPage() {
             ))}
           </div>
         )}
-        <div className={styles.transport}>
-          <button
-            type="button"
-            className={running ? styles.playOn : styles.play}
-            aria-pressed={running}
-            aria-keyshortcuts="Space"
-            onClick={play}
-          >
-            {running ? '■ Stop' : '▶ Play'}
-            <kbd className={styles.key}>space</kbd>
-          </button>
+        <div className={styles.status}>
           {stage && on.size > 0 && (
             <span className={styles.count}>
               {on.size === 1 ? '1 stage on' : `${on.size} stages on`}
@@ -545,28 +544,12 @@ export function LabPage() {
               </button>
             </span>
           )}
-          {playing > 0 && (
-            <span className={styles.count}>
-              {playing === 1 ? '1 move playing' : `${playing} moves playing`}
-              <button
-                type="button"
-                className={styles.verb}
-                onClick={stopAllLoops}
-              >
-                Stop moves
-              </button>
-            </span>
-          )}
+          <Moves />
           <span className={styles.note} role="status">
             {note}
           </span>
         </div>
-        <div className={styles.stage}>
-          <Screen running={running} />
-          <div className={styles.hands}>
-            <XYPad key={experiment.id} experiment={experiment} />
-          </div>
-        </div>
+        <Pad experiment={experiment} />
         <Throws experiment={experiment} />
         {stage && <Presets key={stage.id} experiment={stage} />}
         <details
@@ -597,7 +580,7 @@ export function LabPage() {
             />
           )}
         </details>
-      </main>
+      </section>
     </div>
   )
 }

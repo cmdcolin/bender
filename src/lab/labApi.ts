@@ -7,6 +7,7 @@ import { engine } from '../engine/engine.ts'
 import { sliderFor } from '../ui/controls/index.ts'
 import { formatValue } from '../ui/slider-scale.ts'
 import { THROWS } from '../ui/throws.ts'
+import { viewOf } from '../ui/view.ts'
 import {
   ENTRIES,
   isWild,
@@ -25,6 +26,7 @@ import {
   holdWithout,
   labHash,
   letGoWithout,
+  onPad,
   openEntry,
   play,
   putBack,
@@ -47,11 +49,12 @@ import { WILD_SHELVES } from './wild/index.ts'
 import type { Controls } from '../controls.ts'
 import type { Axis } from './wild/wild.ts'
 
-export const LAB_PREFACE = 'This page is the lab: read benderLab.help as well.'
+export const LAB_PREFACE =
+  'benderLab scripts the play view: read benderLab.help.'
 
-const HELP = `window.benderLab plays the bender lab, beside window.bender. Verbs take an id and default to what is on screen.
+const HELP = `window.benderLab plays bender's play view, beside window.bender. Verbs take an id and default to what is on screen.
 - stages() lists the combinations (several stages, one pad), then the stages, and what is on. stage() describes one: pad, throws, presets, move.
-- open('crusher') brings a stage in. open('eatsitself') puts up a combination's own board and keeps yours; back() returns to yours.
+- open('crusher') goes to the play view and brings a stage in. open('eatsitself') puts up a combination's own board and keeps yours; back() returns to yours.
 - on('comb'), off('comb') switch a stage. allOff() leaves the beat and the tune.
 - pad(0.2, 0.9) moves the puck, each axis 0 to 1; pad(0.2, 0.9, 4) glides for 4 s.
 - sweep([[0.1, 0.2], [0.9, 0.8]], { bars: 2 }, 'wraith') plays the pad round those places every 2 bars, or n seconds for a number. moves() lists them; still('wraith') stops one, still() all.
@@ -65,7 +68,8 @@ const PRESET_MORPH_S = 0.3
 
 const squash = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '')
 
-const onScreen = () => entryFromHash(location.hash)
+const onScreen = () =>
+  viewOf(location.hash) === 'play' ? entryFromHash(location.hash) : onPad()
 
 function entryNamed(name?: string): Entry {
   if (name === undefined) return onScreen()

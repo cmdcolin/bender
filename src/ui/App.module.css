@@ -90,6 +90,42 @@
   padding: var(--space-md) var(--space-md) 0;
 }
 
+/* Play gives the pad the width: the header runs along the top, and the side
+   panel holds only its dialogs. */
+.body[data-view='play'] {
+  grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr);
+}
+
+.body[data-view='play'] .side {
+  grid-area: 1 / 1;
+  width: auto;
+  border-left: none;
+  border-bottom: 1px solid var(--border-quiet);
+}
+
+@media (min-width: 761px) {
+  .body[data-view='play'] .header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-xs) var(--space-xl);
+  }
+
+  .body[data-view='play'] .titleRow {
+    gap: var(--space-lg);
+  }
+
+  .body[data-view='play'] .bar {
+    flex: 1;
+  }
+
+  .body[data-view='play'] .panel {
+    flex: none;
+    padding: 0;
+    overflow: visible;
+  }
+}
+
 .left {
   min-width: 0;
   display: flex;
@@ -323,6 +359,11 @@
     border-bottom: 1px solid var(--border-quiet);
     background: var(--bg);
   }
+  /* The pad is the first thing on the page, and the board's verbs the last. */
+  .body[data-view='play'] .header {
+    order: 1;
+    border-bottom: none;
+  }
   .left {
     overflow: visible;
     padding-top: 0;
@@ -331,5 +372,11 @@
     overflow: visible;
     background: var(--surface);
     border-top: 1px solid var(--border);
+  }
+  /* No room over a phone's trace, so it hangs under the bar and moves nothing. */
+  .notice {
+    inset: 100% 0 auto;
+    padding: var(--space-md);
+    background: var(--bg);
   }
 }

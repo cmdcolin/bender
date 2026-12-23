@@ -99,14 +99,25 @@
 }
 
 @media (max-width: 760px) {
-  /* The trace takes a row to itself, and stop and the volume share the other. */
+  .bar {
+    position: relative;
+  }
+
+  /* The trace and the volume share the second row. */
   .screen {
+    position: static;
     order: 1;
-    flex-basis: 100%;
+    flex-basis: 100px;
+    min-width: 0;
+  }
+
+  .screen:not(:has(canvas)) {
+    display: contents;
   }
 
   .volume {
-    flex: 1;
+    order: 1;
+    flex: 1 1 160px;
   }
 
   .gain {

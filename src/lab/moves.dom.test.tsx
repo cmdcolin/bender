@@ -7,7 +7,6 @@ import { engine } from '../engine/engine.ts'
 import { DEFAULT_KEYMAP, keymap, noteKeys } from '../ui/keymap.ts'
 import '../ui/testDom.ts'
 import { KEYED, LAB_BOARD, experimentById, isOn } from './experiments.ts'
-import { LabPage } from './LabPage.tsx'
 import { experimentHash, forgetOpened, labHash, movesFromHash } from './open.ts'
 import {
   loopStates,
@@ -17,6 +16,7 @@ import {
   stopAllLoops,
   sweep,
 } from './padLoops.ts'
+import { PlayView } from './PlayView.tsx'
 
 const crusher = experimentById('crusher')
 const wraith = experimentById('wraith')
@@ -36,7 +36,7 @@ test('the sixteen letters go to sixteen stages, none of them the bed', () => {
 })
 
 test("a stage's letter switches it, and shift with the letter opens it", () => {
-  render(<LabPage />)
+  render(<PlayView />)
   const letter = noteKeys(keymap.get())[KEYED.indexOf(crusher)]!
   expect(isOn(crusher, engine.controls.get())).toBe(false)
   fireEvent.keyDown(window, { key: letter })
@@ -58,7 +58,7 @@ test('the letter keys follow a remapped keyboard', () => {
   map[map.indexOf(spare)] = was
   map[i] = spare
   keymap.set(map)
-  render(<LabPage />)
+  render(<PlayView />)
   fireEvent.keyDown(window, { key: spare })
   expect(isOn(crusher, engine.controls.get())).toBe(true)
 })
@@ -130,7 +130,7 @@ test('moves that do not read are skipped, and the rest still play', () => {
 
 test('the pad draws a playing move as a closed path', () => {
   location.hash = experimentHash('crusher')
-  const { container } = render(<LabPage />)
+  const { container } = render(<PlayView />)
   expect(container.querySelector('polyline')).toBeNull()
   act(() =>
     sweep(

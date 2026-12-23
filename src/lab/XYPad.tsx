@@ -72,7 +72,14 @@ function axisReads(e: Entry, axis: 0 | 1, at: number): [string, string] {
 // combination's each move several. A drag banks one undo step.
 // The recorder under it takes a move of the hand and plays it round until the
 // hand comes back, and the puck follows the move while it plays.
-export function XYPad({ experiment }: { experiment: Entry }) {
+export function XYPad({
+  experiment,
+  onPress,
+}: {
+  experiment: Entry
+  /** A hand has come down on the pad. */
+  onPress?: () => void
+}) {
   const box = useRef<HTMLDivElement>(null)
   const looping = useStoreValue(loopStates).get(experiment.id) ?? 'idle'
   const moved = useStoreValue(loopAt).get(experiment.id)
@@ -115,6 +122,7 @@ export function XYPad({ experiment }: { experiment: Entry }) {
         aria-valuetext={`${xName} ${xReads}, ${yName} ${yReads}`}
         onPointerDown={e => {
           e.currentTarget.setPointerCapture(e.pointerId)
+          onPress?.()
           engine.armStep()
           track(e)
         }}

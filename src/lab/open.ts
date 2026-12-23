@@ -4,7 +4,9 @@ import { createStore } from '../listeners.ts'
 import { coerceControl } from '../ui/coerce.ts'
 import { BEND_SLOT_KEYS, groupKeys } from '../ui/controls/index.ts'
 import { readSession, writeSession } from '../ui/persist.ts'
+import { layBench } from '../ui/quiet.ts'
 import { boardFrom, boardFromUrl, boardHash } from '../ui/share.ts'
+import { view } from '../ui/view.ts'
 import {
   ENTRIES,
   findEntry,
@@ -276,6 +278,10 @@ function setWildUp(up: WildUp | null) {
 }
 
 let lastStage = EXPERIMENTS[0]!.id
+let padShows = lastStage
+
+/** What the pad shows, or last showed. */
+export const onPad = (): Entry => findEntry(padShows) ?? EXPERIMENTS[0]!
 
 const PLAIN = `#${boardHash(`${HASH_KEY}=${EXPERIMENTS[0]!.id}`, START)}`
 
@@ -335,8 +341,22 @@ export function putBack() {
   })
   playMoves(movesFromHash(up.kept))
   setWildUp(null)
-  opened.add(entryFromHash(up.kept).id)
-  location.hash = up.kept
+  const back = entryFromHash(up.kept)
+  opened.add(back.id)
+  padShows = back.id
+  // The bench keeps its own address, and lays itself out for the board.
+  if (view.get() === 'play') location.hash = up.kept
+  else layBench(engine.controls.get())
+}
+
+/** On a reload of the bench: the combination's board is still up, and the one it
+    replaced still kept. */
+export function resumeKept() {
+  const [id, kept] = readSession(WILD_KEY)?.split(' ') ?? []
+  const w = wildById(id)
+  if (!w || !kept) return
+  wildUp.set({ id: w.id, kept })
+  padShows = w.id
 }
 
 /** As the page loads: a combination's board that came in the address is the one
@@ -398,6 +418,7 @@ const untouched = (e: Experiment, c: Controls) =>
     set up or switched off, opening only looks: the sound stays as it was.
     `bring` brings it in regardless. A combination puts its board up. */
 export function openEntry(e: Entry, bring = false) {
+  padShows = e.id
   if (isWild(e)) {
     openWild(e)
     return
@@ -425,6 +446,7 @@ export function forgetOpened() {
   wildUp.set(null)
   writeSession(WILD_KEY, '')
   lastStage = EXPERIMENTS[0]!.id
+  padShows = lastStage
 }
 
 export function switchStage(e: Experiment, on: boolean) {

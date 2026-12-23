@@ -1,4 +1,7 @@
 import { engine } from './engine/engine.ts'
+import { exposeLabApi, LAB_PREFACE } from './lab/labApi.ts'
+import { resumeKept } from './lab/open.ts'
+import { landOnPad } from './lab/visit.ts'
 import { exposeBenderApi } from './ui/agentApi.ts'
 import { App } from './ui/App.tsx'
 import { benchForScene } from './ui/fitted.ts'
@@ -8,6 +11,7 @@ import { followWalk, layBench } from './ui/quiet.ts'
 import { keepRunState } from './ui/runState.ts'
 import { boardFromLocation, isSceneHash, shelfFromHash } from './ui/share.ts'
 import { STARTER_BOARD, startFresh } from './ui/starterBoard.ts'
+import { view } from './ui/view.ts'
 import './theme.css'
 
 // A url that names a board sets the board up, and stops there. It used to press
@@ -15,7 +19,9 @@ import './theme.css'
 // address bar now mirrors the board at all times, so that rule had come to mean
 // every reload of your own session broke into the demo song.
 const shared = boardFromLocation()
-if (shared) engine.patch(shared)
+const onPad = view.get() === 'play'
+if (onPad) landOnPad(window.location.hash)
+else if (shared) engine.patch(shared)
 
 const linkShelf = shelfFromHash(window.location.hash)
 if (linkShelf) void engine.fillFromShelf(linkShelf)
@@ -29,17 +35,21 @@ if (isSceneHash(window.location.hash)) {
 // What a reload does put back is what this tab was running, which the link
 // never carried either way — see runState.
 const returning = keepRunState()
-if (!shared && !returning) startFresh()
-if (shared && !returning) layBench(engine.controls.get())
+if (!onPad) {
+  if (returning) resumeKept()
+  else if (shared) layBench(engine.controls.get())
+  else startFresh()
+}
 followWalk()
 
 loadPhraseLock()
-exposeBenderApi('', STARTER_BOARD)
+exposeBenderApi(LAB_PREFACE, STARTER_BOARD)
+exposeLabApi()
 
 // A board somebody sent is one this tab has not seen: the overlay that says
 // where to press goes up for that, and not for your own reload. The hash alone
 // cannot tell them apart, because the address bar carries every board — turn
 // one knob and reload, and the url is a link by every test but this one.
 export default function Bender() {
-  return <App openedFromLink={!!shared && !returning} />
+  return <App openedFromLink={!!shared && !returning && !onPad} />
 }

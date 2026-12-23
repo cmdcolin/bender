@@ -8,6 +8,7 @@ import {
 } from 'skillet-shared/session-gate'
 
 import { engine } from '../engine/engine.ts'
+import { wildUp } from '../lab/open.ts'
 import { putSession } from './cloud.ts'
 import { boardHash } from './share.ts'
 import { newVoiceId } from './voiceModel.ts'
@@ -56,6 +57,8 @@ export function useCurrentSession(uid: string | null) {
     }
     let dirty = false
     const flush = () => {
+      // A combination is on loan. The session stays on the board you left.
+      if (wildUp.get()) return
       dirty = false
       clearTimeout(timer)
       const query = boardHash(window.location.hash, engine.controls.get())

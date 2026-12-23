@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 
 import { engine } from '../engine/engine.ts'
 import { boardFrom, boardFromLocation, boardUrl } from './share.ts'
+import { viewOf } from './view.ts'
 
 // The address bar as a mirror of the board: every control that is off stock is
 // in the url's hash at all times, so a reload keeps the board and copying out of the
@@ -22,8 +23,10 @@ import { boardFrom, boardFromLocation, boardUrl } from './share.ts'
 // A tab closing, reloading or going to the background flushes the write still
 // waiting, or the last thing you turned is the one thing the reload forgets. A
 // mobile browser can discard a background tab without a pagehide.
-export function useBoardUrl() {
+/** `on` is false while the pad is up, which writes an address of its own. */
+export function useBoardUrl(on = true) {
   useEffect(() => {
+    if (!on) return undefined
     let id: ReturnType<typeof setTimeout>
     // What the bar already says, so a load only writes when the board does not
     // already encode to it — a link that arrived in the old query form still
@@ -49,6 +52,8 @@ export function useBoardUrl() {
     // next write paints over what was pasted. replaceState does not fire the
     // event, so our own writes cannot come back round.
     const read = () => {
+      // A pad's address is followed by the view that shows it.
+      if (viewOf(window.location.hash) === 'play') return
       // The whole board the hash names, not a patch over the one already here:
       // a link says stock about every control it does not list, and merging
       // left the tab holding a board neither url describes.
@@ -76,5 +81,5 @@ export function useBoardUrl() {
       window.removeEventListener('pagehide', flush)
       document.removeEventListener('visibilitychange', onHide)
     }
-  }, [])
+  }, [on])
 }

@@ -100,17 +100,19 @@ Then ask Claude Code to open the public URL, or
 | `bender.queue(write, when?)`           | lands the writes made inside `write` on the kit's step at the next bar, the next bar divisible by `when`, or `{ bar: 32 }`                                                                                        |
 | `bender.unqueue()`                     | drops queued writes                                                                                                                                                                                               |
 
-## The lab
+## The play view
 
-The lab page at `/bender/lab/` opens one stage of the board at a time, or a
-combination: a patch over several stages whose pad moves many knobs at once. It
-loads `window.bender` on the same board, and adds `window.benderLab` for the
-page's own controls. `benderLab.help` describes the calls.
+The app's play view, at `/bender/app/#e=plinky`, puts one pad over the scope.
+The pad plays one stage of the board, or a combination: a patch over several
+stages whose pad moves many knobs at once. `window.benderLab` scripts it from
+either view, and `benderLab.help` describes the calls. Its code is in
+`src/lab/`, from when it was a page of its own; `/bender/lab/` goes to it.
 
-Stages share one board. A combination puts up a board of its own and keeps the
-one it replaced, with its moves. Opening one of its stages shows that stage on
-the combination's board, and opening another combination still keeps the first
-board. Only _Put my board back_, or `benderLab.back()`, returns to it.
+The bench and the play view show one board, so switching between them changes no
+sound. A combination puts up a board of its own and keeps the one it replaced,
+with its moves. Opening one of its stages shows that stage on the combination's
+board, and opening another combination still keeps the first board. _Put my
+board back_, in both views, or `benderLab.back()`, returns to it.
 
 | Call                                      | Effect                                                                                                                              |
 | ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |

@@ -6,10 +6,10 @@ import { DEFAULT_CONTROLS } from '../controls.ts'
 import { engine } from '../engine/engine.ts'
 import { boardFrom, boardFromLocation } from '../ui/share.ts'
 import '../ui/testDom.ts'
+import { view } from '../ui/view.ts'
 import { stagesOf, wildById } from './entries.ts'
 import { LAB_BOARD, experimentById, isOn } from './experiments.ts'
 import { labApi } from './labApi.ts'
-import { LabPage } from './LabPage.tsx'
 import {
   WITHOUT,
   experimentHash,
@@ -27,6 +27,7 @@ import {
   wildUp,
 } from './open.ts'
 import { loopStates, movesText, playMoves, stopAllLoops } from './padLoops.ts'
+import { PlayView } from './PlayView.tsx'
 
 const eats = wildById('eatsitself')!
 const melt = wildById('meltingtoy')!
@@ -42,6 +43,7 @@ const goTo = (id: string) =>
 const button = (name: string | RegExp) => screen.getByRole('button', { name })
 
 beforeEach(() => {
+  view.set('play')
   engine.patch(reader)
   forgetOpened()
   sessionStorage.clear()
@@ -52,7 +54,7 @@ beforeEach(() => {
 afterEach(() => stopAllLoops())
 
 test('opening a combination puts its board up and sets its move going', () => {
-  render(<LabPage />)
+  render(<PlayView />)
   goTo(eats.id)
   expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(eats.name)
   expect(document.title).toContain(eats.name)
@@ -61,7 +63,7 @@ test('opening a combination puts its board up and sets its move going', () => {
 })
 
 test('Put my board back returns the board, the moves and the stage', () => {
-  render(<LabPage />)
+  render(<PlayView />)
   goTo('crusher')
   act(() => {
     engine.set('bits', 5)
@@ -103,7 +105,7 @@ test('Put my board back keeps the volume as it is now', () => {
 })
 
 test('a second combination keeps the first board, not the first combination', () => {
-  render(<LabPage />)
+  render(<PlayView />)
   act(() => engine.set('chipCrosstalk', 0.5))
   goTo(eats.id)
   goTo(melt.id)
@@ -114,7 +116,7 @@ test('a second combination keeps the first board, not the first combination', ()
 })
 
 test('its stages open on its board, and coming back only looks', () => {
-  render(<LabPage />)
+  render(<PlayView />)
   goTo(eats.id)
   act(() => {
     labApi.pad(0.8, 0.4)
@@ -140,7 +142,7 @@ test('opening one of its stages never brings the stage in louder', () => {
 })
 
 test('Start over puts the combination back to its start, move and all', () => {
-  render(<LabPage />)
+  render(<PlayView />)
   goTo(eats.id)
   expect(screen.queryByRole('button', { name: 'Start over' })).toBeNull()
   fireEvent.keyDown(screen.getByRole('slider', { name: /fed back across/ }), {
@@ -163,7 +165,7 @@ test("Start over on one of its stages goes back to the combination's setting", (
 })
 
 test('the letters switch its stages', () => {
-  render(<LabPage />)
+  render(<PlayView />)
   goTo(eats.id)
   const comb = experimentById('comb')
   expect(isOn(comb, board())).toBe(true)
@@ -182,7 +184,7 @@ test('without takes every effect out and leaves the players', () => {
 })
 
 test("a hand on one of its stages takes that stage's knobs back from the move", () => {
-  render(<LabPage />)
+  render(<PlayView />)
   goTo(eats.id)
   goTo('shifter')
   expect(loopStates.get().get(eats.id)).toBe('playing')

@@ -143,14 +143,16 @@ function Volume() {
   )
 }
 
-/** Run, record, the scope and the volume, over whatever view is up. `notice`
-    lies over the scope. */
+/** Run, record, the scope and the volume, over whatever view is up. A view with
+    a scope of its own leaves this one out. `notice` lies over it. */
 export function Transport({
   onRun,
+  scope = true,
   notice,
   children,
 }: {
   onRun: () => void
+  scope?: boolean
   notice?: ReactNode
   children?: ReactNode
 }) {
@@ -162,7 +164,7 @@ export function Transport({
       <Run onRun={onRun} />
       <Rec />
       <div className={styles.screen}>
-        <Scope className={styles.scope} />
+        {scope && <Scope className={styles.scope} />}
         {notice}
       </div>
       <Volume />

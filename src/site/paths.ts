@@ -18,4 +18,5 @@ export const boardUrl = (query: string) => `${appUrl}#${query}`
 
 export const jamUrl = `${siteRoot}jam/`
 
-export const labUrl = `${siteRoot}lab/`
+/** The app's play view, on its first combination. */
+export const labUrl = `${appUrl}#e=eatsitself`

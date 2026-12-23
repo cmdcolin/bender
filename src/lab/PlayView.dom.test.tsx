@@ -9,8 +9,8 @@ import { boardFromLocation } from '../ui/share.ts'
 import { ENTRIES } from './entries.ts'
 import { EXPERIMENTS, LAB_BOARD, experimentById } from './experiments.ts'
 import { labApi } from './labApi.ts'
-import { LabPage } from './LabPage.tsx'
 import { experimentHash, forgetOpened, openEntry } from './open.ts'
+import { PlayView } from './PlayView.tsx'
 
 const ids = EXPERIMENTS.map(e => e.id)
 const first = EXPERIMENTS[0]!
@@ -37,7 +37,7 @@ test('the experiments this test leans on exist', () => {
 
 test('the hash picks the experiment and titles the page', () => {
   location.hash = experimentHash('crusher')
-  render(<LabPage />)
+  render(<PlayView />)
   expect(screen.getByRole('heading', { level: 1 }).textContent).toContain(
     'Crusher',
   )
@@ -46,7 +46,7 @@ test('the hash picks the experiment and titles the page', () => {
 
 test('an unknown id falls back to the first experiment', () => {
   location.hash = '#e=nonesuch'
-  render(<LabPage />)
+  render(<PlayView />)
   expect(screen.getByRole('heading', { level: 1 }).textContent).toContain(
     first.group,
   )
@@ -55,7 +55,7 @@ test('an unknown id falls back to the first experiment', () => {
 
 test('a hash change switches the experiment and brings its stage in', () => {
   location.hash = experimentHash('plinky')
-  render(<LabPage />)
+  render(<PlayView />)
   expect(engine.controls.get().crushMix).toBe(0)
   goTo('crusher')
   expect(screen.getByRole('heading', { level: 1 }).textContent).toContain(
@@ -67,7 +67,7 @@ test('a hash change switches the experiment and brings its stage in', () => {
 
 test('] and [ step through the whole list, wrapping at the ends', () => {
   location.hash = experimentHash(first.id)
-  render(<LabPage />)
+  render(<PlayView />)
   const press = (key: string) => fireEvent.keyDown(window, { key })
   press(']')
   expect(location.hash).toContain(experimentHash(EXPERIMENTS[1]!.id))
@@ -83,7 +83,7 @@ test('] and [ step through the whole list, wrapping at the ends', () => {
 test('space plays, and does nothing while typing in a text input', () => {
   const run = vi.spyOn(engine, 'runAll').mockImplementation(() => {})
   vi.spyOn(engine, 'start').mockResolvedValue(undefined)
-  render(<LabPage />)
+  render(<PlayView />)
   const input = document.createElement('input')
   input.type = 'text'
   document.body.append(input)
@@ -96,7 +96,7 @@ test('space plays, and does nothing while typing in a text input', () => {
 
 test('space stops what is running', () => {
   const toggle = vi.spyOn(engine, 'toggleRun').mockImplementation(() => {})
-  render(<LabPage />)
+  render(<PlayView />)
   act(() => engine.setSongPlaying(true))
   fireEvent.keyDown(window, { key: ' ' })
   expect(toggle).toHaveBeenCalledTimes(1)
@@ -105,7 +105,7 @@ test('space stops what is running', () => {
 test('the on/off switch bypasses the stage and brings it back', () => {
   openEntry(experimentById('crusher'))
   location.hash = experimentHash('crusher')
-  render(<LabPage />)
+  render(<PlayView />)
   const sw = screen.getByRole('group', { name: 'Crusher' })
   const on = within(sw).getByRole('button', { name: 'on' })
   const off = within(sw).getByRole('button', { name: 'off' })
@@ -120,7 +120,7 @@ test('the on/off switch bypasses the stage and brings it back', () => {
 
 test('All off appears with a stage on and leaves no stage dots', () => {
   location.hash = experimentHash('crusher')
-  render(<LabPage />)
+  render(<PlayView />)
   expect(screen.queryByRole('button', { name: 'All off' })).toBeNull()
   goTo('clipper')
   goTo('crusher')
@@ -132,7 +132,7 @@ test('All off appears with a stage on and leaves no stage dots', () => {
 
 test('holding a throw holds it on the engine, and letting go releases it', () => {
   location.hash = experimentHash('crusher')
-  render(<LabPage />)
+  render(<PlayView />)
   const crush = screen.getByRole('button', { name: /crush$/ })
   fireEvent.pointerDown(crush, { pointerId: 1 })
   expect(engine.held.get().has('crush')).toBe(true)
@@ -143,7 +143,7 @@ test('holding a throw holds it on the engine, and letting go releases it', () =>
 
 test('the panel fold remembers being opened', () => {
   location.hash = experimentHash('crusher')
-  const opened = render(<LabPage />)
+  const opened = render(<PlayView />)
   const fold = () => document.querySelector('details')!
   expect(fold().open).toBe(false)
   act(() => {
@@ -152,13 +152,13 @@ test('the panel fold remembers being opened', () => {
   })
   expect(localStorage.getItem('bender.lab.panel')).toBe('open')
   opened.unmount()
-  render(<LabPage />)
+  render(<PlayView />)
   expect(fold().open).toBe(true)
 })
 
 test('an unknown stage id is rewritten in the address', () => {
   location.hash = '#e=nonesuch'
-  render(<LabPage />)
+  render(<PlayView />)
   act(() => {
     window.dispatchEvent(new HashChangeEvent('hashchange'))
   })
@@ -167,7 +167,7 @@ test('an unknown stage id is rewritten in the address', () => {
 
 test('the board rides in the address beside the stage', () => {
   location.hash = experimentHash('crusher')
-  render(<LabPage />)
+  render(<PlayView />)
   act(() => {
     engine.set('bits', 4)
     window.dispatchEvent(new Event('pagehide'))
@@ -179,7 +179,7 @@ test('the board rides in the address beside the stage', () => {
 test('Start over shows only once there is something to undo', () => {
   openEntry(experimentById('crusher'))
   location.hash = experimentHash('crusher')
-  render(<LabPage />)
+  render(<PlayView />)
   const startOver = () => screen.queryByRole('button', { name: 'Start over' })
   expect(startOver()).toBeNull()
   act(() => engine.set('bits', 3))
@@ -190,7 +190,7 @@ test('Start over shows only once there is something to undo', () => {
 
 test('a hold on without outlives a step to the next stage and still lets go', () => {
   location.hash = experimentHash('crusher')
-  render(<LabPage />)
+  render(<PlayView />)
   const without = screen.getByRole('button', { name: /without$/ })
   fireEvent.pointerDown(without, { pointerId: 1 })
   expect(engine.held.get().size).toBe(1)
@@ -206,7 +206,7 @@ test('a move recorded on the pad plays on after its stage leaves the screen', ()
   vi.spyOn(performance, 'now').mockImplementation(() => clock)
   vi.stubGlobal('requestAnimationFrame', () => 1)
   location.hash = experimentHash('crusher')
-  render(<LabPage />)
+  render(<PlayView />)
   const loop = screen.getByRole('button', { name: 'Record a move' })
   fireEvent.click(loop)
   expect(loop.textContent).toBe('Stop recording')
@@ -229,7 +229,7 @@ test('a move recorded on the pad plays on after its stage leaves the screen', ()
 test('coming back to a stage that was switched off leaves it off', () => {
   openEntry(experimentById('crusher'))
   location.hash = experimentHash('crusher')
-  render(<LabPage />)
+  render(<PlayView />)
   expect(stagesOn()).toBe(1)
   fireEvent.click(screen.getByRole('button', { name: 'off' }))
   goTo('clipper')
@@ -244,7 +244,7 @@ test('coming back to a stage that was switched off leaves it off', () => {
 test('a stage already set up when first opened is left as it sounds', () => {
   engine.patch({ bits: 3 })
   location.hash = experimentHash('plinky')
-  render(<LabPage />)
+  render(<PlayView />)
   goTo('crusher')
   expect(engine.controls.get().crushMix).toBe(0)
   expect(stagesOn()).toBe(0)
@@ -252,7 +252,7 @@ test('a stage already set up when first opened is left as it sounds', () => {
 
 test("a bend that takes a sounding bend's slot says which one it replaced", () => {
   location.hash = experimentHash('plinky')
-  render(<LabPage />)
+  render(<PlayView />)
   act(() => {
     for (const id of ['crusher', 'clipper', 'filter', 'comb', 'glitch', 'ring'])
       labApi.on(id)
