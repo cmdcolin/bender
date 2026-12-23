@@ -6,7 +6,7 @@ import { rowShown } from './diagram.ts'
 import { faceProps, useOpenFace } from './openStage.ts'
 import styles from './Pedals.module.css'
 import { usePower } from './power.ts'
-import { ControlSlider } from './Slider.tsx'
+import { ControlSlider, ReserveReadout } from './Slider.tsx'
 import { Tip } from './Tip.tsx'
 
 import type { ControlKey } from '../controls.ts'
@@ -119,11 +119,13 @@ export function StompFace({
         </div>
         <div className={styles.sliders}>
           {face.switch && <Selector control={face.switch} />}
-          {face.sliders
-            .filter(key => live.includes(key))
-            .map(key => (
-              <ControlSlider key={key} def={sliderFor(key)} />
-            ))}
+          <ReserveReadout defs={face.sliders.map(sliderFor)}>
+            {face.sliders
+              .filter(key => live.includes(key))
+              .map(key => (
+                <ControlSlider key={key} def={sliderFor(key)} />
+              ))}
+          </ReserveReadout>
         </div>
       </div>
     </div>

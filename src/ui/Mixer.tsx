@@ -132,7 +132,7 @@ export function Mixer() {
               <span className={styles.track}>{bar(i)}</span>
             </div>
             {duck && (
-              <span className={styles.duck}>
+              <span className={styles.duck} data-duck="">
                 <Dial def={duck} small />
                 <span className={styles.lamp}>
                   <span

@@ -3,25 +3,28 @@
    row rather than given a row of its own — a channel per machine, two lines each, is
    the whole panel spent on a mixer, and what a meter is for is being glanceable
    beside the thing it is about. */
-/* The fader and its meter, then the channel's duck knob and the lamp its LDR
-   darkens behind. */
+/* The fader and its meter, with the channel's duck knob and the lamp its LDR
+   darkens behind laid over the end of the row, where a row keeps its chips. */
 .strip {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) var(--duck-w);
   align-items: center;
-  gap: var(--space-xs);
   --duck-w: 2.25rem;
 }
 
 .channel {
+  grid-area: 1 / 1;
   position: relative;
   min-width: 0;
 }
 
 .duck {
+  grid-area: 1 / 1;
+  justify-self: end;
+  width: var(--duck-w);
   display: flex;
   align-items: center;
   gap: 3px;
+  z-index: 1;
 }
 
 .lamp {
@@ -63,6 +66,11 @@
   transform-origin: left center;
 }
 
+/* The strip's meter stops short of the knob. */
+.channel > .track {
+  right: calc(var(--duck-w) + var(--space-xs));
+}
+
 .more {
   composes: actionQuiet from './button.module.css';
   margin: var(--space-xs) 0;
@@ -72,14 +80,10 @@
    is turned up to is the faders, and what it is doing is this. Its own
    knob is the row under it. */
 .bus {
-  display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(5.7rem, 1fr) minmax(
-      4.6rem,
-      auto
-    );
+  composes: columns from './Slider.module.css';
   align-items: center;
   gap: var(--space-sm);
-  margin: var(--space-sm) calc(2.25rem + var(--space-xs)) var(--space-xs) 0;
+  margin: var(--space-sm) 0 var(--space-xs);
   padding-top: var(--space-xs);
   border-top: 1px solid var(--border-quiet);
 }

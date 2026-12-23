@@ -85,7 +85,7 @@
 }
 
 .level > div {
-  grid-template-columns: 3.5rem auto;
+  grid-template-columns: 3.5rem auto auto;
   column-gap: var(--space-2xs);
   margin: 0;
 }
@@ -95,6 +95,7 @@
 }
 
 .drawerLevel {
+  --chips-w: 0.75rem;
   min-width: 15rem;
   padding: 0 var(--space-sm);
 }

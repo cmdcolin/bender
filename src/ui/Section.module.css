@@ -73,12 +73,7 @@
 }
 
 .body {
-  --readout-col: 5rem;
   padding: 1px var(--space-2xs) var(--space-xs);
-}
-
-.body:has([data-chips]) {
-  --readout-col: 9.5rem;
 }
 
 .caution {

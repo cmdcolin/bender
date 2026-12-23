@@ -1,8 +1,21 @@
-.row {
+/* Every row in a panel has the same columns: the name, the travel, the value
+   against the right, and a place of fixed width for the reset arrow and the
+   chips, taken up or not. A panel's ReserveReadout sizes the last two. The type
+   is the value's, which is what `ch` and `em` here are measured in. */
+.columns {
+  --value-w: calc(max(var(--reserve, 0), 6) * 1ch);
+  --extras-w: calc(
+    1em + var(--space-xs) + var(--chips-w, 3.4rem) + var(--bind-w, 0rem)
+  );
   display: grid;
   grid-template-columns:
     minmax(0, 1.1fr) minmax(var(--track-min, 5.7rem), 1fr)
-    minmax(var(--readout-col, 4.6rem), auto);
+    minmax(var(--value-w), auto) var(--extras-w);
+  font-size: var(--fs-xs);
+}
+
+.row {
+  composes: columns;
   align-items: center;
   gap: var(--space-sm);
   margin: var(--space-2xs) 0;
@@ -109,11 +122,38 @@
 }
 
 .readout {
+  position: relative;
   font-variant-numeric: tabular-nums;
   font-size: var(--fs-xs);
   color: var(--fg3);
   text-align: right;
   white-space: nowrap;
+}
+
+/* Hung off the value's left, so a sag coming on moves nothing. */
+.readout .rail {
+  position: absolute;
+  right: 100%;
+}
+
+.extras,
+.choiceExtras {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2xs) var(--space-xs);
+  min-width: 0;
+  white-space: nowrap;
+}
+
+/* A row of choices has no reset arrow, and keeps its place all the same. */
+.choiceExtras::before {
+  content: '';
+  width: 1em;
+}
+
+.choiceExtras:empty {
+  display: none;
 }
 
 /* Accent is the panel's word for "you moved this". */
@@ -124,6 +164,37 @@
 
 .reserve {
   display: contents;
+  --chips-w: 0.75rem;
+}
+
+.reserve:has([data-chips='1']) {
+  --chips-w: 3.4rem;
+}
+
+/* `tap` beside + mod, with room for the count tap grows. */
+.reserve:has([data-chips='2']) {
+  --chips-w: 6rem;
+}
+
+@media (pointer: coarse) {
+  .reserve:has([data-chips='2']) {
+    --chips-w: 6.6rem;
+  }
+}
+
+/* The desk lays each duck knob over the end of its row's extras, so they make
+   room for a chip and a knob. */
+.reserve:has([data-duck]) {
+  --chips-w: 5.9rem;
+}
+
+.reserve:has([data-duck]) .modOn {
+  max-width: 3.4rem;
+}
+
+/* A controller is on, so every row offers to take a knob. */
+.reserve:has([data-bind]) {
+  --bind-w: 3rem;
 }
 
 /* The number itself, in a box wide enough for the widest reading anything in
@@ -138,7 +209,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* The ↺ back to stock keeps its box at stock too, so the number never shifts
+/* The ↺ back to stock keeps its box at stock too, so nothing beside it shifts
    under a dragging hand. */
 .revert {
   font: inherit;
@@ -159,6 +230,10 @@
   border-radius: var(--ctl-radius);
 }
 
+.extras .revert {
+  color: var(--accent);
+}
+
 .typeable:hover {
   background: var(--surface-raised);
 }
@@ -168,7 +243,7 @@
 }
 
 .typed {
-  width: 8ch;
+  width: 100%;
   font: inherit;
   text-align: right;
   color: var(--fg);
@@ -194,7 +269,6 @@
    in: `stop` on the sampler, `lock` on the keybed, `tap`. */
 .action {
   composes: chip from './button.module.css';
-  margin-left: var(--space-xs);
 }
 
 /* The knob's end of the row, in the same quiet register as .action: an offer
@@ -222,6 +296,10 @@
   composes: action;
   composes: chipLit from './button.module.css';
   font-variant-numeric: tabular-nums;
+  flex: 1 1 0;
+  min-width: 0;
+  white-space: normal;
+  text-align: left;
 }
 
 /* Four wires and no spare: the offer stays in its place rather than vanishing
@@ -309,16 +387,19 @@
 /* Where the physical knob is sitting while it has yet to catch this control.
    Amber because it is the one number in the row that is not the board. */
 .pickup {
-  margin-left: var(--space-xs);
   color: var(--accent2);
 }
 
 .choices {
-  grid-column: 2 / 4;
+  grid-column: 2 / -1;
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
   gap: var(--gap-ctl-sm);
+}
+
+.choices:has(+ .choiceExtras:not(:empty)) {
+  grid-column: 2 / 4;
 }
 
 .picks {
@@ -370,10 +451,12 @@ select.listOn {
    That costs a line of panel height, which one row can afford. */
 .rowSplit {
   composes: row;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns:
+    minmax(0, 1fr) minmax(var(--value-w), auto)
+    var(--extras-w);
   grid-template-areas:
-    'name value'
-    'track track';
+    'name value extras'
+    'track track track';
   align-items: baseline;
   row-gap: var(--space-2xs);
 }
@@ -390,6 +473,10 @@ select.listOn {
 .rowSplit .readoutBack,
 .rowSplit .readoutFwd {
   grid-area: value;
+}
+
+.rowSplit .extras {
+  grid-area: extras;
 }
 
 /* Slider.tsx lays marks out along the thumb's centre, which runs half a thumb

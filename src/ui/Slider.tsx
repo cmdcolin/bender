@@ -101,6 +101,7 @@ function Bind({ def }: { def: SliderDef }) {
       >
         <button
           className={mine ? styles.bindOn : styles.bind}
+          data-bind=""
           onClick={() => midi.arm(mine ? null : def.key)}
         >
           {binding === undefined ? '⚟' : `CC${binding.controller}`}
@@ -530,7 +531,11 @@ export function ControlSlider({
     )
     return (
       <>
-        <div className={styles.row} data-control={def.key}>
+        <div
+          className={styles.row}
+          data-control={def.key}
+          data-chips={def.lane === undefined ? undefined : 1}
+        >
           <Tip ref={tip} text={def.help}>
             <span
               className={styles.label}
@@ -583,6 +588,9 @@ export function ControlSlider({
                 ))}
               </span>
             )}
+            <RailTag def={def} />
+          </span>
+          <span className={styles.choiceExtras}>
             {def.lane === undefined ? null : (
               <Mod
                 lane={def.lane}
@@ -591,10 +599,9 @@ export function ControlSlider({
                 onOpen={next => setWireOpen(next)}
               />
             )}
-            <RailTag def={def} />
             <Bind def={def} />
-            <Pin def={def} label={label} />
           </span>
+          <Pin def={def} label={label} />
         </div>
         {def.lane === undefined || !wireOpen ? null : (
           <ModWire lane={def.lane} label={label} />
@@ -606,6 +613,7 @@ export function ControlSlider({
   const split = def.split
   const pos = toPos(def, value)
   const stops = def.ordered ? def.max - def.min : undefined
+  const chips = [action, def.tap, def.lane].filter(c => c !== undefined).length
   const resolution = stops ?? 1000
   const turn = split ? toPos(def, split.at) : 0
   // Which half of the travel the knob is standing in: below the turn, above it,
@@ -672,11 +680,7 @@ export function ControlSlider({
       <div
         className={split?.names ? styles.rowSplit : styles.row}
         data-control={def.key}
-        data-chips={
-          action || def.tap !== undefined || def.lane !== undefined
-            ? ''
-            : undefined
-        }
+        data-chips={Math.min(chips, 2) || undefined}
       >
         <Tip ref={tip} text={helpWithNormal(def)}>
           <span
@@ -777,6 +781,9 @@ export function ControlSlider({
           <Reading def={def} label={label} value={value}>
             {reading}
           </Reading>
+          <RailTag def={def} />
+        </span>
+        <span className={styles.extras}>
           {touched ? (
             <Tip
               text={`Off stock — click to put it back to ${formatValue(def, stock)}, or double-click the track.`}
@@ -816,10 +823,9 @@ export function ControlSlider({
               onOpen={next => setWireOpen(next)}
             />
           )}
-          <RailTag def={def} />
           <Bind def={def} />
-          <Pin def={def} label={label} />
         </span>
+        <Pin def={def} label={label} />
       </div>
       {def.lane === undefined || !wireOpen ? null : (
         <ModWire lane={def.lane} label={label} />
