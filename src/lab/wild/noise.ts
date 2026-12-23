@@ -1,6 +1,7 @@
+import { lineFor } from '../../jacks.ts'
 import { phraseControls } from '../../prattle.ts'
 import { choiceValue } from '../../ui/controls/index.ts'
-import { kit } from '../../ui/presets/write.ts'
+import { kit, tune } from '../../ui/presets/write.ts'
 import { chain, wires, type WildShelf } from './wild.ts'
 
 export const NOISE: WildShelf = {
@@ -218,6 +219,114 @@ export const NOISE: WildShelf = {
       },
       start: [0.1, 0.1],
       throws: ['stutter', 'crush', 'stop'],
+    },
+    {
+      id: 'sharedconverter',
+      name: 'Two machines on one wire',
+      blurb:
+        'A talking toy is forced through a converter that only plays the bits where its words and a keyboard’s choir disagree.',
+      stages: ['clatter', 'prattle', 'parlor', 'crusher'],
+      board: {
+        ...kit({ hat: 'x..x.x..x..xx.x.', kick: 'x.......x.......' }),
+        ...phraseControls('machine error reboot'),
+        ...tune('C3 ~ ~ ~ ~ ~ ~ ~ | G#2 ~ ~ ~ ~ ~ ~ ~'),
+        ...chain('Crusher'),
+        chipLevel: 0,
+        drumBpm: 100,
+        talkStruck: choiceValue('talkStruck', 'hat'),
+        talkLevel: 1.6,
+        pcmVoice: choiceValue('pcmVoice', 'choir'),
+        pcmEnv: choiceValue('pcmEnv', 'organ'),
+        pcmChord: choiceValue('pcmChord', 'min7'),
+        crushLines: lineFor('prattle'),
+        crushWith: choiceValue('crushWith', 'keys'),
+        crushLogic: choiceValue('crushLogic', 'XOR'),
+      },
+      across: {
+        name: 'joined',
+        moves: [
+          ['crushMix', 0.15, 1],
+          ['pcmLevel', 0.5, 2.2],
+          ['bits', 14, 6],
+          ['srHz', 24_000, 5000],
+        ],
+      },
+      up: {
+        name: 'bus faults',
+        moves: [
+          ['pcmClockX', 1, 0.12],
+          ['talkClock', 1.1, 0.4],
+          ['crushDataLine', 0, 14],
+          ['crushDataFault', 0, 2],
+          ['pcmCpuBus', 0, 0.8, 'late'],
+          ['drumLevel', 0.5, 1.1],
+        ],
+      },
+      start: [0.3, 0.15],
+      move: {
+        places: [
+          [0.15, 0.1],
+          [0.65, 0.2],
+          [1, 0.6],
+          [0.7, 0.95],
+          [0.2, 0.5],
+        ],
+        bars: 8,
+      },
+      throws: ['stutter', 'reboot', 'cut'],
+    },
+    {
+      id: 'melodyclock',
+      name: 'The tune drives the drum machine',
+      blurb:
+        'The drum machine counts its steps off the toy’s melody, so the beat speeds up into a buzz that follows the notes.',
+      stages: ['plinky', 'clatter', 'ring'],
+      board: {
+        ...kit({
+          kick: 'x.....x...x.....',
+          snare: '....x.......x...',
+          hat: 'x.x.x.xxx.x.x.x.',
+          tom: '.......x......x.',
+          bell: '...x.....x......',
+        }),
+        ...tune('C3 ~ G3 ~ D#3 ~ A#2 ~ C4 ~ G2 ~ F3 ~ . .'),
+        ...chain('Ring mod'),
+        drumBpm: 104,
+        chipTone: 1,
+        ringFrom: choiceValue('ringFrom', 'toy step late'),
+        ringLines: lineFor('toyDrum'),
+      },
+      across: {
+        name: 'clocked by the tune',
+        moves: [
+          ['drumStepTap', 0, 1],
+          ['chipLevel', 0.4, 0.9],
+          ['drumLevel', 0.7, 1.3],
+          ['drumDecay', 1, 0.5],
+        ],
+      },
+      up: {
+        name: 'clanging',
+        moves: [
+          ['ringMix', 0, 0.85],
+          ['chipClockX', 0.5, 3],
+          ['drumTune', 0.8, 2.6],
+          ['tuneRate', 2, 11, 'late'],
+          ['chipCrosstalk', 0, 0.8, 'late'],
+        ],
+      },
+      start: [0.15, 0.15],
+      move: {
+        places: [
+          [0.1, 0.1],
+          [0.45, 0.3],
+          [0.8, 0.45],
+          [1, 0.9],
+          [0.1, 0.4],
+        ],
+        bars: 8,
+      },
+      throws: ['stutter', 'drop', 'stop'],
     },
   ],
 }
