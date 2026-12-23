@@ -38,6 +38,7 @@ const SAMPLE_ROM = 'Sample ROM'
 const AMP = 'the amp'
 const SPEAKER = 'the speaker'
 const CLOUD = 'the cloud'
+const PLAYER = 'the player'
 
 const pick = choiceValue
 
@@ -1132,6 +1133,127 @@ export const CUTS: CutDef[] = [
       codecClimb: 1,
       codecSieve: 0.6,
       codecStuck: pick('codecStuck', 'A6'),
+    },
+  },
+  {
+    group: 'Glitch buffer',
+    part: PLAYER,
+    name: 'winds up to a buzz',
+    blurb:
+      'Slices are cut on the kit’s steps and each repeat is half the one before, so every stutter speeds up into a 400 Hz buzz and lets go on a step',
+    patch: {
+      glitchClock: pick('glitchClock', '1 step'),
+      glitchRatchet: 1,
+    },
+  },
+  {
+    group: 'Glitch buffer',
+    part: PLAYER,
+    name: 'opens out of a buzz',
+    blurb:
+      'Each stutter starts as a buzz and its repeats double in length until the slice plays whole, landing back on a step',
+    patch: {
+      glitchClock: pick('glitchClock', '2 steps'),
+      glitchRatchet: -1,
+    },
+  },
+  {
+    group: 'Glitch buffer',
+    part: PLAYER,
+    name: 'old bars on the beat',
+    blurb:
+      'The sled jumps to anywhere in the last five seconds, always a whole number of half steps back, so the kit cuts itself up in time',
+    patch: {
+      glitchClock: pick('glitchClock', '1/2 step'),
+      glitchSled: 0.8,
+    },
+  },
+  {
+    group: 'Glitch buffer',
+    part: PLAYER,
+    name: 'motor runs down',
+    blurb:
+      'The motor coasts to a crawl through each stutter, so every repeat is lower and slower than the last',
+    patch: {
+      glitchClock: pick('glitchClock', '1/2 step'),
+      glitchSpindle: 1,
+    },
+  },
+  {
+    group: 'Glitch buffer',
+    part: PLAYER,
+    name: 'scratched',
+    blurb:
+      'More than half the disc is unreadable, so it dulls, buzzes and drops out in patches',
+    patch: {
+      glitchDamage: 0.5,
+    },
+  },
+  {
+    group: 'Glitch buffer',
+    part: PLAYER,
+    name: 'shredded',
+    blurb:
+      'Quarter-step slices jump about the RAM off a disc that is mostly scratches, so little of what comes out is where or what it was',
+    patch: {
+      glitchClock: pick('glitchClock', '1/4 step'),
+      glitchRatchet: 0.5,
+      glitchSled: 1,
+      glitchDamage: 1,
+    },
+  },
+  {
+    group: 'Glitch buffer',
+    part: PLAYER,
+    name: 'smeared',
+    blurb:
+      'Each stutter plays as overlapping faded pieces of the last second or so, so it washes out instead of repeating',
+    patch: {
+      glitchSmear: 1,
+    },
+  },
+  {
+    group: 'Glitch buffer',
+    part: BUS,
+    name: 'every stretch twice',
+    blurb:
+      'A12 is held low, so the RAM plays 85 thousandths of a second, plays it again, and skips the stretch it should have played',
+    patch: {
+      glitchAddrLine: pick('glitchAddrLine', 'A12'),
+      glitchAddrFault: pick('glitchAddrFault', 'to ground'),
+    },
+  },
+  {
+    group: 'Glitch buffer',
+    part: BUS,
+    name: 'slivers in the wrong order',
+    blurb:
+      'The ten wires up to A9 arrive reversed, so each fiftieth of a second plays with its samples shuffled and the board turns to a bright hiss in time with itself',
+    patch: {
+      glitchAddrLine: pick('glitchAddrLine', 'A9'),
+      glitchAddrFault: pick('glitchAddrFault', 'reversed'),
+    },
+  },
+  {
+    group: 'Glitch buffer',
+    part: BUS,
+    name: 'two places at once',
+    blurb:
+      'A11 is parted, so it drifts after the wire next to it and the reads slip between now and a twentieth of a second ago',
+    patch: {
+      glitchAddrLine: pick('glitchAddrLine', 'A11'),
+      glitchAddrFault: pick('glitchAddrFault', 'cut'),
+    },
+  },
+  {
+    group: 'Glitch buffer',
+    part: BUS,
+    name: 'half the time it is then',
+    blurb:
+      'The top wire is held high, so for half of every five seconds the board plays what it was doing nearly three seconds ago',
+    patch: {
+      glitchAddrLine: pick('glitchAddrLine', 'A17'),
+      glitchAddrFault: pick('glitchAddrFault', 'to +V'),
     },
   },
   ...memoryCuts('Growler'),

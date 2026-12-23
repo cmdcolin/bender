@@ -19,6 +19,7 @@ import {
 } from '../../dsp/stages/crusher.ts'
 import { ECHO_MODE } from '../../dsp/stages/echo.ts'
 import { ENS_MODE } from '../../dsp/stages/ensemble.ts'
+import { GLITCH_CLOCK } from '../../dsp/stages/glitchBuf.ts'
 import { RING_FROM } from '../../dsp/stages/ringmod.ts'
 import { SHIFT_OUTS } from '../../dsp/stages/shifter.ts'
 import { DELAY_SYNC_MODES } from '../../dsp/stages/tapeDelay.ts'
@@ -3821,6 +3822,94 @@ export const PRESETS: PresetDef[] = [
       shiftFb: 0.9,
       shiftLeak: 1,
       shiftMix: 0.9,
+    },
+  },
+  {
+    name: 'stutters wind up on the step',
+    blurb:
+      'The glitch buffer cuts its slices on the kit’s steps and halves each repeat, so a drum hit doubles and doubles again into a buzz, then lets go on the beat',
+    patch: {
+      chipLevel: 0.8,
+      drumLevel: 0.8,
+      bendSlot0: 5,
+      glitchProb: 0.5,
+      glitchRepeat: 4,
+      glitchClock: GLITCH_CLOCK.indexOf('1 step'),
+      glitchRatchet: 1,
+      glitchMix: 1,
+    },
+  },
+  {
+    name: 'the kit cuts itself up',
+    blurb:
+      'The player’s sled keeps landing on older steps still in the RAM, up to five seconds back, so the beat rearranges itself and stays in time',
+    patch: {
+      chipLevel: 0.8,
+      drumLevel: 0.8,
+      bendSlot0: 5,
+      glitchProb: 0.8,
+      glitchRepeat: 4,
+      glitchClock: GLITCH_CLOCK.indexOf('1/2 step'),
+      glitchSled: 0.8,
+      glitchMix: 1,
+    },
+  },
+  {
+    name: 'the disc is mostly scratches',
+    blurb:
+      'A disc player gives up a sector at a time: some it smooths over, some it loops into a buzz between 75 and 600 Hz, some it drops',
+    patch: {
+      chipLevel: 0.8,
+      drumLevel: 0.8,
+      bendSlot0: 5,
+      glitchProb: 0.3,
+      glitchDamage: 1,
+      glitchMix: 1,
+    },
+  },
+  {
+    name: 'repeats die with the batteries',
+    blurb:
+      'The player’s motor hangs on the starved toy’s rail and coasts through every stutter, so the repeats dive, and stall when the rail goes',
+    patch: {
+      chipLevel: 0.8,
+      drumLevel: 0.8,
+      bendSlot0: 5,
+      chipStarve: 0.5,
+      glitchProb: 0.7,
+      glitchRepeat: 4,
+      glitchClock: GLITCH_CLOCK.indexOf('2 steps'),
+      glitchSpindle: 1,
+      glitchMix: 1,
+    },
+  },
+  {
+    name: 'two seconds held as a pad',
+    blurb:
+      'The player fills its RAM, freezes it, and plays it an octave down as overlapping faded pieces, a bed with no loop point',
+    patch: {
+      chipLevel: 0.8,
+      drumLevel: 0.8,
+      bendSlot0: 5,
+      glitchSliceMs: 700,
+      glitchPitch: 1,
+      glitchFreeze: 1,
+      glitchSmear: 1,
+      glitchMix: 1,
+    },
+  },
+  {
+    name: 'the RAM reads in the wrong order',
+    blurb:
+      'The address wires into the anti-skip RAM are reversed up to A9, so every fiftieth of a second comes out shuffled into a bright hiss that still follows the beat',
+    patch: {
+      chipLevel: 0.8,
+      drumLevel: 0.8,
+      bendSlot0: 5,
+      glitchProb: 0,
+      glitchAddrLine: 10,
+      glitchAddrFault: FAULT.reversed,
+      glitchMix: 1,
     },
   },
 ]
