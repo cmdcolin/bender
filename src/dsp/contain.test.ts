@@ -47,6 +47,7 @@ const BOARD: Partial<Controls> = {
   shiftMix: 0.5,
   octMix: 0.5,
   rackMix: 0.5,
+  radioMix: 0.5,
   sheetLevel: 0.5,
   bottleLevel: 0.5,
   stompMix: 0.6,

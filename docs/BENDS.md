@@ -1471,6 +1471,66 @@ filters either side of the converters.
   word length and the knives keep working on what it holds.
 - The patch bay's **rack clock** and **rack decay** lanes ride Clock and Decay.
 
+## The radio
+
+The Radio bend plays the board into a small FM transmitter and listens to it on
+a pocket radio. Another machine, or the mic, can broadcast beside it.
+
+The stage works on the radio band itself. Each station is a carrier swinging
+about its own frequency, the radio adds them up through its tuning filter, and
+the sound is how fast the sum turns. Static, whistles and one station shutting
+out another all come from that sum.
+
+- **Distance:** weakens the board's station. Hiss first, crackle on the loud,
+  fast parts past halfway, and static at the top.
+- **Dial:** tunes off the station, up to 50 kHz either way. At 0.6 the board is
+  nearly gone, and past that it comes back upside down and broken up. Turned up,
+  it lands on a second station 50 kHz away.
+- **Deviation:** how far the sound swings the carrier. Past about 40 kHz the
+  detector folds, so loud peaks come out quieter than soft ones.
+- **Lock on:** the radio retunes to whatever it hears loudest, and a second
+  station can drag it off.
+- **Fading:** each station arrives by two paths of changing length, so it swells
+  and sinks at an uneven rate. Two stations fade separately and take turns.
+- **Rail:** the transmitter shares cells with the toy and the board's output, so
+  every loud hit drags the station down the dial and thumps. With the Dial at
+  0.45 the hits drop into static. A dying toy loses the station altogether.
+- **Two aerials:** the left side listens near the board and the right side near
+  the second station, each with static of its own.
+- **Second station:** picks the machine. The radio plays the stronger station
+  and all but silences the other.
+  - **Its power:** at 6 dB either way the loser is over 30 dB down. At 0 the two
+    trade places many times a second.
+  - **Carriers apart:** the two whistle at this distance, and the sound on both
+    bends the whistle.
+  - **On the air:** always, or only while its machine sounds, so each drum hit
+    shuts the board out and lets it back.
+- The patch bay's **radio distance**, **radio dial**, **radio rival power** and
+  **radio carriers apart** lanes ride four of the knobs.
+
+A tune and a rock beat at 130 bpm through the radio, fully wet, seconds 1 to 5.
+Change is the rms difference from the dry board over its rms. Swing is the gap
+between the quiet and loud tenths of the 50 ms levels. Flatness runs from 0 for
+a sine to 1 for white noise.
+
+| setting                              | change | level   | centroid | flatness | swing   |
+| ------------------------------------ | ------ | ------- | -------- | -------- | ------- |
+| (dry)                                |        |         | 1448 Hz  | 0.05     | 8.3 dB  |
+| every knob at rest                   | 0.25   | −0.4 dB | 1120 Hz  | 0.04     | 8.2 dB  |
+| Distance 0.5                         | 0.37   | −0.1 dB | 2610 Hz  | 0.32     | 7.2 dB  |
+| Distance 1                           | 2.16   | 6.1 dB  | 3883 Hz  | 0.85     | 0.4 dB  |
+| Distance 0.5, Fading 1               | 1.01   | 2.2 dB  | 3743 Hz  | 0.74     | 9.7 dB  |
+| Dial 0.6                             | 1.15   | −7.8 dB | 4109 Hz  | 0.34     | 17.2 dB |
+| Deviation 120 kHz                    | 0.61   | −4.0 dB | 984 Hz   | 0.04     | 4.8 dB  |
+| Rail 1                               | 0.46   | −0.3 dB | 899 Hz   | 0.03     | 8.3 dB  |
+| Rail 1, Dial 0.45                    | 0.92   | −8.8 dB | 2370 Hz  | 0.21     | 9.1 dB  |
+| kit at 0 dB, 90 Hz apart             | 0.56   | −2.4 dB | 1406 Hz  | 0.26     | 9.4 dB  |
+| kit at −2 dB, 12 kHz apart           | 0.94   | 1.2 dB  | 8045 Hz  | 0.09     | 2.8 dB  |
+| kit at 8 dB, 14 kHz, when it sounds  | 0.98   | 0.5 dB  | 3083 Hz  | 0.06     | 6.6 dB  |
+| kit at 6 dB, 30 kHz, same, Lock on 1 | 1.37   | 0.8 dB  | 605 Hz   | 0.05     | 12.4 dB |
+
+The constants were set from these measurements, and nobody has listened to it.
+
 ## The clipper's amp
 
 The Clipper's **the amp** fold rebuilds it as the toy's own LM386 on one of the

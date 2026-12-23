@@ -39,6 +39,7 @@ const AMP = 'the amp'
 const SPEAKER = 'the speaker'
 const CLOUD = 'the cloud'
 const PLAYER = 'the player'
+const RIVAL = 'the second station'
 
 const pick = choiceValue
 
@@ -1254,6 +1255,56 @@ export const CUTS: CutDef[] = [
     patch: {
       glitchAddrLine: pick('glitchAddrLine', 'A17'),
       glitchAddrFault: pick('glitchAddrFault', 'to +V'),
+    },
+  },
+  {
+    group: 'Radio',
+    part: RIVAL,
+    name: 'the kit jams the tune',
+    blurb:
+      'The kit has a stronger transmitter that comes on with each hit, so every drum shuts the board off the air and lets it back as it fades',
+    patch: {
+      radioRival: pick('radioRival', 'Clatter'),
+      radioKey: pick('radioKey', 'when it sounds'),
+      radioPower: 12,
+      radioGap: 250,
+    },
+  },
+  {
+    group: 'Radio',
+    part: RIVAL,
+    name: 'whistling drums',
+    blurb:
+      'The kit comes on the air 14 kHz up the dial, so each hit brings a whistle that its own sound tears about',
+    patch: {
+      radioRival: pick('radioRival', 'Clatter'),
+      radioKey: pick('radioKey', 'when it sounds'),
+      radioPower: 8,
+      radioGap: 14000,
+    },
+  },
+  {
+    group: 'Radio',
+    part: RIVAL,
+    name: 'neither station wins',
+    blurb:
+      'The kit broadcasts exactly as strongly as the board, 90 Hz away, so the radio flips between them and tears wherever they cancel',
+    patch: {
+      radioRival: pick('radioRival', 'Clatter'),
+      radioPower: 0,
+      radioGap: 90,
+    },
+  },
+  {
+    group: 'Radio',
+    part: RIVAL,
+    name: 'the tune whistles along',
+    blurb:
+      'Plinky broadcasts beside the board a little weaker, 2.5 kHz up, and every note bends the whistle between the two',
+    patch: {
+      radioRival: pick('radioRival', 'Plinky'),
+      radioPower: -2,
+      radioGap: 2500,
     },
   },
   ...memoryCuts('Growler'),

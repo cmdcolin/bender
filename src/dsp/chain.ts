@@ -109,6 +109,7 @@ const BEND_BYPASS_IDX = [
   IDX.octMute,
   IDX.codecMute,
   IDX.rackMute,
+  IDX.radioMute,
 ]
 
 // Where the brightness bus sits at zero: a programme-like split of high against

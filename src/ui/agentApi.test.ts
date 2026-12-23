@@ -8,7 +8,7 @@ import { YOURS } from '../dsp/stages/roms.ts'
 import { N_BANDS } from '../dsp/util/bandMeter.ts'
 import { engine } from '../engine/engine.ts'
 import { BAND_ROWS, N_TAPS, packParams, SOURCE_TAPS } from '../engine/params.ts'
-import { lineFor } from '../jacks.ts'
+import { lineFor, UNIT_LINE_KEYS } from '../jacks.ts'
 import { HOLD, REST, TUNE_LANE_KEYS } from '../tune.ts'
 import { activity, ACTIVITY_LINES } from './activity.ts'
 import { createBenderApi, GUIDE_MAX_CHARS } from './agentApi.ts'
@@ -1100,7 +1100,7 @@ test('route reports a unit heard while its return is over the floor', () => {
   bender.route({ Boing: ['Sheet'] })
   const was = engine.meter.get()
   const returns = new Float32Array(was.returns.length)
-  returns[13] = 0.2
+  returns[UNIT_LINE_KEYS.indexOf('revLines')] = 0.2
   engine.meter.set({ ...was, returns })
   expect(bender.route().units.Boing!.heard).toBe(true)
   expect(bender.route().units.Gnash!.heard).toBe(false)

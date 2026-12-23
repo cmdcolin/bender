@@ -256,6 +256,7 @@ test('Add pedal groups every pedal by sound, names it with what it is, benches t
     'Clipper (distortion)',
     'Crusher (bit crusher)',
     'Codec (lossy codec)',
+    'Radio (FM broadcast)',
     'Ember (tube amp)',
     'Echo and space',
     'Wraith (tape delay)',

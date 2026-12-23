@@ -21,6 +21,7 @@ import { Octave } from './stages/octave.ts'
 import { PcmKeys } from './stages/pcmKeys.ts'
 import { Prattle } from './stages/prattle.ts'
 import { RackVerb } from './stages/rackVerb.ts'
+import { Radio } from './stages/radio.ts'
 import { RingMod } from './stages/ringmod.ts'
 import { Sampler } from './stages/sampler.ts'
 import { Screech } from './stages/screech.ts'
@@ -124,7 +125,8 @@ export function buildBender(sr: number, seed = 1): BuiltChain {
   const chaosOsc = new ChaosOsc(sr)
   const noise = new Noise(sr, next())
   // ids match the bendSlot choices: 1 ring, 2 crush, 3 dist, 4 comb, 5 glitch,
-  // 6 filt, 7 shift, 8 oct, 9 codec, 10 rack verb — six slots for ten bends, so you pick.
+  // 6 filt, 7 shift, 8 oct, 9 codec, 10 rack verb, 11 radio — six slots
+  // for eleven bends, so you pick.
   // The codec seeds off the build's seed rather than drawing one.
   chain.bendById = [
     undefined,
@@ -138,6 +140,7 @@ export function buildBender(sr: number, seed = 1): BuiltChain {
     new Octave(sr),
     new Codec(sr, seed ^ 0xc0dec),
     new RackVerb(sr, seed ^ 0x5eb),
+    new Radio(sr, seed ^ 0x4ad10),
   ]
   chain.pedals = [
     new Stompbox(sr),

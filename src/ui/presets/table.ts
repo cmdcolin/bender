@@ -20,6 +20,7 @@ import {
 import { ECHO_MODE } from '../../dsp/stages/echo.ts'
 import { ENS_MODE } from '../../dsp/stages/ensemble.ts'
 import { GLITCH_CLOCK } from '../../dsp/stages/glitchBuf.ts'
+import { RADIO_KEYING, RADIO_RIVAL } from '../../dsp/stages/radio.ts'
 import { RING_FROM } from '../../dsp/stages/ringmod.ts'
 import { SHIFT_OUTS } from '../../dsp/stages/shifter.ts'
 import { DELAY_SYNC_MODES } from '../../dsp/stages/tapeDelay.ts'
@@ -3910,6 +3911,68 @@ export const PRESETS: PresetDef[] = [
       glitchAddrLine: 10,
       glitchAddrFault: FAULT.reversed,
       glitchMix: 1,
+    },
+  },
+  {
+    name: 'two stations on one frequency',
+    blurb:
+      'The board and its own drum machine broadcast at the same strength on nearly the same frequency. The radio plays whichever is ahead, tears where they cancel, and each loud hit drags the board’s station and the whistle with it',
+    patch: {
+      chipLevel: 0.8,
+      drumLevel: 0.8,
+      bendSlot0: 11,
+      radioRival: RADIO_RIVAL.indexOf('Clatter'),
+      radioPower: 0,
+      radioGap: 700,
+      radioRail: 1,
+      radioFade: 0.35,
+      radioMix: 1,
+    },
+  },
+  {
+    name: 'the drums jam the broadcast',
+    blurb:
+      'The drum machine’s transmitter is the stronger one, and only on the air while a drum sounds, so every hit shuts the tune out with a crack and it breaks back in through static',
+    patch: {
+      chipLevel: 0.8,
+      drumLevel: 0.8,
+      bendSlot0: 11,
+      radioRival: RADIO_RIVAL.indexOf('Clatter'),
+      radioKey: RADIO_KEYING.indexOf('when it sounds'),
+      radioPower: 8,
+      radioGap: 9000,
+      radioDist: 0.35,
+      radioMix: 1,
+    },
+  },
+  {
+    name: 'driving out of range',
+    blurb:
+      'The board on a radio at the edge of its reach, fading in and out of static every second or two at no fixed rate',
+    patch: {
+      chipLevel: 0.8,
+      drumLevel: 0.8,
+      bendSlot0: 11,
+      radioDist: 0.45,
+      radioFade: 0.95,
+      radioRail: 0.5,
+      radioMix: 1,
+    },
+  },
+  {
+    name: 'a different station in each ear',
+    blurb:
+      'Two aerials, one by the board and one by the drum machine’s transmitter, so the left side plays the board and the right side plays the kit, and the fading swaps them about',
+    patch: {
+      chipLevel: 0.8,
+      drumLevel: 0.8,
+      bendSlot0: 11,
+      radioRival: RADIO_RIVAL.indexOf('Clatter'),
+      radioPower: 0,
+      radioGap: 5000,
+      radioFade: 0.7,
+      radioAerials: 0.5,
+      radioMix: 1,
     },
   },
 ]

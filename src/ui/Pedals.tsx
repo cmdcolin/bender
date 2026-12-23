@@ -74,6 +74,7 @@ const BY_SOUND: { section: string; kinds: Record<string, string> }[] = [
       Clipper: 'distortion',
       Crusher: 'bit crusher',
       Codec: 'lossy codec',
+      Radio: 'FM broadcast',
       Ember: 'tube amp',
     },
   },

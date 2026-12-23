@@ -307,6 +307,10 @@ export const DEST = {
   glitchDamage: 247,
   glitchSmear: 248,
   glitchAddrLine: 249,
+  radioDist: 250,
+  radioDial: 251,
+  radioPower: 252,
+  radioGap: 253,
 } as const
 export const N_DEST = Math.max(...Object.values(DEST)) + 1
 

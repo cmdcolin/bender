@@ -18,7 +18,7 @@ const LONG =
 
 // Every machine's faders, mute, supply, jumper and trigger line moved, every
 // unit cabled onto a machine, and both mic wires on machines' jacks.
-function everyMachine() {
+function everyMachine(units = UNITS) {
   const c: Controls = { ...DEFAULT_CONTROLS }
   MACHINES.forEach((m, i) => {
     for (const k of m.levels) c[k] = (i + 1) / 20
@@ -31,7 +31,7 @@ function everyMachine() {
   MACHINES.flatMap(m => ('struck' in m ? [m.struck] : [])).forEach((k, i) => {
     c[k] = i + 1
   })
-  UNITS.forEach((u, i) => {
+  units.forEach((u, i) => {
     c[u.into] = lineFor(SOURCE_TAPS[i % SOURCE_TAPS.length]!)
   })
   c.micPatch = MIC.prattleIn
@@ -39,8 +39,11 @@ function everyMachine() {
   return c
 }
 
+// The units those links could name. Radio came later, ahead of the pedals.
+const OLD_UNITS = UNITS.filter(u => u.into !== 'radioLines')
+
 test('both links made before the registry and the Lines keys read back as that board', () => {
-  const c = everyMachine()
+  const c = everyMachine(OLD_UNITS)
   for (const hash of [PACKED, LONG])
     expect({ ...DEFAULT_CONTROLS, ...boardFromUrl('', `#${hash}`) }).toEqual(c)
 })

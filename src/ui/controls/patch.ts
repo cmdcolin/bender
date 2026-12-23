@@ -267,6 +267,10 @@ export const DEST_CHOICES = [
   'glitch damage',
   'glitch smear',
   'glitch address line',
+  'radio distance',
+  'radio dial',
+  'radio rival power',
+  'radio carriers apart',
 ] as const
 
 export const ENV_KEYS = [
@@ -725,6 +729,10 @@ export const PATCH_GROUPS: Group[] = [
                 'codec sieve',
                 'rack clock',
                 'rack decay',
+                'radio distance',
+                'radio dial',
+                'radio rival power',
+                'radio carriers apart',
                 'stomp drive',
                 'delay time',
                 'delay filt',

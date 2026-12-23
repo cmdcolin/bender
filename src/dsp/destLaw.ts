@@ -652,6 +652,20 @@ export const DEST_LAW = {
     choices: 19,
     note: 'The first setting is no line; any line puts the glitch buffer on its player path.',
   },
+  radioDist: { law: 'add', lo: 0, hi: 1 },
+  radioDial: { law: 'add', lo: -1, hi: 1 },
+  radioPower: {
+    law: 'add',
+    scale: 24,
+    lo: -24,
+    hi: 12,
+    note: 'Heard only while a second station is picked.',
+  },
+  radioGap: {
+    law: 'oct',
+    span: 4,
+    note: 'Heard only while a second station is picked.',
+  },
 } as const satisfies Record<LiveDest, Law>
 
 export const WIRE_IS_KNOB = new Set<LiveDest>([

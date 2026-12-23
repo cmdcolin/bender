@@ -3,9 +3,10 @@
 # What is in the box
 
 A virtual toy keyboard and drum machine on a supply rail you can ruin. It has
-906 knobs and switches in 42 groups, ten bends for six slots, 18 ROM tunes, 214
-presets, 24 stage settings and 143 named cuts. The generator reads everything
-below from the control tables, so the list stays in step with the instrument.
+920 knobs and switches in 43 groups, eleven bends for six slots, 18 ROM tunes,
+218 presets, 24 stage settings and 147 named cuts. The generator reads
+everything below from the control tables, so the list stays in step with the
+instrument.
 
 Try it: **https://cmdcolin.github.io/bender/app/**
 
@@ -36,9 +37,9 @@ grey out. `pnpm diagram` renders it with the same layout the app uses.
   _fault on the bus_ opens on a row of named cuts: press **machine-gun** or
   **the note never ends** and the rows under it show which controls it set.
   **Random bus fault** under random ▾ draws from the same table.
-- **Ten bends, six slots.** You pick which are on the board and in what order,
-  so four always sit out. A mix at zero takes the stage out of the path.
-- **A patch bay that modulates itself.** Four wires, 250 destinations, among
+- **Eleven bends, six slots.** You pick which are on the board and in what
+  order, so five always sit out. A mix at zero takes the stage out of the path.
+- **A patch bay that modulates itself.** Four wires, 254 destinations, among
   them the supply rail, the tape loop's capstan, and the depths of the other
   wires.
 - **Feedback tight enough to squeal.** The whole chain runs inside one worklet
@@ -68,7 +69,7 @@ grey out. `pnpm diagram` renders it with the same layout the app uses.
   its tempo; its address or data bus, so a yell scrambles the song; Spool's
   capstan motor; Glint's registers. The body contact pad uses the same idea with
   your finger as the resistor.
-- **Whole boards.** 214 presets, and a roll button on every heading as well as
+- **Whole boards.** 218 presets, and a roll button on every heading as well as
   on the whole board; **morph** moves between two boards over up to thirty
   seconds; **hunt** plays six candidates and keeps the one whose limiter gain
   reduction varies most, which is a board that keeps reaching the limiter and
@@ -1317,7 +1318,7 @@ one.
 
 ## Pedals
 
-Ten pedals compete for six ordered sockets. Each has a mix, and a mix at zero
+Eleven pedals compete for six ordered sockets. Each has a mix, and a mix at zero
 takes the stage out of the path. The other six follow the sockets: all of them
 are always on the board, their order is one control, and a pedal at zero mix
 leaves the path.
@@ -1721,6 +1722,51 @@ seconds ago into the room. Freeze holds the tank indefinitely.
 
 </details>
 
+### Radio
+
+The board broadcast through a one-transistor FM transmitter and picked up on a
+pocket radio. An FM radio plays only the stronger of two stations, so another
+machine on a transmitter of its own can shut the board out on every hit, or tear
+against it when the two are close, with a whistle between them that every note
+bends. Distance buries the board in crackle and static, the dial slides off the
+station, and off the board’s own cells each loud hit drags the station down the
+dial.
+
+Named cuts, one press each under _the second station_, as in the panel. A press
+puts the fault on, and the rows under it show the controls it set:
+
+- **the kit jams the tune**: The kit has a stronger transmitter that comes on
+  with each hit, so every drum shuts the board off the air and lets it back as
+  it fades
+- **whistling drums**: The kit comes on the air 14 kHz up the dial, so each hit
+  brings a whistle that its own sound tears about
+- **neither station wins**: The kit broadcasts exactly as strongly as the board,
+  90 Hz away, so the radio flips between them and tears wherever they cancel
+- **the tune whistles along**: Plinky broadcasts beside the board a little
+  weaker, 2.5 kHz up, and every note bends the whistle between the two
+
+<details>
+<summary>14 controls</summary>
+
+| control        | range                                                                   | what it does                                                                                                                                        |
+| -------------- | ----------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Distance       | off to full                                                             | How far the radio is from the transmitter the board plays into                                                                                      |
+| Deviation      | 1 to 120 kHz                                                            | How far the sound swings the station off its frequency                                                                                              |
+| Dial           | −1 to +1                                                                | Tunes the radio off the station, up to 50 kHz either way                                                                                            |
+| Bypass         | on or bypassed                                                          | Takes Radio out of the path and leaves its knobs where you set them, so switching it back on brings the same sound                                  |
+| Mix            | off to full                                                             | Dry/wet                                                                                                                                             |
+| Lock on        | off to full                                                             | The radio retunes itself to whatever it hears loudest, about three times a second                                                                   |
+| Fading         | off to full                                                             | Each station reaches the radio by two paths that keep changing length, so its strength swells and sinks every second or two, never at the same rate |
+| Rail           | off to full                                                             | Runs the transmitter off the board’s own cells                                                                                                      |
+| Two aerials    | off to full                                                             | Moves the left speaker’s aerial toward the board and the right one’s toward the second station                                                      |
+| Second station | none, Clatter, Plinky, Glint, Parlor, Growler, Howler, Prattle, the mic | Puts a machine, or the mic, on a transmitter of its own beside the board’s                                                                          |
+| Its power      | −24 to +12 dB                                                           | How strong the second station is beside the board’s at no distance                                                                                  |
+| Carriers apart | 10 Hz to 50 kHz                                                         | How far up the dial the second station sits                                                                                                         |
+| On the air     | always on or when it sounds                                             | Always on, the second station holds its place while its machine is quiet                                                                            |
+| Patched into   | master, or any set of the 14 lines, Mic through Prattle                 | The machines and the mic Radio runs on                                                                                                              |
+
+</details>
+
 ### Gnash
 
 Gnash models each circuit separately: _Screamer_ clips inside the feedback loop
@@ -1955,7 +2001,7 @@ markers, or another wire’s depth, so the bay can modulate itself.
 | Release        | 5 ms to 30.0 s                                                                                                         | How long it takes to fall back to nothing once the gate closes                                      |
 | Hold           | 1 step to 16 steps                                                                                                     | How many kit steps a hit holds the gate open for, so a hit can reach its sustain before the release |
 | Wire 1–4 from  | 16 of them, off through ADSR                                                                                           | What the wire picks up                                                                              |
-| Wire 1–4 to    | 250 of them, filt cut through glitch address line                                                                      | Where the other end is soldered                                                                     |
+| Wire 1–4 to    | 254 of them, filt cut through radio carriers apart                                                                     | Where the other end is soldered                                                                     |
 | Wire 1–4 depth | 2.00 flipped to 2.00 straight, normal 1.00 flipped to 1.00 straight                                                    | How hard the wire pushes                                                                            |
 
 </details>
@@ -2179,9 +2225,9 @@ to move it, or move it with the arrow keys. To bring in a bend that is off the
 board, drag it or press it in the first section. A crusher into a filter and a
 filter into a crusher use the same two stages and sound different, and fuzz into
 a reverb gives a wall with a room behind it where a reverb into fuzz gives the
-room itself distorting. Ten bends compete for six positions, so four always sit
-out. All six pedals stay on the board, and a pedal leaves the path when its mix
-is at zero.
+room itself distorting. Eleven bends compete for six positions, so five always
+sit out. All six pedals stay on the board, and a pedal leaves the path when its
+mix is at zero.
 
 The panel draws two racks in place of a row of sliders: the six bend-slot
 controls under _sockets_, and the one order control under _after the sockets_.
@@ -2223,7 +2269,7 @@ result:
 
 | control      | range                                                                                              | what it does                                                    |
 | ------------ | -------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| Position 1–6 | —, ring, crush, dist, comb, glitch, filt, shift, oct, codec, verb                                  | Which pedal runs in this socket                                 |
+| Position 1–6 | —, ring, crush, dist, comb, glitch, filt, shift, oct, codec, verb, radio                           | Which pedal runs in this socket                                 |
 | Order        | 720 of them, stomp → tape → echo → verb → ens → amp through amp → ens → verb → echo → tape → stomp | What order the signal meets the six pedals after the sockets in |
 
 </details>
@@ -2266,7 +2312,7 @@ result:
 
 ### Presets
 
-214 presets. Each name is a link that opens the app with that board loaded, and
+218 presets. Each name is a link that opens the app with that board loaded, and
 the board waits until you press play.
 
 - [**mall strings**](https://cmdcolin.github.io/bender/app/#set=chipLevel:0.25,pcmLevel:0.9,pcmEnv:2,pcmRelease:1.4,pcmTone:3200,pcmVibrato:2,revDecayS:6,revMix:0.55,tapeMix:0.6,tapeHiss:0.3,tapeWow:0.55)
@@ -2927,6 +2973,21 @@ the board waits until you press play.
   — The address wires into the anti-skip RAM are reversed up to A9, so every
   fiftieth of a second comes out shuffled into a bright hiss that still follows
   the beat
+- [**two stations on one frequency**](https://cmdcolin.github.io/bender/app/#set=chipLevel:0.8,drumLevel:0.8,bendSlot0:11,radioFade:0.35,radioRail:1,radioRival:1,radioGap:700,radioMix:1)
+  — The board and its own drum machine broadcast at the same strength on nearly
+  the same frequency. The radio plays whichever is ahead, tears where they
+  cancel, and each loud hit drags the board’s station and the whistle with it
+- [**the drums jam the broadcast**](https://cmdcolin.github.io/bender/app/#set=chipLevel:0.8,drumLevel:0.8,bendSlot0:11,radioDist:0.35,radioRival:1,radioPower:8,radioGap:9000,radioKey:1,radioMix:1)
+  — The drum machine’s transmitter is the stronger one, and only on the air
+  while a drum sounds, so every hit shuts the tune out with a crack and it
+  breaks back in through static
+- [**driving out of range**](https://cmdcolin.github.io/bender/app/#set=chipLevel:0.8,drumLevel:0.8,bendSlot0:11,radioDist:0.45,radioFade:0.95,radioRail:0.5,radioMix:1)
+  — The board on a radio at the edge of its reach, fading in and out of static
+  every second or two at no fixed rate
+- [**a different station in each ear**](https://cmdcolin.github.io/bender/app/#set=chipLevel:0.8,drumLevel:0.8,bendSlot0:11,radioFade:0.7,radioAerials:0.5,radioRival:1,radioGap:5000,radioMix:1)
+  — Two aerials, one by the board and one by the drum machine’s transmitter, so
+  the left side plays the board and the right side plays the kit, and the fading
+  swaps them about
 
 ### Kit voices
 
