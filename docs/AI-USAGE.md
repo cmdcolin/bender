@@ -134,9 +134,8 @@ board back_, in both views, or `benderLab.back()`, returns to it.
 ### Adding a combination
 
 A combination is a `Wild`, the type `src/lab/wild/wild.ts` documents. Add one to
-the list in the file for its genre, `ambient.ts`, `noise.ts` or `techno.ts` in
-the same folder; `combinations.ts` holds worked examples.
-`chain('Comb', 'Codec')` puts bends on the chain in order,
+the list in the file for its shelf in the same folder; `combinations.ts` holds
+worked examples. `chain('Comb', 'Codec')` puts bends on the chain in order,
 `wires(['LFO', 'comb pitch', 0.3])` patches the bay, and `kit`, `line`, `lead`
 and `tune` from `src/ui/presets/write.ts` write the patterns.
 
