@@ -1,3 +1,4 @@
+import { DEFAULT_CONTROLS } from '../controls.ts'
 import { engine } from '../engine/engine.ts'
 import { bench, hasStoredBench, setBench } from './bench.ts'
 import { openStage } from './openStage.ts'
@@ -17,6 +18,12 @@ const STARTER_BOARD: Partial<Controls> = {
   revMix: 0.5,
   revMute: 1,
 }
+
+/** The board a new tab opens with, which is where reset goes back to. */
+export const starterControls = (): Controls => ({
+  ...DEFAULT_CONTROLS,
+  ...STARTER_BOARD,
+})
 
 export function startFresh() {
   engine.patch(STARTER_BOARD)

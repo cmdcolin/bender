@@ -7,7 +7,6 @@ import {
   type DragEvent,
 } from 'react'
 
-import { DEFAULT_CONTROLS } from '../controls.ts'
 import { STEPS } from '../drums.ts'
 import { engine } from '../engine/engine.ts'
 import { PHRASE_LOCKS } from '../engine/phraseClock.ts'
@@ -59,6 +58,7 @@ import { boardFrom, boardFromUrl, boardHash } from './share.ts'
 import { ShareButton } from './ShareButton.tsx'
 import { PathHint } from './Shelf.tsx'
 import { StageList } from './StageList.tsx'
+import { starterControls } from './starterBoard.ts'
 import { StartOverlay } from './StartOverlay.tsx'
 import { dragging } from './tapeDrop.ts'
 import { Tip } from './Tip.tsx'
@@ -426,12 +426,12 @@ function BoardVerbs({
       )}
       <ArcButton />
       <MorphControl seconds={seconds} drifting={drifting} onSet={onSetMorph} />
-      <Tip text="Back to the board the toy ships with, and every stage you added off the map. It lands in the walk, so undo brings back the controls you were on.">
+      <Tip text="Back to the board a new tab opens with, and every stage you added off the map. It lands in the walk, so undo brings back the controls you were on.">
         <button
           className={styles.btn}
           onClick={() => {
             clearAdded()
-            engine.morphTo({ ...DEFAULT_CONTROLS }, seconds)
+            engine.morphTo(starterControls(), seconds)
           }}
         >
           reset
