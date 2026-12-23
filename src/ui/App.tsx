@@ -10,7 +10,7 @@ import {
 import { STEPS } from '../drums.ts'
 import { engine } from '../engine/engine.ts'
 import { PHRASE_LOCKS } from '../engine/phraseClock.ts'
-import { pocketUrl, siteRoot } from '../site/paths.ts'
+import { labUrl, pocketUrl, siteRoot } from '../site/paths.ts'
 import { versionLabel } from '../version.ts'
 import { AboutDialog } from './AboutDialog.tsx'
 import { Account } from './Account.tsx'
@@ -248,7 +248,7 @@ function AppMenu({
   }
   return (
     <>
-      <Tip text="The simple version, computer keys and the rest of the settings.">
+      <Tip text="The lab, the simple version, computer keys and the rest of the settings.">
         <button
           ref={setButton}
           className={styles.menuBtn}
@@ -283,6 +283,15 @@ function AppMenu({
             }}
           >
             simple version
+          </button>
+          <button
+            role="menuitem"
+            className={menuItem(false)}
+            onClick={() => {
+              window.location.href = labUrl
+            }}
+          >
+            lab: one stage at a time
           </button>
           {coarse || (
             <button

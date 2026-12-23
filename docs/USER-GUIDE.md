@@ -7,7 +7,9 @@ Open the app and press keys. Type the letters printed on them, or click.
 ![The header: random, mutate, drift, arc, reset, save, presets, share.](../public/guide/guide-header.jpg)
 
 **random** rolls a board, **presets** lists the named ones, **share** copies a
-link holding the whole board. **Space** runs the drums.
+link holding the whole board. Picking a preset or **random** starts a stopped
+board. **Space** stops and starts it. The **☰** menu has the
+[lab](https://cmdcolin.github.io/bender/lab/), which opens one stage at a time.
 
 [![The signal path map: power supply, the machines, mix bus, a pedal and output.](../public/guide/guide-map.jpg)](https://cmdcolin.github.io/bender/app/#p=UHgzZKQCeA&v=3 'open this in the app')
 
