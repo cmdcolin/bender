@@ -1,6 +1,7 @@
 // A move on a stage's pad, recorded and played round. Each stage keeps its
 // own, and a move goes on playing after the page has moved to another stage,
-// so several stages can be in motion at once.
+// so several stages can be in motion at once. A combination's pad keeps one
+// the same way.
 //
 // A playing move is held over the board the way a throw is: it reaches the
 // sound and leaves the board, the link and the undo history alone, and the
@@ -8,17 +9,9 @@
 
 import { engine } from '../engine/engine.ts'
 import { createStore } from '../listeners.ts'
-import { sliderFor } from '../ui/controls/index.ts'
-import { fromPos } from '../ui/slider-scale.ts'
-import { EXPERIMENTS, experimentById, type Experiment } from './experiments.ts'
+import { findEntry, padPatch, type Entry, type PadAt } from './entries.ts'
 
 import type { Controls } from '../controls.ts'
-
-/** A place on a pad, 0 to 1 along each knob's travel. */
-export interface PadAt {
-  x: number
-  y: number
-}
 
 interface Point extends PadAt {
   t: number
@@ -62,11 +55,6 @@ const publishPaths = () =>
 
 const clamp01 = (v: number) => Math.min(Math.max(v, 0), 1)
 
-export const padPatch = (e: Experiment, at: PadAt): Partial<Controls> => ({
-  [e.pad[0]]: fromPos(sliderFor(e.pad[0]), clamp01(at.x)),
-  [e.pad[1]]: fromPos(sliderFor(e.pad[1]), clamp01(at.y)),
-})
-
 function pointAt(path: readonly Point[], t: number): PadAt {
   let i = 1
   while (i < path.length - 1 && path[i]!.t < t) i++
@@ -101,7 +89,8 @@ function step() {
     if (l.state !== 'playing') continue
     const to = pointAt(l.path, (now - l.started) % l.lap)
     at.set(id, to)
-    Object.assign(patch, padPatch(experimentById(id), to))
+    const e = findEntry(id)
+    if (e) Object.assign(patch, padPatch(e, to))
   }
   loopAt.set(at)
   if (at.size === 0) {
@@ -152,7 +141,7 @@ export function stopAllLoops() {
 }
 
 /** The pad's one button: arm, then stop recording and play, then stop. */
-export function toggleLoop(e: Experiment) {
+export function toggleLoop(e: Entry) {
   const l = loops.get(e.id)
   if (!l) {
     loops.set(e.id, { state: 'recording', path: [], started: 0, lap: 0 })
@@ -161,15 +150,23 @@ export function toggleLoop(e: Experiment) {
   else stopLoop(e.id)
 }
 
-/** Every move the hand makes on the pad. A hand on a playing move takes the
-    pad back. */
-export function handOn(e: Experiment, to: PadAt) {
+/** Stops every playing move that holds one of `keys`, so what is written to
+    them is heard. */
+export function freeKnobs(keys: readonly string[]) {
+  for (const [id, l] of loops) {
+    const e = findEntry(id)
+    if (l.state !== 'playing' || !e) continue
+    const moves = padPatch(e, { x: 0, y: 0 })
+    if (keys.some(k => k in moves)) stopLoop(id)
+  }
+}
+
+/** Every move the hand makes on the pad. A hand takes its knobs back from any
+    move playing on them, this pad's or another's. */
+export function handOn(e: Entry, to: PadAt) {
+  freeKnobs(Object.keys(padPatch(e, to)))
   const l = loops.get(e.id)
   if (!l) return
-  if (l.state === 'playing') {
-    stopLoop(e.id)
-    return
-  }
   const now = performance.now()
   if (l.path.length === 0) l.started = now
   const t = now - l.started
@@ -180,7 +177,7 @@ export function handOn(e: Experiment, to: PadAt) {
 
 /** A move written out rather than recorded: the pad passes through each place
     in turn, evenly spaced, and comes back round to the first in `ms`. */
-export function sweep(e: Experiment, places: readonly PadAt[], ms: number) {
+export function sweep(e: Entry, places: readonly PadAt[], ms: number) {
   const path = [...places, places[0]!].map((p, i) => ({
     x: clamp01(p.x),
     y: clamp01(p.y),
@@ -228,7 +225,7 @@ export function readMoves(
     const [id, lapText, places = ''] = part.split(':')
     const lap = Number(lapText)
     if (
-      !EXPERIMENTS.some(e => e.id === id) ||
+      findEntry(id) === undefined ||
       !(lap > 0) ||
       places.length < 4 ||
       places.length % 2 !== 0
@@ -247,6 +244,8 @@ export function readMoves(
 
 /** Plays the moves `text` names, each round its own lap. */
 export function playMoves(text: string | null) {
-  for (const m of readMoves(text ?? ''))
-    sweep(experimentById(m.id), m.places, m.lap)
+  for (const m of readMoves(text ?? '')) {
+    const e = findEntry(m.id)
+    if (e) sweep(e, m.places, m.lap)
+  }
 }

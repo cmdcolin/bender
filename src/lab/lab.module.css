@@ -143,7 +143,18 @@
   font-size: var(--fs-md);
 }
 
+.from {
+  margin: var(--space-xs) 0 0;
+  color: var(--fg3);
+  font-size: var(--fs-sm);
+}
+
+.from a {
+  color: var(--fg);
+}
+
 .verbs,
+.uses,
 .transport,
 .count {
   display: flex;
@@ -433,6 +444,50 @@
   color: var(--fg2);
   font-size: var(--fs-md);
   cursor: pointer;
+}
+
+/* A machine it plays that has no page here to open. */
+.other {
+  color: var(--fg2);
+  font-size: var(--fs-sm);
+}
+
+/* What a combination's pad moves: the two axes side by side, and one over the
+   other where there is no room. */
+.moves {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-lg) var(--space-xl);
+  align-items: start;
+}
+
+.moved {
+  border-collapse: collapse;
+  color: var(--fg2);
+  font-size: var(--fs-sm);
+}
+
+.moved caption {
+  padding-bottom: var(--space-xs);
+  color: var(--fg);
+  text-align: left;
+}
+
+.moved th,
+.moved td {
+  padding: var(--space-xs) var(--space-md) var(--space-xs) 0;
+  border-top: 1px solid var(--border-quiet);
+  font-weight: normal;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.moved .now {
+  min-width: 9ch;
+  padding-right: 0;
+  color: var(--fg);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 
 .panel[open] summary {

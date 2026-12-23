@@ -2,21 +2,19 @@ import { useRef, type PointerEvent } from 'react'
 
 import { engine } from '../engine/engine.ts'
 import { sliderFor } from '../ui/controls/index.ts'
-import { useControlValue, useStoreValue } from '../ui/ControlsContext.ts'
-import { formatValue, fromPos, toPos } from '../ui/slider-scale.ts'
+import { useBoardValue, useStoreValue } from '../ui/ControlsContext.ts'
+import { formatValue, fromPos } from '../ui/slider-scale.ts'
+import { isWild, padAt, padPatch, type Entry, type PadAt } from './entries.ts'
 import styles from './lab.module.css'
 import {
+  LOOPS,
   handOn,
   loopAt,
   loopPaths,
   loopStates,
-  padPatch,
   toggleLoop,
   type LoopState,
 } from './padLoops.ts'
-
-import type { Experiment } from './experiments.ts'
-import type { PadAt } from './padLoops.ts'
 
 const clamp01 = (v: number) => Math.min(Math.max(v, 0), 1)
 
@@ -61,23 +59,31 @@ const LABELS: Record<LoopState, string> = {
   playing: 'Stop the move',
 }
 
-// Two knobs on one square, each along its own slider's curve, so the middle of
-// the pad is the middle of each slider's travel. A drag banks one undo step.
+/** What an axis is called, and what it reads with the puck at `at` along it. */
+function axisReads(e: Entry, axis: 0 | 1, at: number): [string, string] {
+  if (isWild(e))
+    return [(axis === 0 ? e.across : e.up).name, `${Math.round(at * 100)}%`]
+  const def = sliderFor(e.pad[axis])
+  return [def.label, formatValue(def, fromPos(def, at))]
+}
+
+// Two axes on one square. A stage's are two knobs, each along its own slider's
+// curve, so the middle of the pad is the middle of each slider's travel; a
+// combination's each move several. A drag banks one undo step.
 // The recorder under it takes a move of the hand and plays it round until the
 // hand comes back, and the puck follows the move while it plays.
-export function XYPad({ experiment }: { experiment: Experiment }) {
-  const [x, y] = experiment.pad
-  const xDef = sliderFor(x)
-  const yDef = sliderFor(y)
+export function XYPad({ experiment }: { experiment: Entry }) {
   const box = useRef<HTMLDivElement>(null)
   const looping = useStoreValue(loopStates).get(experiment.id) ?? 'idle'
   const moved = useStoreValue(loopAt).get(experiment.id)
-  const xBoard = useControlValue(x)
-  const yBoard = useControlValue(y)
-  const xv = moved ? fromPos(xDef, moved.x) : xBoard
-  const yv = moved ? fromPos(yDef, moved.y) : yBoard
-  const px = toPos(xDef, xv)
-  const py = toPos(yDef, yv)
+  // A move on another pad can have hold of these knobs too.
+  const held = useStoreValue(engine.held).get(LOOPS)
+  const xBoard = useBoardValue(c => padAt(experiment, { ...c, ...held }).x)
+  const yBoard = useBoardValue(c => padAt(experiment, { ...c, ...held }).y)
+  const px = moved?.x ?? xBoard
+  const py = moved?.y ?? yBoard
+  const [xName, xReads] = axisReads(experiment, 0, px)
+  const [yName, yReads] = axisReads(experiment, 1, py)
 
   const byHand = (nx: number, ny: number) => {
     const to = { x: clamp01(nx), y: clamp01(ny) }
@@ -105,8 +111,8 @@ export function XYPad({ experiment }: { experiment: Experiment }) {
         className={styles.pad}
         role="slider"
         tabIndex={0}
-        aria-label={`${xDef.label} across, ${yDef.label} up`}
-        aria-valuetext={`${xDef.label} ${formatValue(xDef, xv)}, ${yDef.label} ${formatValue(yDef, yv)}`}
+        aria-label={`${xName} across, ${yName} up`}
+        aria-valuetext={`${xName} ${xReads}, ${yName} ${yReads}`}
         onPointerDown={e => {
           e.currentTarget.setPointerCapture(e.pointerId)
           engine.armStep()
@@ -131,10 +137,10 @@ export function XYPad({ experiment }: { experiment: Experiment }) {
       </div>
       <div className={styles.axes}>
         <span>
-          {xDef.label} <b>{formatValue(xDef, xv)}</b>
+          {xName} <b>{xReads}</b>
         </span>
         <span>
-          {yDef.label} <b>{formatValue(yDef, yv)}</b>
+          {yName} <b>{yReads}</b>
         </span>
       </div>
       <button

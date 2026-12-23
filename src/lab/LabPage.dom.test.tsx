@@ -6,14 +6,14 @@ import { DEFAULT_CONTROLS } from '../controls.ts'
 import { engine } from '../engine/engine.ts'
 import '../ui/testDom.ts'
 import { boardFromLocation } from '../ui/share.ts'
+import { ENTRIES } from './entries.ts'
 import { EXPERIMENTS, LAB_BOARD, experimentById } from './experiments.ts'
 import { labApi } from './labApi.ts'
 import { LabPage } from './LabPage.tsx'
-import { experimentHash, forgetOpened, openExperiment } from './open.ts'
+import { experimentHash, forgetOpened, openEntry } from './open.ts'
 
 const ids = EXPERIMENTS.map(e => e.id)
 const first = EXPERIMENTS[0]!
-const last = EXPERIMENTS[EXPERIMENTS.length - 1]!
 
 const goTo = (id: string) =>
   act(() => {
@@ -65,15 +65,19 @@ test('a hash change switches the experiment and brings its stage in', () => {
   expect(engine.controls.get().crushMix).toBeGreaterThan(0)
 })
 
-test('] and [ step through the experiments, wrapping at the ends', () => {
+test('] and [ step through the whole list, wrapping at the ends', () => {
   location.hash = experimentHash(first.id)
   render(<LabPage />)
-  fireEvent.keyDown(window, { key: ']' })
+  const press = (key: string) => fireEvent.keyDown(window, { key })
+  press(']')
   expect(location.hash).toContain(experimentHash(EXPERIMENTS[1]!.id))
-  fireEvent.keyDown(window, { key: '[' })
+  press('[')
   expect(location.hash).toContain(experimentHash(first.id))
-  fireEvent.keyDown(window, { key: '[' })
-  expect(location.hash).toContain(experimentHash(last.id))
+  location.hash = experimentHash(ENTRIES[0]!.id)
+  press('[')
+  expect(location.hash).toContain(experimentHash(ENTRIES.at(-1)!.id))
+  press(']')
+  expect(location.hash).toContain(experimentHash(ENTRIES[0]!.id))
 })
 
 test('space plays, and does nothing while typing in a text input', () => {
@@ -99,7 +103,7 @@ test('space stops what is running', () => {
 })
 
 test('the on/off switch bypasses the stage and brings it back', () => {
-  openExperiment(experimentById('crusher'))
+  openEntry(experimentById('crusher'))
   location.hash = experimentHash('crusher')
   render(<LabPage />)
   const sw = screen.getByRole('group', { name: 'Crusher' })
@@ -173,7 +177,7 @@ test('the board rides in the address beside the stage', () => {
 })
 
 test('Start over shows only once there is something to undo', () => {
-  openExperiment(experimentById('crusher'))
+  openEntry(experimentById('crusher'))
   location.hash = experimentHash('crusher')
   render(<LabPage />)
   const startOver = () => screen.queryByRole('button', { name: 'Start over' })
@@ -223,7 +227,7 @@ test('a move recorded on the pad plays on after its stage leaves the screen', ()
 })
 
 test('coming back to a stage that was switched off leaves it off', () => {
-  openExperiment(experimentById('crusher'))
+  openEntry(experimentById('crusher'))
   location.hash = experimentHash('crusher')
   render(<LabPage />)
   expect(stagesOn()).toBe(1)

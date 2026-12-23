@@ -1,49 +1,62 @@
 // The lab for a script running in the page, beside `window.bender`: an agent
 // or a console reads the stage on screen and plays it the way the page's own
-// buttons do. Each verb takes a stage by id or by name and falls back to the
-// one on screen.
+// buttons do. Each verb takes a stage or a combination by id or by name and
+// falls back to the one on screen.
 
 import { engine } from '../engine/engine.ts'
 import { sliderFor } from '../ui/controls/index.ts'
-import { formatValue, toPos } from '../ui/slider-scale.ts'
+import { formatValue } from '../ui/slider-scale.ts'
 import { THROWS } from '../ui/throws.ts'
 import {
-  EXPERIMENTS,
-  presetsFor,
-  startOverPatch,
-  type Experiment,
-} from './experiments.ts'
+  ENTRIES,
+  isWild,
+  nameOf,
+  othersOf,
+  padAt,
+  padPatch,
+  stagesOf,
+  type Entry,
+  type PadAt,
+} from './entries.ts'
+import { EXPERIMENTS, presetsFor, type Experiment } from './experiments.ts'
 import {
   allOff,
-  experimentFromHash,
+  entryFromHash,
   holdWithout,
   labHash,
   letGoWithout,
-  openExperiment,
+  openEntry,
   play,
+  putBack,
   settle,
+  startOver,
   switchStage,
   switchedOn,
+  wildUp,
+  withoutOf,
 } from './open.ts'
 import {
+  freeKnobs,
   loopStates,
-  padPatch,
   stopAllLoops,
   stopLoop,
   sweep,
 } from './padLoops.ts'
+import { WILD_SHELVES } from './wild/index.ts'
 
-import type { ControlKey, Controls } from '../controls.ts'
+import type { Controls } from '../controls.ts'
+import type { Axis } from './wild/wild.ts'
 
 export const LAB_PREFACE = 'This page is the lab: read benderLab.help as well.'
 
-const HELP = `window.benderLab plays the bender lab, one stage of the board at a time. window.bender works here too. Verbs take a stage id and default to the one on screen.
-- stages() lists every stage and whether it is on. stage() describes one: its pad's two knobs with values and places, throws, presets and move.
-- open('crusher') puts a stage on screen and brings it in. on('comb') and off('comb') switch one without opening it. allOff() leaves the beat and the tune.
-- pad(0.2, 0.9) puts the puck there, each axis 0 to 1 along its knob; pad(0.2, 0.9, 4) glides for 4 s.
-- sweep([[0.1, 0.2], [0.9, 0.8]], { bars: 2 }, 'wraith') plays the pad round those places every 2 bars, or every n seconds for a number, and keeps going. moves() lists them; still('wraith') stops one, still() all.
-- hold('spin', 2000) holds a throw for 2 seconds; hold('without') takes the stage out.
-- preset('name') loads a stage preset, startOver() resets its knobs, play() starts the beat, link() gives the address with the moves.`
+const HELP = `window.benderLab plays the bender lab, beside window.bender. Verbs take an id and default to what is on screen.
+- stages() lists the combinations (several stages, one pad), then the stages, and what is on. stage() describes one: pad, throws, presets, move.
+- open('crusher') brings a stage in. open('eatsitself') puts up a combination's own board and keeps yours; back() returns to yours.
+- on('comb'), off('comb') switch a stage. allOff() leaves the beat and the tune.
+- pad(0.2, 0.9) moves the puck, each axis 0 to 1; pad(0.2, 0.9, 4) glides for 4 s.
+- sweep([[0.1, 0.2], [0.9, 0.8]], { bars: 2 }, 'wraith') plays the pad round those places every 2 bars, or n seconds for a number. moves() lists them; still('wraith') stops one, still() all.
+- hold('spin', 2000) holds a throw 2 s; hold('without') takes the stage, or every effect, out.
+- preset('name') loads a stage preset, startOver() resets, play() starts the beat, link() gives the address with the moves.`
 
 const WITHOUT = 'without'
 const HOLD_MS = [100, 8000] as const
@@ -52,44 +65,80 @@ const PRESET_MORPH_S = 0.3
 
 const squash = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '')
 
-const onScreen = () => experimentFromHash(location.hash)
+const onScreen = () => entryFromHash(location.hash)
 
-function stageNamed(name?: string): Experiment {
+function entryNamed(name?: string): Entry {
   if (name === undefined) return onScreen()
   const asked = squash(String(name))
-  const e = EXPERIMENTS.find(x => x.id === asked || squash(x.group) === asked)
+  const e = ENTRIES.find(x => x.id === asked || squash(nameOf(x)) === asked)
   if (!e)
     throw new Error(
-      `no stage named '${name}'; stages: ${EXPERIMENTS.map(x => x.id).join(', ')}`,
+      `no stage named '${name}'; stages: ${EXPERIMENTS.map(x => x.id).join(', ')}; combinations: ${ENTRIES.filter(
+        isWild,
+      )
+        .map(x => x.id)
+        .join(', ')}`,
     )
   return e
 }
 
-function axis(key: ControlKey, c: Controls) {
-  const def = sliderFor(key)
-  return {
-    key,
-    label: def.label,
-    value: formatValue(def, c[key]),
-    at: Math.round(toPos(def, c[key]) * 1000) / 1000,
-  }
+function stageNamed(name: string | undefined, verb: string): Experiment {
+  const e = entryNamed(name)
+  if (isWild(e))
+    throw new Error(
+      `${e.name} is a combination, and ${verb} takes one stage: ${e.stages.join(', ')}`,
+    )
+  return e
 }
 
-const on = (e: Experiment, c: Controls) => e.bed === true || switchedOn(e, c)
+const round = (v: number) => Math.round(v * 1000) / 1000
 
-function describe(e: Experiment) {
+const moved = (axis: Axis, c: Controls, at: number) => ({
+  label: axis.name,
+  at: round(at),
+  moves: axis.moves.map(([key]) => {
+    const def = sliderFor(key)
+    return { key, label: def.label, value: formatValue(def, c[key]) }
+  }),
+})
+
+/** The pad's two axes as the board has them. */
+function axes(e: Entry, c: Controls) {
+  const at: PadAt = padAt(e, c)
+  if (isWild(e)) return { x: moved(e.across, c, at.x), y: moved(e.up, c, at.y) }
+  const knob = (i: 0 | 1, to: number) => {
+    const def = sliderFor(e.pad[i])
+    return {
+      key: def.key,
+      label: def.label,
+      value: formatValue(def, c[def.key]),
+      at: round(to),
+    }
+  }
+  return { x: knob(0, at.x), y: knob(1, at.y) }
+}
+
+const on = (e: Entry, c: Controls) =>
+  isWild(e) ? wildUp.get()?.id === e.id : e.bed === true || switchedOn(e, c)
+
+const shelfOf = (e: Entry) =>
+  isWild(e) ? WILD_SHELVES.find(s => s.wilds.includes(e))?.name : e.shelf
+
+function describe(e: Entry) {
   const c = engine.controls.get()
-  const presets = presetsFor(e)
+  const presets = isWild(e) ? [] : presetsFor(e)
   return {
     id: e.id,
-    name: e.group,
-    kind: e.kind,
-    shelf: e.shelf,
+    name: nameOf(e),
+    kind: isWild(e) ? 'combination' : e.kind,
+    shelf: shelfOf(e),
     does: e.blurb,
     onScreen: e === onScreen(),
     on: on(e, c),
-    level: e.level,
-    pad: { x: axis(e.pad[0], c), y: axis(e.pad[1], c) },
+    ...(isWild(e)
+      ? { stages: [...stagesOf(e).map(s => s.id), ...othersOf(e)] }
+      : { level: e.level }),
+    pad: axes(e, c),
     throws: [...e.throws, WITHOUT],
     presets: presets.map(p => p.name),
     preset: presets.find(p => p.stands(c))?.name ?? '',
@@ -123,38 +172,46 @@ export const labApi = {
   stages() {
     const c = engine.controls.get()
     const shown = onScreen()
-    return EXPERIMENTS.map(e => ({
+    return ENTRIES.map(e => ({
       id: e.id,
-      name: e.group,
-      kind: e.kind,
-      shelf: e.shelf,
+      name: nameOf(e),
+      kind: isWild(e) ? 'combination' : e.kind,
+      shelf: shelfOf(e),
       on: on(e, c),
       onScreen: e === shown,
     }))
   },
 
   stage(name?: string) {
-    return describe(stageNamed(name))
+    return describe(entryNamed(name))
   },
 
   open(name: string) {
-    const e = stageNamed(name)
+    const e = entryNamed(name)
     // Brought in here as well as by the page's own hash handler, so what
     // comes back already describes the stage as it will stand.
-    openExperiment(e, true)
+    openEntry(e, true)
     location.hash = labHash(e.id)
     return describe(e)
   },
 
+  /** The board, the moves and the stage from before a combination. */
+  back() {
+    if (!wildUp.get())
+      throw new Error('no combination is up, so the board is already yours')
+    putBack()
+    return describe(onScreen())
+  },
+
   on(name?: string) {
-    const e = stageNamed(name)
+    const e = stageNamed(name, 'on')
     unbedded(e, 'on')
     switchStage(e, true)
     return describe(e)
   },
 
   off(name?: string) {
-    const e = stageNamed(name)
+    const e = stageNamed(name, 'off')
     unbedded(e, 'off')
     switchStage(e, false)
     return describe(e)
@@ -162,21 +219,20 @@ export const labApi = {
 
   allOff() {
     allOff()
-    return labApi.stages().filter(s => s.on)
+    return labApi.stages().filter(s => s.on && s.kind !== 'combination')
   },
 
   pad(x: number, y: number, seconds = 0) {
     const e = onScreen()
-    const [xKey, yKey] = e.pad
     const patch = padPatch(e, { x: place(x, 'x'), y: place(y, 'y') })
     // As a hand on the pad does, this takes the pad back from a move.
-    stopLoop(e.id)
+    freeKnobs(Object.keys(patch))
     const glide = Number(seconds)
     engine.armStep()
     if (glide > 0) engine.morphTo({ ...engine.controls.get(), ...patch }, glide)
     else engine.patch(patch)
     const c = { ...engine.controls.get(), ...patch }
-    return { x: axis(xKey, c), y: axis(yKey, c), glide: glide > 0 ? glide : 0 }
+    return { ...axes(e, c), glide: glide > 0 ? glide : 0 }
   },
 
   sweep(
@@ -184,7 +240,7 @@ export const labApi = {
     every: number | { bars: number } = { bars: 1 },
     name?: string,
   ) {
-    const e = stageNamed(name)
+    const e = entryNamed(name)
     if (!(places.length >= 2))
       throw new Error(
         'sweep takes two or more places, as sweep([[0.1, 0.2], [0.9, 0.8]], { bars: 2 })',
@@ -211,7 +267,7 @@ export const labApi = {
 
   still(name?: string) {
     if (name === undefined) stopAllLoops()
-    else stopLoop(stageNamed(name).id)
+    else stopLoop(entryNamed(name).id)
     return labApi.moves()
   },
 
@@ -236,11 +292,15 @@ export const labApi = {
         else letGoWithout()
       }, span),
     )
-    return { held: key, ms: span, does: t ? t.blurb : `${e.group} out` }
+    return {
+      held: key,
+      ms: span,
+      does: t ? t.blurb : `${withoutOf(e).map(nameOf).join(', ')} out`,
+    }
   },
 
   preset(name: string, stage?: string) {
-    const e = stageNamed(stage)
+    const e = stageNamed(stage, 'preset')
     const presets = presetsFor(e)
     const asked = squash(String(name))
     const exact = presets.filter(p => squash(p.name) === asked)
@@ -259,9 +319,8 @@ export const labApi = {
   },
 
   startOver(name?: string) {
-    const e = stageNamed(name)
-    engine.armStep()
-    engine.patch(startOverPatch(e))
+    const e = entryNamed(name)
+    startOver(e)
     return describe(e)
   },
 

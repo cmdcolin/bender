@@ -5,6 +5,7 @@ import { DEFAULT_CONTROLS } from '../controls.ts'
 import { engine } from '../engine/engine.ts'
 import { GUIDE_MAX_CHARS, createBenderApi } from '../ui/agentApi.ts'
 import '../ui/testDom.ts'
+import { ENTRIES } from './entries.ts'
 import { EXPERIMENTS, LAB_BOARD } from './experiments.ts'
 import { LAB_PREFACE, labApi } from './labApi.ts'
 import { WITHOUT, experimentHash, forgetOpened } from './open.ts'
@@ -26,9 +27,9 @@ test('help fits in one browser tool result, with the preface on bender.help', ()
   expect(GUIDE_MAX_CHARS).toBeLessThanOrEqual(1000)
 })
 
-test('stages lists every experiment and marks the one on screen', () => {
+test('stages lists every combination and stage and marks the one on screen', () => {
   const stages = labApi.stages()
-  expect(stages.map(s => s.id)).toEqual(EXPERIMENTS.map(e => e.id))
+  expect(stages.map(s => s.id)).toEqual(ENTRIES.map(e => e.id))
   expect(stages.filter(s => s.onScreen).map(s => s.id)).toEqual(['plinky'])
 })
 
