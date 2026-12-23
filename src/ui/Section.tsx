@@ -41,7 +41,7 @@ import {
 } from './foldHosting.ts'
 import { FourTrack } from './FourTrack.tsx'
 import { HeadingMenu } from './HeadingMenu.tsx'
-import { usePatched } from './JackCap.tsx'
+import { JackCap, usePatched } from './JackCap.tsx'
 import { listView, stageDrawings, VIEWS } from './listView.ts'
 import { useMicOn } from './MicJacks.tsx'
 import { MicError, MicPatch } from './MicPatch.tsx'
@@ -389,6 +389,12 @@ export function OpenGroup({
   )
   const former = formerName(group.name)
   const faced = useFaceShown(group.name)
+  // A wire or a search that aims at the mute or the lines needs the cap it
+  // names on screen, so the heading takes it back for this opening.
+  const [sought, setSought] = useState<string | null>(null)
+  useOnAim(key => {
+    if (key === muteOf(group.name) || key === intoOf(group.name)) setSought(key)
+  })
   useEffect(() => {
     if (fresh) markLooked(group.name)
   }, [fresh, group.name])
@@ -424,7 +430,12 @@ export function OpenGroup({
         </span>
         {group.editor?.kind === 'mic' && <MicError />}
         <span className={styles.trail}>
-          {!faced && <MuteCap stage={group.name} />}
+          {(!faced || (sought !== null && sought === muteOf(group.name))) && (
+            <MuteCap stage={group.name} />
+          )}
+          {sought !== null && sought === intoOf(group.name) && (
+            <JackCap stage={group.name} compact />
+          )}
           <StageShuffle group={group} seconds={seconds} />
           {drawable && (
             <ToggleButtonGroup
