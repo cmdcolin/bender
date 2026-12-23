@@ -7,6 +7,7 @@ import {
 } from '../controls.ts'
 import { DRUM_MOVES, echoWake, masksOf } from '../drum-moves.ts'
 import {
+  PATTERN_KEYS,
   asCond,
   asEventEvery,
   asStepCond,
@@ -1780,7 +1781,20 @@ function rawBenderApi() {
       if (which === 'song' || (which === 'both' && written))
         engine.setSongPlaying(true)
       if (which !== 'song') engine.setDrumsPlaying(true)
-      return summary()
+      const c = engine.controls.get()
+      const empty =
+        !engine.songPlaying.get() &&
+        c.monoSeqOn === 0 &&
+        c.leadSeqOn === 0 &&
+        PATTERN_KEYS.every(k => c[k] === 0)
+      return {
+        ...summary(),
+        ...(empty && {
+          warnings: [
+            "the drum rows are empty, so the kit runs silent; write some with bender.drums, or play('song') for the toy's tune",
+          ],
+        }),
+      }
     },
 
     stop() {

@@ -1375,3 +1375,15 @@ test('compareReadings says what moved between two readings', () => {
     'arc 0 to 0.6',
   ])
 })
+
+test('play says when the kit has nothing written to play', () => {
+  bender.stop()
+  bender.reset()
+  expect(bender.play()).toMatchObject({
+    warnings: [expect.stringMatching(/drum rows are empty.*play\('song'\)/)],
+  })
+  bender.drums({ kick: 'x...x...' })
+  expect(bender.play()).not.toHaveProperty('warnings')
+  bender.stop()
+  bender.reset()
+})
