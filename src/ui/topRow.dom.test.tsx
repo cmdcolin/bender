@@ -73,7 +73,7 @@ test('a drift closes the menu, and randomize becomes the way to stop it', () => 
   press('drift')
   expect(boardMenu()).toBeNull()
   expect(row().queryByRole('button', { name: 'randomize' })).toBeNull()
-  expect(row().getByRole('button', { name: 'back 10s' })).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'back 10s' })).toBeTruthy()
   press('stop drifting')
   expect(engine.drifting.get()).toBe(false)
   expect(row().getByRole('button', { name: 'randomize' })).toBeTruthy()

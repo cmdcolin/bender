@@ -9,6 +9,8 @@ export function ToggleButtonGroup<T extends string>(props: {
   disabled?: boolean
   large?: boolean
   full?: boolean
+  /** The panel's solid buttons, for a choice of view. */
+  solid?: boolean
   /** The option that lights in the accent while chosen, such as a switch's on. */
   lit?: T
   tips?: Partial<Record<T, string>>
@@ -30,11 +32,15 @@ export function ToggleButtonGroup<T extends string>(props: {
           <button
             key={option}
             className={
-              option !== props.value
-                ? styles.off
-                : option === props.lit
-                  ? styles.lit
-                  : styles.on
+              props.solid
+                ? option === props.value
+                  ? styles.solidOn
+                  : styles.solidOff
+                : option !== props.value
+                  ? styles.off
+                  : option === props.lit
+                    ? styles.lit
+                    : styles.on
             }
             aria-pressed={option === props.value}
             disabled={props.disabled}

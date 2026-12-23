@@ -12,7 +12,9 @@ import { engine } from '../engine/engine.ts'
 import { JACK_KEYS } from '../jacks.ts'
 import { isPedal } from '../pedals.ts'
 import { AmpPathDiagram } from './AmpPathDiagram.tsx'
-import { bench, setBench, stageKit } from './bench.ts'
+import { bench } from './bench.ts'
+import { INSTRUMENTS } from './bench.ts'
+import { useBenchFaces } from './benchFaces.ts'
 import { isBend } from './bendChain.ts'
 import { groupAnchor } from './chain-map.ts'
 import {
@@ -38,10 +40,11 @@ import {
   type Verbs,
 } from './foldHosting.ts'
 import { FourTrack } from './FourTrack.tsx'
-import { JackCap } from './JackCap.tsx'
+import { HeadingMenu } from './HeadingMenu.tsx'
+import { usePatched } from './JackCap.tsx'
 import { listView, stageDrawings, VIEWS } from './listView.ts'
-import { MicCap } from './MicJacks.tsx'
-import { MicPatch, MicSwitch } from './MicPatch.tsx'
+import { useMicOn } from './MicJacks.tsx'
+import { MicError, MicPatch } from './MicPatch.tsx'
 import { Mixer } from './Mixer.tsx'
 import { LeadPathDiagram, MonoPathDiagram } from './MonoPathDiagram.tsx'
 import { MonoRoll } from './MonoRoll.tsx'
@@ -49,24 +52,18 @@ import { wasAsked } from './openStage.ts'
 import { OrderRack } from './OrderRack.tsx'
 import { PatchBay } from './PatchBay.tsx'
 import { PcmKeysDiagram } from './PcmKeysDiagram.tsx'
-import { BenchToggle } from './Pedals.tsx'
 import { PhraseBox } from './PhraseBox.tsx'
 import { cutsFor } from './presets/index.ts'
+import { layout } from './quiet.ts'
 import { scrollIntoPanel, useOnAim } from './reveal.ts'
 import { useStanding } from './rollBack.ts'
 import { rowShown } from './rowShown.ts'
 import styles from './Section.module.css'
 import { ControlSlider, ReserveReadout } from './Slider.tsx'
 import { slidersFirst } from './slidersFirst.ts'
-import { isMute } from './stageLevels.ts'
+import { isMute, levelOf, muteOf } from './stageLevels.ts'
 import { formerName } from './stageNames.ts'
-import {
-  BoxVerbs,
-  MoreMenu,
-  PartVerbs,
-  Rigs,
-  StageVerbs,
-} from './StageVerbs.tsx'
+import { BoxVerbs, PartVerbs, Rigs, StageShuffle } from './StageVerbs.tsx'
 import { SupplyReading } from './SupplyReading.tsx'
 import { TapeLoopDiagram } from './TapeLoopDiagram.tsx'
 import { TapePathDiagram } from './TapePathDiagram.tsx'
@@ -314,35 +311,48 @@ function Rows({
   )
 }
 
-const EDITORS = {
-  roll: {
-    label: 'piano roll',
-    hide: 'Hide the piano roll. The notes in it keep playing.',
-    show: "Show the piano roll under the stage's knobs.",
-    set: (on: boolean) => setBench({ ...bench.get(), roll: on }),
-  },
-  grid: {
-    label: 'drum pattern',
-    hide: 'Fold the drum machine back into its small face. The pattern keeps playing.',
-    show: 'Spread the drum machine across the bench, the whole grid at full size.',
-    set: stageKit,
-  },
-} as const
-
-function EditorToggle({ which }: { which: keyof typeof EDITORS }) {
-  const on = useStoreValue(bench)[which]
-  const { label, hide, show, set } = EDITORS[which]
+/** Whether the stage has a face on the bench, which carries its mute. */
+function useFaceShown(stage: string) {
+  const { shows } = useBenchFaces()
+  const { pedals, bends } = useStoreValue(bench)
+  // A face the board leaves silent is folded to its name.
+  const { quiet } = useStoreValue(layout)
+  const names: readonly string[] = INSTRUMENTS
   return (
-    <Tip text={on ? hide : show}>
-      <button
-        className={on ? styles.editorOn : styles.editor}
-        aria-pressed={on}
-        onClick={() => set(!on)}
-      >
-        {`show ${label}`}
-      </button>
-    </Tip>
+    !quiet.includes(stage) &&
+    (names.includes(stage)
+      ? shows(stage)
+      : pedals.includes(stage) || bends.includes(stage))
   )
+}
+
+// What a stage is muted, mic'd or patched into, in words, so it says so with
+// its menu shut.
+function StageState({ group, muteHere }: { group: Group; muteHere: boolean }) {
+  const { name } = group
+  const mute = muteOf(name)
+  const level = levelOf(name)
+  const muted = useBoardValue(
+    c =>
+      (mute !== undefined && c[mute] > 0.5) ||
+      (level !== undefined && c[level] <= 0),
+  )
+  const mic = useMicOn(name).length > 0
+  const micOpen = useStoreValue(engine.micOn) && group.editor?.kind === 'mic'
+  const patched = usePatched(name)
+  const says = [
+    muteHere && muted && (isPedal(name) || isBend(name) ? 'bypassed' : 'muted'),
+    mic && 'mic in',
+    micOpen && 'mic open',
+    patched && (intoOf(name) ? `into ${patched}` : `${patched} patched in`),
+  ]
+    .filter(Boolean)
+    .join(', ')
+  return says ? (
+    <span className={styles.state} title={says}>
+      {says}
+    </span>
+  ) : null
 }
 
 export function OpenGroup({
@@ -378,6 +388,7 @@ export function OpenGroup({
     [stacked, group.name],
   )
   const former = formerName(group.name)
+  const faced = useFaceShown(group.name)
   useEffect(() => {
     if (fresh) markLooked(group.name)
   }, [fresh, group.name])
@@ -409,22 +420,15 @@ export function OpenGroup({
         <span className={styles.title}>
           {group.name}
           {former && <span className={styles.was}> ({former})</span>}
+          <StageState group={group} muteHere={faced} />
         </span>
-        <MuteCap stage={group.name} />
-        {(isPedal(group.name) || isBend(group.name)) && (
-          <BenchToggle stage={group.name} />
-        )}
-        {kind === 'mic' && <MicSwitch />}
-        <MicCap stage={group.name} />
-        <JackCap stage={group.name} compact />
-        {(kind === 'roll' || group.memory) && !rollBoxed && (
-          <EditorToggle which="roll" />
-        )}
-        {kind === 'drums' && <EditorToggle which="grid" />}
+        {group.editor?.kind === 'mic' && <MicError />}
         <span className={styles.trail}>
-          <StageVerbs group={group} seconds={seconds} />
+          {!faced && <MuteCap stage={group.name} />}
+          <StageShuffle group={group} seconds={seconds} />
           {drawable && (
             <ToggleButtonGroup
+              solid
               label={`${group.name} view`}
               options={VIEWS}
               value={listed ? 'all settings' : 'diagram'}
@@ -436,7 +440,19 @@ export function OpenGroup({
               }
             />
           )}
-          <MoreMenu group={group} seconds={seconds} onClose={onClose} />
+          <HeadingMenu
+            group={group}
+            seconds={seconds}
+            onClose={onClose}
+            muteHere={faced}
+            editor={
+              (kind === 'roll' || group.memory) && !rollBoxed
+                ? 'roll'
+                : kind === 'drums'
+                  ? 'grid'
+                  : undefined
+            }
+          />
           {!stacked && (
             <Tip text={`Close ${group.name} — the path stays.`}>
               <button

@@ -86,14 +86,18 @@ async function main() {
       `[...document.querySelectorAll('button')].find(e => (e.textContent ?? '').trim().toLowerCase().includes('look at it in silence'))?.click()`,
     )
     await sleep(300)
-    await ask(
-      page,
-      `[...document.querySelectorAll('button')].find(e => e.textContent?.trim() === '+ add a stage')?.click()`,
-    )
+    const press = (label: string) =>
+      ask(
+        page,
+        `[...document.querySelectorAll('button')].find(e => e.textContent?.trim() === ${JSON.stringify(label)})?.click()`,
+      )
+    await press('stages ▾')
+    await press('add a stage ▸')
     for (let i = 0; i < 60; i++) {
+      // The first row is the way back.
       const left = await ask(
         page,
-        `(() => { const m = document.querySelector('[role="menuitem"]'); m?.click(); return !!m })()`,
+        `(() => { const m = document.querySelectorAll('[role="menuitem"]')[1]; m?.click(); return !!m })()`,
       )
       if (!left) break
       await sleep(150)

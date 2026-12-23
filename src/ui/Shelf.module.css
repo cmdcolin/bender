@@ -11,27 +11,29 @@
   color: var(--fg4);
 }
 
+/* A stage's name and its reset in one solid button, matching the panel's
+   others. */
 .part,
 .partOn {
   display: inline-flex;
   align-items: stretch;
-  min-height: var(--ctl-h-sm);
-  font-size: var(--fs-xs);
+  min-height: var(--ctl-h);
+  font-size: var(--fs);
   line-height: 1.2;
-  background: var(--surface-raised);
-  color: var(--fg3);
-  border: 1px solid var(--border-quiet);
+  background: #2b2b36;
+  color: var(--fg);
+  border: 1px solid #454554;
   border-radius: var(--ctl-radius);
 }
 
 .part:hover {
-  color: var(--fg);
+  background: #373744;
   border-color: var(--border-hover);
 }
 
 .partOn {
-  color: var(--fg);
-  border-color: var(--fg4);
+  background: var(--chosen-bg);
+  border-color: var(--fg3);
 }
 
 .partName {
@@ -69,10 +71,6 @@
 }
 
 @media (pointer: coarse) {
-  .part,
-  .partOn {
-    font-size: var(--fs-sm);
-  }
   .partName,
   .partReset {
     padding: 0 var(--space-md);

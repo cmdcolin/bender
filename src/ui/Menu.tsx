@@ -3,6 +3,7 @@ import {
   flip,
   offset,
   shift,
+  size,
   useFloating,
 } from '@floating-ui/react'
 import {
@@ -47,7 +48,18 @@ export function Menu(props: {
     elements: { reference: props.anchor },
     placement: 'bottom-start',
     strategy: 'fixed',
-    middleware: [offset(4), flip({ padding: 8 }), shift({ padding: 8 })],
+    middleware: [
+      offset(4),
+      flip({ padding: 8 }),
+      shift({ padding: 8 }),
+      // A menu longer than the room it has scrolls.
+      size({
+        padding: 8,
+        apply({ availableHeight, elements }) {
+          elements.floating.style.maxHeight = `${availableHeight}px`
+        },
+      }),
+    ],
     whileElementsMounted: autoUpdate,
   })
 

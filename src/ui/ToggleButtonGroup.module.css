@@ -32,6 +32,29 @@
   z-index: 1;
 }
 
+.solidOff {
+  composes: solidJoined from './button.module.css';
+}
+
+.solidOn {
+  composes: solidJoinedOn from './button.module.css';
+}
+
+.group > .solidOff + button,
+.group > .solidOn + button {
+  margin-left: -1px;
+}
+
+.group > .solidOff:first-child,
+.group > .solidOn:first-child {
+  border-radius: var(--ctl-radius) 0 0 var(--ctl-radius);
+}
+
+.group > .solidOff:last-child,
+.group > .solidOn:last-child {
+  border-radius: 0 var(--ctl-radius) var(--ctl-radius) 0;
+}
+
 .off:hover {
   position: relative;
   z-index: 1;

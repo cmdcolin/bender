@@ -47,6 +47,102 @@ const unitsOn = (c: Controls, bit: number) =>
     .map(u => u.group)
     .join(', ')
 
+/** The lines a pedal or bend can be patched into, as menu rows. */
+export function UnitList({
+  into,
+  onPick,
+}: {
+  into: ControlKey
+  onPick: () => void
+}) {
+  const lines = useBoardValue(c => Math.round(c[into]))
+  const deaf = useBoardValue(micDeaf)
+  return (
+    <div className={styles.list}>
+      <button
+        role="menuitemradio"
+        className={lines === 0 ? styles.itemOn : styles.item}
+        aria-checked={lines === 0}
+        onClick={() => {
+          onPick()
+          patch(into, 0)
+        }}
+      >
+        master (the whole mix)
+      </button>
+      {LINE_NAMES.map(name => {
+        const bit = lineNamed(name)
+        const here = (lines & bit) !== 0
+        return (
+          <button
+            key={name}
+            role="menuitemcheckbox"
+            className={here ? styles.itemOn : styles.item}
+            aria-checked={here}
+            onClick={() => patch(into, lines ^ bit)}
+          >
+            {name}
+            {bit === MIC_LINE && deaf && (
+              <span className={styles.on}>hears nothing: not on the mix</span>
+            )}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+/** The pedals and bends that can be patched into a machine, as menu rows. */
+export function MachineList({ stage }: { stage: string }) {
+  const bit = lineNamed(stage)
+  const elsewhere = useBoardValue(c =>
+    UNITS.map(u => String(Math.round(c[u.into]))).join('|'),
+  )
+    .split('|')
+    .map(Number)
+  return (
+    <div className={styles.list}>
+      {UNITS.map((u, i) => {
+        const lines = elsewhere[i] ?? 0
+        const mine = (lines & bit) !== 0
+        const others = patchedLabel(lines & ~bit)
+        return (
+          <button
+            key={u.group}
+            role="menuitemcheckbox"
+            aria-checked={mine}
+            className={mine ? styles.itemOn : styles.item}
+            onClick={() => patch(u.into, lines ^ bit)}
+          >
+            {u.group}
+            {others && (
+              <span className={styles.on}>
+                {mine ? `and ${others}` : `on ${others}`}
+              </span>
+            )}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+/** What is patched, in words: the lines a unit is on, or the units on a
+    machine. */
+export function usePatched(stage: string): string {
+  const into = intoOf(stage)
+  return useBoardValue(c =>
+    into
+      ? (patchedLabel(Math.round(c[into])) ?? '')
+      : MACHINES.has(stage)
+        ? unitsOn(c, lineNamed(stage))
+        : '',
+  )
+}
+
+export const hasJacks = (stage: string) =>
+  intoOf(stage) !== undefined || MACHINES.has(stage)
+
 function UnitJack({
   stage,
   into,
@@ -97,39 +193,7 @@ function UnitJack({
           label={`patch ${stage} into`}
           onClose={close}
         >
-          <div className={styles.list}>
-            <button
-              role="menuitemradio"
-              className={lines === 0 ? styles.itemOn : styles.item}
-              aria-checked={lines === 0}
-              onClick={() => {
-                close()
-                patch(into, 0)
-              }}
-            >
-              master (the whole mix)
-            </button>
-            {LINE_NAMES.map(name => {
-              const bit = lineNamed(name)
-              const here = (lines & bit) !== 0
-              return (
-                <button
-                  key={name}
-                  role="menuitemcheckbox"
-                  className={here ? styles.itemOn : styles.item}
-                  aria-checked={here}
-                  onClick={() => patch(into, lines ^ bit)}
-                >
-                  {name}
-                  {bit === MIC_LINE && deaf && (
-                    <span className={styles.on}>
-                      hears nothing: not on the mix
-                    </span>
-                  )}
-                </button>
-              )
-            })}
-          </div>
+          <UnitList into={into} onPick={close} />
         </Menu>
       )}
     </>
@@ -140,11 +204,6 @@ function MachineJack({ stage, idle }: { stage: string; idle: string }) {
   const bit = lineNamed(stage)
   const here = useBoardValue(c => unitsOn(c, bit))
   const deaf = useBoardValue(c => bit === MIC_LINE && micDeaf(c))
-  const elsewhere = useBoardValue(c =>
-    UNITS.map(u => String(Math.round(c[u.into]))).join('|'),
-  )
-    .split('|')
-    .map(Number)
   const [open, setOpen] = useState(false)
   const [button, setButton] = useState<HTMLButtonElement | null>(null)
   const close = () => setOpen(false)
@@ -182,29 +241,7 @@ function MachineJack({ stage, idle }: { stage: string; idle: string }) {
           label={`patch into ${stage}`}
           onClose={close}
         >
-          <div className={styles.list}>
-            {UNITS.map((u, i) => {
-              const lines = elsewhere[i] ?? 0
-              const mine = (lines & bit) !== 0
-              const others = patchedLabel(lines & ~bit)
-              return (
-                <button
-                  key={u.group}
-                  role="menuitemcheckbox"
-                  aria-checked={mine}
-                  className={mine ? styles.itemOn : styles.item}
-                  onClick={() => patch(u.into, lines ^ bit)}
-                >
-                  {u.group}
-                  {others && (
-                    <span className={styles.on}>
-                      {mine ? `and ${others}` : `on ${others}`}
-                    </span>
-                  )}
-                </button>
-              )
-            })}
-          </div>
+          <MachineList stage={stage} />
         </Menu>
       )}
     </>

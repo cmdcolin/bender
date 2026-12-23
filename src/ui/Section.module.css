@@ -24,14 +24,13 @@
 }
 
 .header {
-  --cap-h: var(--ctl-h-sm);
+  --cap-h: var(--ctl-h);
   display: flex;
-  flex-wrap: wrap;
   justify-content: flex-end;
   align-items: center;
-  gap: var(--space-xs) var(--space-sm);
+  gap: var(--space-sm);
   width: 100%;
-  padding: var(--space-xs) var(--space-2xs);
+  padding: var(--space-xs) 0;
   color: var(--fg);
   font-size: var(--fs-md);
   white-space: nowrap;
@@ -39,6 +38,7 @@
 
 .trail {
   display: inline-flex;
+  flex: none;
   align-items: center;
   gap: inherit;
 }
@@ -50,6 +50,7 @@
   min-width: 0;
   overflow: hidden;
   font-weight: 600;
+  white-space: nowrap;
 }
 
 .was {
@@ -60,16 +61,31 @@
   color: var(--fg3);
 }
 
-.editor {
-  composes: chip from './button.module.css';
+.state {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: var(--fs-sm);
+  font-weight: 400;
+  color: var(--accent);
 }
 
-.editorOn {
-  composes: chipOn from './button.module.css';
+/* The state takes the old name's room. */
+.title:has(.state) .was {
+  display: none;
+}
+
+/* A phone's heading has no width beside the name, so the state goes under it. */
+@media (max-width: 760px) {
+  .title:has(.state) {
+    flex-direction: column;
+    gap: 0;
+    line-height: 1.15;
+  }
 }
 
 .close {
-  composes: chip from './button.module.css';
+  composes: solid from './button.module.css';
 }
 
 .body {

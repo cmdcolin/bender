@@ -23,11 +23,11 @@ every stage.
 - A stage is on the board when its level or mix is up, or, for a stage with
   neither, once you move a control off stock. Mix bus and Output are always on
   it, and so is any stage a drawn wire ends at.
-- **+ add a stage** under the map lists the rest. Picking one opens it, and
-  opening a stage keeps it on the map. The tab keeps that list through a reload,
-  and a new tab starts without it.
-- **take off** in a stage's header turns its level or mix down and leaves its
-  other knobs alone. A stage with neither goes back to stock.
+- **stages ▾** under the map lists the rest under **add a stage**. Picking one
+  opens it, and opening a stage keeps it on the map. The tab keeps that list
+  through a reload, and a new tab starts without it.
+- **take off**, in a stage heading's **⋯**, turns its level or mix down and
+  leaves its other knobs alone. A stage with neither goes back to stock.
 - **random**, **hunt an edge**, **mutate** and **drift** change only the stages
   on the map.
 

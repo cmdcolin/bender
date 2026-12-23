@@ -25,6 +25,7 @@ function ListVerbs({ groups, seconds }: { groups: Group[]; seconds: number }) {
       <ScopeVerbs
         scope={WHOLE_LIST}
         what={WHOLE_LIST}
+        heading
         seconds={seconds}
         moved={moved}
         rollTip="Roll every control of every stage in the list somewhere new. Stages off the board stay where they are."

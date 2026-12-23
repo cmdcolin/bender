@@ -1,3 +1,7 @@
+.head {
+  composes: solid from './button.module.css';
+}
+
 .verb {
   composes: chip from './button.module.css';
 }

@@ -2,9 +2,6 @@ import { useState, type ReactNode } from 'react'
 
 import { engine } from '../engine/engine.ts'
 import { useBoardValue } from './ControlsContext.ts'
-import { removable, takeOff } from './fitted.ts'
-import { Menu } from './Menu.tsx'
-import { menuItem } from './menuItems.ts'
 import {
   applyCut,
   applyRig,
@@ -19,14 +16,11 @@ import {
   rollKeys,
 } from './presets/index.ts'
 import {
-  putBack,
-  putBackTitle,
   resetIn,
   rollIn,
   undoRoll,
   useCanUndoRoll,
   useStanding,
-  useTouchedCount,
 } from './rollBack.ts'
 import { ShuffleMark } from './ShuffleMark.tsx'
 import styles from './StageVerbs.module.css'
@@ -36,35 +30,35 @@ import type { Group, SliderDef } from './controls/index.ts'
 
 const CUTS_SHOWN = 4
 
-export function StageVerbs({
+export function StageShuffle({
   group,
   seconds,
 }: {
   group: Group
   seconds: number
 }) {
-  const touched = useTouchedCount(group)
   return (
-    <ScopeVerbs
-      scope={group.name}
-      what={group.name}
-      seconds={seconds}
-      moved={touched}
-      rollTip={
+    <Tip
+      text={
         group.editor?.kind === 'drums'
           ? 'randomize this stage — the kit is the one whose pattern is part of it, so this writes the grid too, at the tempo you already had'
           : `randomize every control in ${group.name} and leave the rest of the board alone`
       }
-      resetTip={putBackTitle(group, touched)}
-      onRoll={() =>
-        rollIn(
-          group.name,
-          rollGroup(group, engine.controls.get(), Math.random),
-          seconds,
-        )
-      }
-      onReset={() => putBack(group, seconds)}
-    />
+    >
+      <button
+        className={styles.head}
+        aria-label="randomize"
+        onClick={() =>
+          rollIn(
+            group.name,
+            rollGroup(group, engine.controls.get(), Math.random),
+            seconds,
+          )
+        }
+      >
+        <ShuffleMark />
+      </button>
+    </Tip>
   )
 }
 
@@ -83,8 +77,11 @@ export function ScopeVerbs({
   resetTip,
   onRoll,
   onReset,
+  heading = false,
 }: {
   scope: string
+  /** Solid buttons, for the head of a list rather than a row of the panel. */
+  heading?: boolean
   what: string
   seconds: number
   moved: number
@@ -97,7 +94,11 @@ export function ScopeVerbs({
   return (
     <>
       <Tip text={rollTip}>
-        <button className={styles.verb} aria-label="randomize" onClick={onRoll}>
+        <button
+          className={heading ? styles.head : styles.verb}
+          aria-label="randomize"
+          onClick={onRoll}
+        >
           <ShuffleMark />
         </button>
       </Tip>
@@ -106,7 +107,7 @@ export function ScopeVerbs({
           text={`put ${what} back where it stood before its last randomize, and leave every other control where it is now`}
         >
           <button
-            className={styles.verb}
+            className={heading ? styles.head : styles.verb}
             aria-label="undo randomize"
             onClick={() => undoRoll(scope, seconds)}
           >
@@ -116,62 +117,13 @@ export function ScopeVerbs({
       )}
       {moved > 0 && (
         <Tip text={resetTip}>
-          <button className={styles.reset} onClick={onReset}>
+          <button
+            className={heading ? styles.head : styles.reset}
+            onClick={onReset}
+          >
             {`reset ${moved}`}
           </button>
         </Tip>
-      )}
-    </>
-  )
-}
-
-export function MoreMenu({
-  group,
-  seconds,
-  onClose,
-}: {
-  group: Group
-  seconds: number
-  onClose: () => void
-}) {
-  const [open, setOpen] = useState(false)
-  const [button, setButton] = useState<HTMLButtonElement | null>(null)
-  const canTakeOff = removable(group.name)
-  if (!canTakeOff) return null
-  return (
-    <>
-      <button
-        ref={setButton}
-        className={styles.verb}
-        aria-label={`more for ${group.name}`}
-        aria-expanded={open}
-        onClick={() => setOpen(o => !o)}
-      >
-        ⋯
-      </button>
-      {open && (
-        <Menu
-          anchor={button}
-          toggle={button}
-          role="menu"
-          onClose={() => setOpen(false)}
-        >
-          <Tip
-            text={`Take ${group.name} off the board and the map. A stage with a level or mix gets it turned off and keeps its other knobs; any other goes back to where it booted. Rolls leave it alone until you add it again.`}
-          >
-            <button
-              role="menuitem"
-              className={menuItem(false)}
-              onClick={() => {
-                setOpen(false)
-                engine.morphTo(takeOff(group, engine.controls.get()), seconds)
-                onClose()
-              }}
-            >
-              take off
-            </button>
-          </Tip>
-        </Menu>
       )}
     </>
   )

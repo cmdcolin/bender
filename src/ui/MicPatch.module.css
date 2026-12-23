@@ -31,14 +31,6 @@
   stroke: var(--fg2);
 }
 
-.switch {
-  composes: chip from './button.module.css';
-}
-
-.switchOn {
-  composes: chipOn from './button.module.css';
-}
-
 .micError {
   font-size: var(--fs-xs);
   color: var(--accent2);

@@ -242,6 +242,16 @@ button.solidDanger {
   padding: 0;
 }
 
+.solidJoined {
+  composes: solid;
+  border-radius: 0;
+}
+
+.solidJoinedOn {
+  composes: solidChosen;
+  border-radius: 0;
+}
+
 .solidSelect {
   composes: solid;
   appearance: none;

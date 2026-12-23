@@ -133,16 +133,42 @@ function Foot({ live, onPick }: { live: number; onPick: () => void }) {
   )
 }
 
+/** The mic's jacks on this stage that the open mic is soldered to. */
+export function useMicOn(stage: string) {
+  const jacks = jacksOn(stage)
+  const live = useLive()
+  return [live.first, live.second].filter(j => jacks.includes(j))
+}
+
+/** This stage's mic jacks as menu rows. */
+export function MicList({
+  stage,
+  onPick,
+}: {
+  stage: string
+  onPick: () => void
+}) {
+  const live = useLive()
+  const heard = useMicOn(stage)
+  return (
+    <>
+      {jacksOn(stage).map(j => (
+        <Jack key={j} jack={j} live={live} onPick={onPick} />
+      ))}
+      <Foot live={heard.length > 0 ? live.first : -1} onPick={onPick} />
+    </>
+  )
+}
+
 /** A cap on a stage with mic jacks: lit while the open mic is soldered to one
     of them, and pressed it lists them with what a voice does at each. */
 export function MicCap({ stage }: { stage: string }) {
   const jacks = jacksOn(stage)
-  const live = useLive()
+  const heard = useMicOn(stage)
   const [open, setOpen] = useState(false)
   const [button, setButton] = useState<HTMLButtonElement | null>(null)
   const close = () => setOpen(false)
   if (jacks.length === 0) return null
-  const heard = [live.first, live.second].filter(j => jacks.includes(j))
   const here = heard.length > 0
   return (
     <>
@@ -172,10 +198,7 @@ export function MicCap({ stage }: { stage: string }) {
           label={`mic into ${stage}`}
           onClose={close}
         >
-          {jacks.map(j => (
-            <Jack key={j} jack={j} live={live} onPick={close} />
-          ))}
-          <Foot live={here ? live.first : -1} onPick={close} />
+          <MicList stage={stage} onPick={close} />
         </Menu>
       )}
     </>

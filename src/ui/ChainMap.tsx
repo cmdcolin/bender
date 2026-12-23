@@ -19,13 +19,13 @@ import { added, removable, shownOn, takeOff } from './fitted.ts'
 import { listView, PANEL_VIEWS, setListView } from './listView.ts'
 import { useCoarse } from './measure.ts'
 import { Menu } from './Menu.tsx'
+import { menuItem } from './menuItems.ts'
 import { read, write } from './persist.ts'
 import { watchRail } from './railWatch.ts'
 import { aimAt } from './reveal.ts'
 import { Shelf } from './Shelf.tsx'
 import { formerName } from './stageNames.ts'
 import { throttle } from './throttle.ts'
-import { Tip } from './Tip.tsx'
 import { ToggleButtonGroup } from './ToggleButtonGroup.tsx'
 import { watchTriggers } from './triggerWatch.ts'
 
@@ -164,146 +164,181 @@ export function ChainMap({
         open={open}
         onOpen={onOpen}
         seconds={seconds}
-      >
-        {(coarse || open !== null) && (
-          <Tip
-            text={
-              folded
-                ? 'Show the map again.'
-                : 'Fold the map to a row of stages.'
-            }
-          >
-            <button
-              className={styles.add}
-              aria-label={folded ? 'show the map' : 'fold the map'}
-              aria-pressed={folded}
-              onClick={() => foldMap(!folded)}
-            >
-              {folded ? '▾' : '▴'}
-            </button>
-          </Tip>
-        )}
-      </StageBar>
+        folded={coarse || open !== null ? folded : undefined}
+      />
     </div>
   )
 }
 
+// Under the map: which view the panel is in, and one menu for what is on it.
 export function StageBar({
   on,
   off,
   open,
   onOpen,
   seconds,
-  children,
+  folded,
 }: {
   on: Group[]
   off: Group[]
   open: string | null
   onOpen: (name: string) => void
   seconds: number
-  children?: ReactNode
+  /** Whether the map is folded, or undefined where it cannot fold. */
+  folded?: boolean
 }) {
   const listed = useStoreValue(listView)
-  const removing = on.filter(g => removable(g.name))
   return (
     <div className={styles.addRow}>
       <ToggleButtonGroup
+        solid
         label="stage view"
         options={PANEL_VIEWS}
         value={listed ? 'every stage' : 'map'}
         onChange={view => setListView(view === 'every stage')}
       />
-      {children}
-      {off.length > 0 && (
-        <StageMenu
-          groups={off}
-          button="+ add a stage"
-          label="add a stage"
-          former
-          onPick={onOpen}
-        />
-      )}
-      {removing.length > 0 && (
-        <StageMenu
-          groups={removing}
-          button="− take off"
-          label="take off a stage"
-          onPick={name => {
+      <span className={styles.end}>
+        {/* The way back stays on screen while the map is away. */}
+        {folded && (
+          <button className={styles.add} onClick={() => foldMap(false)}>
+            show map
+          </button>
+        )}
+        <StagesMenu
+          on={on.filter(g => removable(g.name))}
+          off={off}
+          folded={folded}
+          onAdd={onOpen}
+          onTakeOff={name => {
             const group = GROUP_BY_NAME.get(name)!
             engine.morphTo(takeOff(group, engine.controls.get()), seconds)
             if (open === name) onOpen(name)
           }}
         />
-      )}
+      </span>
     </div>
   )
 }
 
-function StageMenu({
-  groups,
-  button: text,
-  label,
-  former = false,
-  onPick,
+type Page = 'front' | 'add' | 'off'
+
+function StagesMenu({
+  on,
+  off,
+  folded,
+  onAdd,
+  onTakeOff,
 }: {
-  groups: { name: string; place: string }[]
-  button: string
-  label: string
-  former?: boolean
-  onPick: (name: string) => void
+  on: Group[]
+  off: Group[]
+  folded: boolean | undefined
+  onAdd: (name: string) => void
+  onTakeOff: (name: string) => void
 }) {
   const [menu, setMenu] = useState(false)
+  const [page, setPage] = useState<Page>('front')
   const [button, setButton] = useState<HTMLButtonElement | null>(null)
+  const close = () => setMenu(false)
+  const groups = page === 'add' ? off : on
   return (
     <>
       <button
         ref={setButton}
         className={styles.add}
         aria-expanded={menu}
-        onClick={() => setMenu(m => !m)}
+        onClick={() => {
+          setPage('front')
+          setMenu(m => !m)
+        }}
       >
-        {text}
+        stages ▾
       </button>
       {menu && (
         <Menu
           anchor={button}
           toggle={button}
           role="menu"
-          label={label}
-          onClose={() => setMenu(false)}
+          label="stages"
+          onClose={close}
         >
-          {STAGE_ORDER.map(place => {
-            const here = groups.filter(g => g.place === place)
-            if (here.length === 0) return null
-            return (
-              <div
-                key={place}
-                role="group"
-                aria-label={place}
-                className={styles.placeGroup}
+          {page === 'front' ? (
+            <>
+              {off.length > 0 && (
+                <button
+                  role="menuitem"
+                  className={menuItem(false)}
+                  onClick={() => setPage('add')}
+                >
+                  add a stage ▸
+                </button>
+              )}
+              {on.length > 0 && (
+                <button
+                  role="menuitem"
+                  className={menuItem(false)}
+                  onClick={() => setPage('off')}
+                >
+                  take off a stage ▸
+                </button>
+              )}
+              {folded === false && (
+                <button
+                  role="menuitem"
+                  className={menuItem(false)}
+                  onClick={() => {
+                    close()
+                    foldMap(true)
+                  }}
+                >
+                  fold the map
+                </button>
+              )}
+            </>
+          ) : (
+            <>
+              <button
+                role="menuitem"
+                className={menuItem(false)}
+                autoFocus
+                onClick={() => setPage('front')}
               >
-                <div className={styles.place}>{place}</div>
-                {here.map(g => (
-                  <button
-                    key={g.name}
-                    role="menuitem"
-                    className={styles.stage}
-                    onClick={() => {
-                      if (groups.length === 1) setMenu(false)
-                      onPick(g.name)
-                    }}
+                ‹ back
+              </button>
+              {STAGE_ORDER.map(place => {
+                const here = groups.filter(g => g.place === place)
+                if (here.length === 0) return null
+                return (
+                  <div
+                    key={place}
+                    role="group"
+                    aria-label={place}
+                    className={styles.placeGroup}
                   >
-                    {g.name}
-                    {former && formerName(g.name) && (
-                      <span className={styles.was}>
-                        {` (${formerName(g.name)})`}
-                      </span>
-                    )}
-                  </button>
-                ))}
-              </div>
-            )
-          })}
+                    <div className={styles.place}>{place}</div>
+                    {here.map(g => (
+                      <button
+                        key={g.name}
+                        role="menuitem"
+                        className={styles.stage}
+                        onClick={() => {
+                          if (groups.length === 1) close()
+                          if (page === 'add') onAdd(g.name)
+                          else onTakeOff(g.name)
+                        }}
+                      >
+                        {g.name}
+                        {page === 'add' && formerName(g.name) && (
+                          <span className={styles.was}>
+                            {` (${formerName(g.name)})`}
+                          </span>
+                        )}
+                      </button>
+                    ))}
+                  </div>
+                )
+              })}
+            </>
+          )}
         </Menu>
       )}
     </>

@@ -46,7 +46,7 @@ import { StartOverlay } from './StartOverlay.tsx'
 import { dragging } from './tapeDrop.ts'
 import { Tip } from './Tip.tsx'
 import { ToggleButtonGroup } from './ToggleButtonGroup.tsx'
-import { TopRow } from './TopRow.tsx'
+import { ArcReadout, DriftBack, TopRow } from './TopRow.tsx'
 import { Transport } from './Transport.tsx'
 import { useBoardUrl } from './useBoardUrl.ts'
 import { useCurrentSession } from './useCurrentSession.ts'
@@ -307,6 +307,16 @@ export function App(props: { openedFromLink?: boolean }) {
     return () => window.removeEventListener('keydown', onKey)
   }, [morphSeconds])
 
+  const openArc = (from: HTMLElement) => {
+    // The arc's controls are on the board, which the MIDI view
+    // stands in for.
+    toBench()
+    setShowMidi(false)
+    if (engine.controls.get().arcDepth <= 0) engine.set('arcDepth', 0.7)
+    openStage.set('Output')
+    aimAt('arcDepth', from)
+  }
+
   return (
     <div
       className={styles.app}
@@ -398,6 +408,8 @@ export function App(props: { openedFromLink?: boolean }) {
                 </button>
               </Tip>
               <div className={styles.chrome}>
+                <DriftBack seconds={morphSeconds} />
+                <ArcReadout onPress={openArc} />
                 <MidiButton
                   open={showMidi}
                   onToggle={() => {
@@ -438,16 +450,7 @@ export function App(props: { openedFromLink?: boolean }) {
                 clearAdded()
                 resetBoard(morphSeconds)
               }}
-              onArc={from => {
-                // The arc's controls are on the board, which the MIDI view
-                // stands in for.
-                toBench()
-                setShowMidi(false)
-                if (engine.controls.get().arcDepth <= 0)
-                  engine.set('arcDepth', 0.7)
-                openStage.set('Output')
-                aimAt('arcDepth', from)
-              }}
+              onArc={openArc}
               savedCount={lib.status === 'ready' ? lib.voices.length : null}
               voices={
                 <SavedVoices

@@ -12,6 +12,11 @@
   border: 1px solid var(--border-hover);
   border-radius: var(--surface-radius);
   box-shadow: var(--shadow-pop);
+  overflow-y: auto;
+}
+
+.menu > * {
+  flex-shrink: 0;
 }
 
 .item {

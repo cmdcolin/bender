@@ -12,9 +12,8 @@ import diagram from './Diagram.module.css'
 import { BoxView, Plate, Wire } from './DiagramParts.tsx'
 import styles from './MicPatch.module.css'
 import { describeJack, wireIsLate } from './micWiring.ts'
-import { plugMic, plugSecond, toggleMic, unplugSecond } from './plugMic.ts'
+import { plugMic, plugSecond, unplugSecond } from './plugMic.ts'
 import { aimAt } from './reveal.ts'
-import { Tip } from './Tip.tsx'
 
 const DEST = sliderFor('micPatch').choices!
 
@@ -222,32 +221,13 @@ const caption = (
     ? `${jackLine(first, late1)} ${jackLine(second, late2)}`
     : jackLine(first, late1)
 
-/** Opens the microphone or closes it, from the Mic stage's own header. */
-export function MicSwitch() {
-  const on = useStoreValue(engine.micOn)
+/** Why the browser would not open the microphone, in the Mic stage's
+    heading. */
+export function MicError() {
   const error = useStoreValue(engine.micError)
-  return (
-    <>
-      <Tip
-        text={
-          on
-            ? 'Closes the microphone and takes it off the board.'
-            : 'Opens the microphone as an input to the board.'
-        }
-      >
-        <button
-          className={on ? styles.switchOn : styles.switch}
-          aria-pressed={on}
-          onClick={toggleMic}
-        >
-          open mic
-        </button>
-      </Tip>
-      {error !== '' && (
-        <span className={styles.micError} role="alert">
-          {error}
-        </span>
-      )}
-    </>
+  return error === '' ? null : (
+    <span className={styles.micError} role="alert">
+      {error}
+    </span>
   )
 }

@@ -33,6 +33,28 @@ import type { StageRoll } from './presets/index.ts'
 // A Level dragged this close to zero on its way down is no Level to come back to.
 const AUDIBLE_LEVEL = 0.05
 
+export function useMute(control: ControlKey, level?: ControlKey) {
+  const switched = useControlValue(control) > 0.5
+  const levelAt = useBoardValue(c => (level ? c[level] : 1))
+  const [lastUp, setLastUp] = useState(
+    levelAt > AUDIBLE_LEVEL
+      ? levelAt
+      : ((level ? sliderFor(level).normal?.[1] : undefined) ?? 1),
+  )
+  if (levelAt > AUDIBLE_LEVEL && levelAt !== lastUp) setLastUp(levelAt)
+  const atZero = levelAt <= 0
+  const muted = switched || atZero
+  const flip = () => {
+    engine.armStep()
+    if (!muted) engine.set(control, 1)
+    else {
+      if (switched) engine.set(control, 0)
+      if (atZero && level) engine.set(level, lastUp)
+    }
+  }
+  return { muted, atZero, flip }
+}
+
 function Mute({
   stage,
   control,
@@ -45,31 +67,13 @@ function Mute({
   /** A plain switch, for a panel that lists the Level beside it. */
   bare?: boolean
 }) {
-  const switched = useControlValue(control) > 0.5
-  const levelAt = useBoardValue(c => (level ? c[level] : 1))
-  const [lastUp, setLastUp] = useState(
-    levelAt > AUDIBLE_LEVEL
-      ? levelAt
-      : ((level ? sliderFor(level).normal?.[1] : undefined) ?? 1),
-  )
-  if (levelAt > AUDIBLE_LEVEL && levelAt !== lastUp) setLastUp(levelAt)
-  const atZero = levelAt <= 0
-  const muted = switched || atZero
+  const { muted, atZero, flip } = useMute(control, level)
   const where = useHeardThrough(stage)
   const heard = where.length > 0
   const popover = level !== undefined && !bare
   const [open, setOpen] = useState(false)
   const [cap, setCap] = useState<HTMLButtonElement | null>(null)
   const close = useCallback(() => setOpen(false), [])
-
-  const flip = () => {
-    engine.armStep()
-    if (!muted) engine.set(control, 1)
-    else {
-      if (switched) engine.set(control, 0)
-      if (atZero && level) engine.set(level, lastUp)
-    }
-  }
 
   const tip = popover
     ? `Opens ${stage}’s volume. Drag it to 0 to silence it, or mute it and keep the Level where it is. The bar in the cap is how loud it plays, the line over it is the last second’s peak, and a red outline means it reached full scale since the last press.`

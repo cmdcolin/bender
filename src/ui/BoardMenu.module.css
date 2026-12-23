@@ -3,9 +3,6 @@
   flex-direction: column;
   gap: 1px;
   width: 220px;
-  /* The list of rolls is taller than a short window, so it scrolls. */
-  max-height: calc(100dvh - 80px);
-  overflow-y: auto;
 }
 
 .page > button {

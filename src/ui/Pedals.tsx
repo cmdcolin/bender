@@ -1,14 +1,11 @@
 import { isPedal } from '../pedals.ts'
-import { AddMenu } from './AddMenu.tsx'
 import { bench, putOnBench, takeOffBench } from './bench.ts'
 import { switchOn } from './bendChain.ts'
 import { useStoreValue } from './ControlsContext.ts'
 import { add } from './fitted.ts'
-import styles from './Pedals.module.css'
 import { switchPedalOn } from './power.ts'
 import { giveBack, layout, unfold } from './quiet.ts'
 import { StompFace, type Face } from './StompFace.tsx'
-import { Tip } from './Tip.tsx'
 
 const FACE: Record<string, Face> = {
   Gnash: {
@@ -40,64 +37,32 @@ const FACE: Record<string, Face> = {
   },
 }
 
-const listOf = (stage: string) => (isPedal(stage) ? 'pedals' : 'bends')
+export const listOf = (stage: string) => (isPedal(stage) ? 'pedals' : 'bends')
 
-export function BenchToggle({ stage }: { stage: string }) {
-  const list = listOf(stage)
-  const on = useStoreValue(bench)[list].includes(stage)
-  return (
-    <Tip
-      text={
-        on
-          ? `${stage} is on the bench with the instruments. Press to put it away.`
-          : `Put ${stage} on the bench with the instruments, so its controls sit in the main area.`
-      }
-    >
-      <button
-        className={on ? styles.benchOn : styles.bench}
-        aria-pressed={on}
-        onClick={() =>
-          on ? takeOffBench(list, stage) : putOnBench(list, stage)
-        }
-      >
-        bench
-      </button>
-    </Tip>
-  )
-}
-
-const BY_SOUND: { section: string; kinds: Record<string, string> }[] = [
+// In order of sound: dirt, then echo and space, then pitch and tone.
+const BY_SOUND: Record<string, string>[] = [
   {
-    section: 'Dirt',
-    kinds: {
-      Gnash: 'stompbox',
-      Clipper: 'distortion',
-      Crusher: 'bit crusher',
-      Codec: 'lossy codec',
-      Radio: 'FM broadcast',
-      Ember: 'tube amp',
-    },
+    Gnash: 'stompbox',
+    Clipper: 'distortion',
+    Crusher: 'bit crusher',
+    Codec: 'lossy codec',
+    Radio: 'FM broadcast',
+    Ember: 'tube amp',
   },
   {
-    section: 'Echo and space',
-    kinds: {
-      Wraith: 'tape delay',
-      Ricochet: 'delay pedal',
-      Boing: 'spring reverb',
-      'Rack verb': 'digital reverb',
-      Chorale: 'ensemble',
-    },
+    Wraith: 'tape delay',
+    Ricochet: 'delay pedal',
+    Boing: 'spring reverb',
+    'Rack verb': 'digital reverb',
+    Chorale: 'ensemble',
   },
   {
-    section: 'Pitch and tone',
-    kinds: {
-      Octave: 'octave sub and up',
-      'Freq shifter': 'frequency shifter',
-      'Ring mod': 'ring modulator',
-      Comb: 'comb filter',
-      'Screech filter': 'resonant filter',
-      'Glitch buffer': 'stutter',
-    },
+    Octave: 'octave sub and up',
+    'Freq shifter': 'frequency shifter',
+    'Ring mod': 'ring modulator',
+    Comb: 'comb filter',
+    'Screech filter': 'resonant filter',
+    'Glitch buffer': 'stutter',
   },
 ]
 
@@ -114,10 +79,14 @@ function bringUpSocketed(stage: string) {
   putOnBench('bends', stage)
 }
 
-export function AddPedal() {
+const bringUpFromMenu = (stage: string) =>
+  isPedal(stage) ? bringUpPedal(stage) : bringUpSocketed(stage)
+
+/** The pedals `add` offers, and the way to bring one up. */
+export function usePedalChoices() {
   const { pedals, bends } = useStoreValue(bench)
   const { lent } = useStoreValue(layout)
-  const choices = BY_SOUND.flatMap(({ section, kinds }) =>
+  const choices = BY_SOUND.flatMap(kinds =>
     Object.entries(kinds)
       .filter(
         ([stage]) =>
@@ -125,18 +94,9 @@ export function AddPedal() {
           !bends.includes(stage) &&
           !lent.includes(stage),
       )
-      .map(([stage, kind]) => ({ stage, kind, section })),
+      .map(([stage, kind]) => ({ stage, kind, section: 'pedals' })),
   )
-  return (
-    <AddMenu
-      className={styles.add}
-      text="add pedal"
-      choices={choices}
-      onPick={stage =>
-        isPedal(stage) ? bringUpPedal(stage) : bringUpSocketed(stage)
-      }
-    />
-  )
+  return { choices, bringUp: bringUpFromMenu }
 }
 
 export function PedalFace({

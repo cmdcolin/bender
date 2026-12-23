@@ -478,12 +478,19 @@ test('undo on a fold takes back its roll and keeps a knob turned since', () => {
 test('undo on a stage walks back its rolls one at a time', () => {
   act(() => engine.patch({ ...DEFAULT_CONTROLS }))
   openFmChip()
-  const undo = () =>
-    screen.getAllByRole('button', { name: /^undo randomize$/ })[0]!
-  const noUndo = () =>
-    expect(
-      screen.queryByRole('button', { name: /^undo randomize$/ }),
-    ).toBeNull()
+  // The stage's own undo is a row of its `⋯`.
+  const more = () =>
+    fireEvent.click(screen.getByRole('button', { name: 'more for Glint' }))
+  const row = () => screen.queryByRole('menuitem', { name: 'undo randomize' })
+  const undo = () => {
+    more()
+    fireEvent.click(row()!)
+  }
+  const noUndo = () => {
+    more()
+    expect(row()).toBeNull()
+    more()
+  }
   noUndo()
   const roll = () => screen.getAllByRole('button', { name: /^randomize$/ })[0]!
   const boot = { ...engine.controls.get() }
@@ -494,13 +501,9 @@ test('undo on a stage walks back its rolls one at a time', () => {
   act(() => {
     fireEvent.click(roll())
   })
-  act(() => {
-    fireEvent.click(undo())
-  })
+  undo()
   expect(engine.controls.get()).toEqual(first)
-  act(() => {
-    fireEvent.click(undo())
-  })
+  undo()
   expect(engine.controls.get()).toEqual(boot)
   noUndo()
 })
@@ -600,13 +603,13 @@ test('the tape loop stays off the bench until it is added or its level comes up'
   render(<App />)
   const tape = () => screen.queryByRole('region', { name: 'spool' })
   expect(tape()).toBeNull()
-  fireEvent.click(screen.getByRole('button', { name: /^add instrument/ }))
+  fireEvent.click(screen.getByRole('button', { name: 'add ▾' }))
   fireEvent.click(screen.getByRole('menuitem', { name: /^Spool/ }))
   expect(tape()).not.toBeNull()
   fireEvent.keyDown(document.body, { key: 'Escape' })
   fireEvent.click(screen.getByRole('button', { name: 'put away Spool' }))
   expect(tape()).toBeNull()
-  fireEvent.click(screen.getByRole('button', { name: /^add instrument/ }))
+  fireEvent.click(screen.getByRole('button', { name: 'add ▾' }))
   fireEvent.click(screen.getByRole('menuitem', { name: /^Spool/ }))
   expect(tape()).not.toBeNull()
 })
@@ -650,7 +653,8 @@ test('the map folds to a row of stages while one is open', () => {
   const map = () =>
     document.querySelector<HTMLElement>('[aria-label="signal path"]')!
   fireEvent.click(screen.getByRole('button', { name: 'Clatter settings' }))
-  fireEvent.click(screen.getByRole('button', { name: 'fold the map' }))
+  fireEvent.click(screen.getByRole('button', { name: 'stages ▾' }))
+  fireEvent.click(screen.getByRole('menuitem', { name: 'fold the map' }))
   expect(map().hidden).toBe(true)
   fireEvent.click(screen.getByRole('button', { name: /^Plinky$/ }))
   expect(screen.getByRole('button', { name: 'close Plinky' })).toBeTruthy()
@@ -658,6 +662,6 @@ test('the map folds to a row of stages while one is open', () => {
   expect(map().hidden).toBe(false)
   fireEvent.click(screen.getByRole('button', { name: 'Clatter settings' }))
   expect(map().hidden).toBe(true)
-  fireEvent.click(screen.getByRole('button', { name: 'show the map' }))
+  fireEvent.click(screen.getByRole('button', { name: 'show map' }))
   expect(map().hidden).toBe(false)
 })

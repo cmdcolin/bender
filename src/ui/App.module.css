@@ -279,7 +279,8 @@
   }
   .header {
     order: -1;
-    padding-inline: var(--space-md);
+    /* The panel's own, so the rows share its edges. */
+    padding-inline: var(--space-lg);
     scrollbar-gutter: auto;
     background: var(--surface);
     border-bottom: 1px solid var(--border);

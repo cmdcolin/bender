@@ -28,8 +28,8 @@ combination or a stage and drag. **bench** goes back, on the same board.
 
 [![The signal path map: power supply, the machines, mix bus, a pedal and output.](../public/guide/guide-map.jpg)](https://cmdcolin.github.io/bender/app/#p=UHgzZKQCeA&v=3 'open this in the app')
 
-Click a box on the map to open its knobs. **+ add a stage** puts more on the
-board.
+Click a box on the map to open its knobs. **stages ▾** under the map puts more
+on the board.
 
 ## Plinky
 
@@ -50,7 +50,7 @@ soft hit), off. **Wander** lets the beat stray by itself.
 
 ## More machines
 
-From **add instrument**.
+From **add ▾** over the instruments.
 
 ### Glint, a two-operator FM chip
 
@@ -84,7 +84,7 @@ its line on the piano roll, or press **rec** and play it in.
 
 ### Prattle, a talking toy's speech chip
 
-From **+ add a stage** on the map.
+From **stages ▾** under the map.
 
 [![Prattle's panel: the phrase it holds, a phrase box, word chips and Struck by.](../public/guide/guide-prattle.jpg)](https://cmdcolin.github.io/bender/app/#p=AAAvtAEArAIB7AIOkKIEAcSIAQCQIGF8A5gCAm6rAYQIL5CiBAEAXbAJXwIAWgTIAQMAABBpAocCKHXAAgIGBQQAMgUKAAICTAAIACgAfgBCABoAfgBOABwAOgB-&v=3 'open this in the app')
 
@@ -114,7 +114,7 @@ doing what.
 
 ![Two pedals, Ricochet and Boing, joined by a cord.](../public/guide/guide-pedals.jpg)
 
-**add pedal** adds effects. Drag a cord's jack to reorder them.
+**add ▾** also adds effects. Drag a cord's jack to reorder them.
 
 [![Clatter's jack menu, with Ember patched onto Clatter alone.](../public/guide/guide-jacks.jpg)](https://cmdcolin.github.io/bender/app/#p=AAAvqgEApAIB1AIOkKIEAcSIAQCQIACECOICbgACP-gHXwIAvgEAjAEARgCCAQCgAQDIAQGMAQEEABcaAgIXARcAAAEXAREAFwEXARsBFwAAOgICgIgBAYBAmwIG&v=3 'open this in the app')
 

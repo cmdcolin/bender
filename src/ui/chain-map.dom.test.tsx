@@ -5,7 +5,6 @@ import { expect, test, vi } from 'vitest'
 import { engine } from '../engine/engine.ts'
 import { App } from './App.tsx'
 import { StageBar } from './ChainMap.tsx'
-import { GROUPS } from './controls/index.ts'
 import { setMorph } from './morph.ts'
 import './testDom.ts'
 
@@ -113,6 +112,13 @@ test('the supply bar reads the rail: amber holds 1.5 s past a sag, red on a rebo
   vi.useRealTimers()
 })
 
+const press = (name: string | RegExp) =>
+  fireEvent.click(screen.getByRole('button', { name }))
+const stagesPage = (page: 'add a stage ▸' | 'take off a stage ▸') => {
+  press('stages ▾')
+  fireEvent.click(screen.getByRole('menuitem', { name: page }))
+}
+
 const doorsOnMap = () =>
   new Set(
     [...map().querySelectorAll('[data-door]')].map(d =>
@@ -123,14 +129,14 @@ const doorsOnMap = () =>
 test('a stock board draws the two toys and the path out, and lists the rest to add', () => {
   render(<App />)
   expect(doorsOnMap().has('Ring mod')).toBe(false)
-  fireEvent.click(screen.getByRole('button', { name: '+ add a stage' }))
+  stagesPage('add a stage ▸')
   expect(screen.getByRole('menuitem', { name: 'Ring mod' })).toBeTruthy()
   expect(screen.queryByRole('menuitem', { name: 'Plinky' })).toBeNull()
 })
 
 test('the add menu names a renamed stage’s old name beside the new one', () => {
   render(<App />)
-  fireEvent.click(screen.getByRole('button', { name: '+ add a stage' }))
+  stagesPage('add a stage ▸')
   const glint = screen.getByRole('menuitem', { name: /^Glint ?\(fm chip\)$/ })
   expect(screen.getByRole('menuitem', { name: 'Ring mod' })).toBeTruthy()
   fireEvent.click(glint)
@@ -156,7 +162,7 @@ test('a wire that sets one knob opens its stage and lights that row', async () =
 
 test('adding a stage opens it and puts it on the map', () => {
   render(<App />)
-  fireEvent.click(screen.getByRole('button', { name: '+ add a stage' }))
+  stagesPage('add a stage ▸')
   fireEvent.click(screen.getByRole('menuitem', { name: 'Ring mod' }))
   expect(doorsOnMap().has('Ring mod')).toBe(true)
   fireEvent.click(screen.getByRole('button', { name: 'close Ring mod' }))
@@ -165,16 +171,17 @@ test('adding a stage opens it and puts it on the map', () => {
 
 test('the add menu stays open for a second stage and shuts on a press elsewhere', () => {
   render(<App />)
-  fireEvent.click(screen.getByRole('button', { name: '+ add a stage' }))
+  stagesPage('add a stage ▸')
   fireEvent.click(screen.getByRole('menuitem', { name: 'Ring mod' }))
   expect(screen.queryByRole('menuitem', { name: 'Ring mod' })).toBeNull()
-  const next = screen.getAllByRole('menuitem')[0]!
+  // The first row is the way back.
+  const next = screen.getAllByRole('menuitem')[1]!
   const name = next.textContent.replace(/ \(.*\)$/, '')
   fireEvent.click(next)
   expect(doorsOnMap().has('Ring mod')).toBe(true)
   expect(doorsOnMap().has(name)).toBe(true)
   fireEvent.pointerDown(document.body)
-  expect(screen.queryByRole('menu', { name: 'add a stage' })).toBeNull()
+  expect(screen.queryByRole('menu', { name: 'stages' })).toBeNull()
 })
 
 test('the take-off menu lists the stages on the board and takes one off', async () => {
@@ -185,7 +192,7 @@ test('the take-off menu lists the stages on the board and takes one off', async 
   })
   await act(() => new Promise(r => setTimeout(r, 150)))
   expect(doorsOnMap().has('Ring mod')).toBe(true)
-  fireEvent.click(screen.getByRole('button', { name: '− take off' }))
+  stagesPage('take off a stage ▸')
   expect(screen.queryByRole('menuitem', { name: 'Mix bus' })).toBeNull()
   expect(screen.queryByRole('menuitem', { name: 'Output' })).toBeNull()
   fireEvent.click(screen.getByRole('menuitem', { name: 'Ring mod' }))
@@ -215,14 +222,11 @@ test('take off turns the stage down and takes it off the map', async () => {
   expect(doorsOnMap().has('Ring mod')).toBe(false)
 })
 
-test('the take-off menu starts shut when its list comes back after emptying', () => {
-  const on = GROUPS.filter(g => g.name === 'Wraith' || g.name === 'Ring mod')
-  const props = { off: [], open: null, onOpen: () => {}, seconds: 0 }
-  const { rerender } = render(<StageBar on={on} {...props} />)
-  fireEvent.click(screen.getByRole('button', { name: '− take off' }))
-  expect(screen.queryByRole('menu')).not.toBeNull()
-  rerender(<StageBar on={[]} {...props} />)
-  expect(screen.queryByRole('button', { name: '− take off' })).toBeNull()
-  rerender(<StageBar on={on} {...props} />)
-  expect(screen.queryByRole('menu')).toBeNull()
+test('the stages menu offers no take off with nothing to take off', () => {
+  const props = { on: [], off: [], open: null, onOpen: () => {}, seconds: 0 }
+  render(<StageBar {...props} />)
+  press('stages ▾')
+  expect(
+    screen.queryByRole('menuitem', { name: 'take off a stage ▸' }),
+  ).toBeNull()
 })

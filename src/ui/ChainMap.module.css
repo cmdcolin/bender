@@ -11,8 +11,14 @@
   padding: var(--space-xs) 0 var(--space-sm);
 }
 
+.end {
+  display: flex;
+  gap: var(--space-sm);
+  margin-left: auto;
+}
+
 .add {
-  composes: chip from './button.module.css';
+  composes: solid from './button.module.css';
 }
 
 .placeGroup {

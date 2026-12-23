@@ -1,7 +1,7 @@
 .switch {
-  composes: outline from './button.module.css';
+  composes: solid from './button.module.css';
 }
 
 .switchOn {
-  composes: outlineChosen from './button.module.css';
+  composes: solidChosen from './button.module.css';
 }

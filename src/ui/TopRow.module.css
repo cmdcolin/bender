@@ -1,21 +1,38 @@
-/* The gap under the row is the header's. */
-.row {
-  align-items: center;
+/* The gap under the row is the header's. Four even columns that stop growing
+   past a phone's width: the first three sit together at the left and the board
+   menu keeps the right edge. */
+div.row {
+  --col: calc((100% - 3 * var(--space-sm)) / 4);
+  flex-wrap: nowrap;
+  column-gap: var(--space-sm);
   margin-bottom: var(--space-xs);
 }
 
-/* `randomize` takes what the other buttons leave, so the row ends on both of
-   the panel's edges. */
-.roll {
-  flex: 1;
+.row > div {
+  flex: none;
+  flex-wrap: nowrap;
+  width: min(var(--col), 124px);
+  min-width: 0;
 }
 
-.wide {
-  flex: 1;
+.row > div > *,
+.cell > button {
+  flex: 1 1 0;
+  min-width: 0;
 }
 
-.row .wide {
-  padding-inline: var(--space-md);
+.row button {
+  padding-inline: 0;
+}
+
+/* A phone's columns are too even for the longest words. */
+@media (max-width: 420px) {
+  .row > div:first-child {
+    width: calc(var(--col) * 1.16);
+  }
+  .row > div:nth-child(2) {
+    width: calc(var(--col) * 0.84);
+  }
 }
 
 .shown {
@@ -34,43 +51,25 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Two buttons sharing an edge. */
-.pair {
+/* The stop and the caret beside it, sharing an edge. */
+.cell {
   display: flex;
-  flex: 1;
+  min-width: 0;
 }
 
-.pair > button,
-.cell > button {
-  flex: 1 1 auto;
-}
-
-.pair > button:not(:first-child),
 .cell > button:not(:first-child) {
   margin-left: -1px;
   border-top-left-radius: 0;
   border-bottom-left-radius: 0;
 }
 
-.pair > button:not(:last-child),
 .cell > button:not(:last-child) {
   border-top-right-radius: 0;
   border-bottom-right-radius: 0;
 }
 
-.sizer {
-  composes: solid from './button.module.css';
-  visibility: hidden;
-}
-
-.cell {
-  position: absolute;
-  inset: 0;
-  display: flex;
-}
-
 .cell > button:not(:only-child):last-child {
-  flex: none;
+  flex: 0 0 var(--ctl-h);
 }
 
 .flight {
@@ -89,31 +88,4 @@
 
 .over {
   position: relative;
-}
-
-/* A drift or the arc adds a button, which a phone has no width for, so presets
-   and the board menu take a line of their own and fill it. */
-@media (max-width: 760px) {
-  .crowded > div:last-child {
-    flex-basis: 100%;
-  }
-  .crowded > div:last-child > * {
-    flex: 1;
-  }
-}
-
-/* Tight, so the row stays on one line of a 390px phone, and of the desktop
-   panel while the arc is up. */
-div.row {
-  column-gap: var(--space-xs);
-}
-
-.row .sizer {
-  padding-inline: 5px;
-}
-
-@media (pointer: coarse) {
-  .row button {
-    padding-inline: 5px;
-  }
 }

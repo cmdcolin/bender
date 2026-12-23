@@ -25,12 +25,21 @@ beforeEach(() => {
 
 const machine = (name: string) => screen.getByRole('group', { name })
 const group = (name: string) => screen.queryByRole('group', { name })
-const addInstrument = () =>
-  screen.getByRole('button', { name: /^add instrument/ })
+const addButton = () => screen.getByRole('button', { name: 'add ▾' })
+// The menu lists instruments and pedals; these are the instruments in it.
+const instrumentItems = () =>
+  screen
+    .queryAllByRole('menuitem')
+    .filter(item =>
+      (INSTRUMENTS as readonly string[]).includes(
+        item.textContent.replace(/ \(.*\)$/, ''),
+      ),
+    )
 const addAll = () => {
-  fireEvent.click(addInstrument())
-  for (let item; (item = screen.queryAllByRole('menuitem')[0]);)
-    fireEvent.click(item)
+  fireEvent.click(addButton())
+  for (let item; (item = instrumentItems()[0]);) fireEvent.click(item)
+  // The pedals are still on offer, so the menu stays up until dismissed.
+  fireEvent.keyDown(window, { key: 'Escape' })
 }
 const putAway = (stage: string) =>
   fireEvent.click(screen.getByRole('button', { name: `put away ${stage}` }))
@@ -45,11 +54,11 @@ test('the toy and the kit show alone while the other three have no level', () =>
   expect(screen.getAllByRole('button', { name: /^put away / })).toHaveLength(2)
 })
 
-test('putting away the toy keyboard hides it and Add instrument brings it back', () => {
+test('putting away the toy keyboard hides it and add brings it back', () => {
   render(<Instruments seconds={0} onOpen={() => {}} />)
   putAway('Plinky')
   expect(group('plinky')).toBeNull()
-  fireEvent.click(addInstrument())
+  fireEvent.click(addButton())
   fireEvent.click(screen.getByRole('menuitem', { name: /^Plinky/ }))
   expect(group('plinky')).not.toBeNull()
 })
@@ -68,22 +77,20 @@ test('every machine added has a ⋯ menu', () => {
   )
 })
 
-test('Add instrument names each machine with what it is and lays out the pick', () => {
+test('add names each machine with what it is and lays out the pick', () => {
   render(<Instruments seconds={0} onOpen={() => {}} />)
-  fireEvent.click(addInstrument())
-  expect(screen.getAllByRole('menuitem').map(item => item.textContent)).toEqual(
-    [
-      'Glint (FM synth)',
-      'Parlor (home keyboard)',
-      'Growler (mono synth)',
-      'Howler (lead synth)',
-      'Prattle (speech chip)',
-      'Spool (tape loop)',
-      'Layercake (four-track)',
-      'Sheet (struck metal)',
-      'Bottle (glass bottle)',
-    ],
-  )
+  fireEvent.click(addButton())
+  expect(instrumentItems().map(item => item.textContent)).toEqual([
+    'Glint (FM synth)',
+    'Parlor (home keyboard)',
+    'Growler (mono synth)',
+    'Howler (lead synth)',
+    'Prattle (speech chip)',
+    'Spool (tape loop)',
+    'Layercake (four-track)',
+    'Sheet (struck metal)',
+    'Bottle (glass bottle)',
+  ])
   fireEvent.click(screen.getByRole('menuitem', { name: /^Glint/ }))
   expect(group('glint')).not.toBeNull()
   expect(bench.get().instruments).toEqual(['Glint'])
@@ -93,7 +100,7 @@ test('Add instrument names each machine with what it is and lays out the pick', 
 test('adding a machine with its level down brings the level up to sound', () => {
   render(<Instruments seconds={0} onOpen={() => {}} />)
   expect(engine.controls.get().monoLevel).toBe(0)
-  fireEvent.click(addInstrument())
+  fireEvent.click(addButton())
   fireEvent.click(screen.getByRole('menuitem', { name: /^Growler/ }))
   expect(engine.controls.get().monoLevel).toBe(0.6)
   expect(
@@ -106,13 +113,12 @@ test('adding a machine with its level down brings the level up to sound', () => 
 test('closing a machine hides it and the menu offers it again', () => {
   render(<Instruments seconds={0} onOpen={() => {}} />)
   addAll()
-  expect(screen.queryByRole('button', { name: /^add instrument/ })).toBeNull()
   putAway('Glint')
   expect(group('glint')).toBeNull()
-  fireEvent.click(addInstrument())
-  expect(screen.getAllByRole('menuitem').map(item => item.textContent)).toEqual(
-    ['Glint (FM synth)'],
-  )
+  fireEvent.click(addButton())
+  expect(instrumentItems().map(item => item.textContent)).toEqual([
+    'Glint (FM synth)',
+  ])
 })
 
 test('randomize rolls that machine and leaves the others where they were', () => {
@@ -230,7 +236,7 @@ test('a machine pulled down to no level stays on the bench', () => {
 test('no pedal sits on the bench until it is added from the menu', () => {
   render(<Instruments seconds={0} onOpen={() => {}} />)
   expect(group('gnash')).toBeNull()
-  fireEvent.click(screen.getByRole('button', { name: /^add pedal/ }))
+  fireEvent.click(screen.getByRole('button', { name: 'add ▾' }))
   fireEvent.click(screen.getByRole('menuitem', { name: /^Gnash/ }))
   expect(group('gnash')).not.toBeNull()
   expect(group('ember')).toBeNull()
@@ -239,32 +245,30 @@ test('no pedal sits on the bench until it is added from the menu', () => {
 test('adding a bypassed pedal from the menu switches it back on', () => {
   engine.controls.set({ ...DEFAULT_CONTROLS, echoMute: 1, echoLevel: 0.4 })
   render(<Instruments seconds={0} onOpen={() => {}} />)
-  fireEvent.click(screen.getByRole('button', { name: /^add pedal/ }))
+  fireEvent.click(screen.getByRole('button', { name: 'add ▾' }))
   fireEvent.click(screen.getByRole('menuitem', { name: /^Ricochet/ }))
   expect(engine.controls.get().echoMute).toBe(0)
   expect(engine.controls.get().echoLevel).toBeCloseTo(0.4)
 })
 
-test('Add pedal groups every pedal by sound, names it with what it is, benches the pick and brings its mix up', () => {
+test('add groups every pedal by sound, names it with what it is, benches the pick and brings its mix up', () => {
   render(<Instruments seconds={0} onOpen={() => {}} />)
-  fireEvent.click(screen.getByRole('button', { name: /^add pedal/ }))
-  expect(
-    [...screen.getByRole('menu').children].map(el => el.textContent),
-  ).toEqual([
-    'Dirt',
+  fireEvent.click(screen.getByRole('button', { name: 'add ▾' }))
+  const rows = [...screen.getByRole('menu').children].map(el => el.textContent)
+  expect(rows[0]).toBe('instruments')
+  expect(rows.slice(rows.indexOf('pedals'))).toEqual([
+    'pedals',
     'Gnash (stompbox)',
     'Clipper (distortion)',
     'Crusher (bit crusher)',
     'Codec (lossy codec)',
     'Radio (FM broadcast)',
     'Ember (tube amp)',
-    'Echo and space',
     'Wraith (tape delay)',
     'Ricochet (delay pedal)',
     'Boing (spring reverb)',
     'Rack verb (digital reverb)',
     'Chorale (ensemble)',
-    'Pitch and tone',
     'Octave (octave sub and up)',
     'Freq shifter (frequency shifter)',
     'Ring mod (ring modulator)',
@@ -286,11 +290,11 @@ const chainOf = (...ids: number[]) => {
 }
 
 const addSocketed = (name: RegExp) => {
-  fireEvent.click(screen.getByRole('button', { name: /^add pedal/ }))
+  fireEvent.click(screen.getByRole('button', { name: 'add ▾' }))
   fireEvent.click(screen.getByRole('menuitem', { name }))
 }
 
-test('Add pedal slots a socketed pick into the first empty socket, brings its mix up and puts its face on the bench', () => {
+test('add slots a socketed pick into the first empty socket, brings its mix up and puts its face on the bench', () => {
   chainOf(1)
   engine.set('octMix', 0)
   render(<Instruments seconds={0} onOpen={() => {}} />)
@@ -306,14 +310,14 @@ test('Add pedal slots a socketed pick into the first empty socket, brings its mi
   expect(screen.queryByRole('menuitem', { name: /^Octave/ })).toBeNull()
 })
 
-test('Add pedal with all six sockets full trades out the last one', () => {
+test('add with all six sockets full trades out the last one', () => {
   chainOf(1, 2, 3, 4, 5, 6)
   render(<Instruments seconds={0} onOpen={() => {}} />)
   addSocketed(/^Octave/)
   expect(engine.controls.get().bendSlot5).toBe(8)
 })
 
-test('Add pedal lists a socketed pedal at mix 0 and brings it up where it sits', () => {
+test('add lists a socketed pedal at mix 0 and brings it up where it sits', () => {
   chainOf(0, 8)
   engine.set('octMix', 0)
   render(<Instruments seconds={0} onOpen={() => {}} />)
@@ -327,9 +331,13 @@ test('Add pedal lists a socketed pedal at mix 0 and brings it up where it sits',
 
 test('every socketed pedal has a face', () => {
   render(<Instruments seconds={0} onOpen={() => {}} />)
-  fireEvent.click(screen.getByRole('button', { name: /^add pedal/ }))
-  for (let item; (item = screen.queryAllByRole('menuitem')[0]);)
-    fireEvent.click(item)
+  fireEvent.click(screen.getByRole('button', { name: 'add ▾' }))
+  for (const { group: name } of BENDS)
+    fireEvent.click(
+      screen.getByRole('menuitem', {
+        name: new RegExp(`^${name} \\(`),
+      }),
+    )
   expect(bench.get().bends.toSorted()).toEqual(
     BENDS.map(b => b.group).toSorted(),
   )
@@ -497,21 +505,27 @@ test('Wraith’s face trades its Time slider for the sync dropdown', () => {
 test('the stage panel of a pedal puts it on the bench and takes it off', () => {
   const verb = GROUPS.find(g => g.name === 'Boing')!
   render(<OpenGroup group={verb} onClose={() => {}} seconds={0} />)
-  const toggle = screen.getByRole('button', { name: 'bench' })
-  fireEvent.click(toggle)
+  const row = () => {
+    fireEvent.click(screen.getByRole('button', { name: 'more for Boing' }))
+    return screen.getByRole('menuitemcheckbox', { name: 'on the bench' })
+  }
+  fireEvent.click(row())
   expect(bench.get().pedals).toEqual(['Boing'])
-  expect(toggle.getAttribute('aria-pressed')).toBe('true')
-  fireEvent.click(toggle)
+  const on = row()
+  expect(on.getAttribute('aria-checked')).toBe('true')
+  fireEvent.click(on)
   expect(bench.get().pedals).toEqual([])
 })
 
-test('the mic stage panel opens the mic from its header', () => {
+test('the mic stage panel offers to open the mic, and says when it is open', () => {
   const mic = GROUPS.find(g => g.name === 'Mic')!
   render(<OpenGroup group={mic} onClose={() => {}} seconds={0} />)
-  const toggle = screen.getByRole('button', { name: 'open mic' })
-  expect(toggle.getAttribute('aria-pressed')).toBe('false')
+  fireEvent.click(screen.getByRole('button', { name: 'more for Mic' }))
+  const row = screen.getByRole('menuitemcheckbox', { name: 'open mic' })
+  expect(row.getAttribute('aria-checked')).toBe('false')
   act(() => engine.micOn.set(true))
-  expect(toggle.getAttribute('aria-pressed')).toBe('true')
+  expect(row.getAttribute('aria-checked')).toBe('true')
+  expect(screen.getByText('mic open')).toBeTruthy()
   act(() => engine.micOn.set(false))
 })
 
@@ -533,7 +547,7 @@ test('an instrument stage panel has no bench toggle', () => {
 
 test('the instruments brought up are stored for the next load', () => {
   render(<Instruments seconds={0} onOpen={() => {}} />)
-  fireEvent.click(addInstrument())
+  fireEvent.click(addButton())
   fireEvent.click(screen.getByRole('menuitem', { name: /^Glint/ }))
   expect(parseBench(localStorage.getItem('bender.bench'))).toEqual({
     instruments: ['Glint'],
@@ -582,13 +596,17 @@ test('the piano roll stays out of the listed toy keyboard panel until it is show
   fireEvent.click(screen.getByRole('button', { name: 'all settings' }))
   expect(screen.queryByRole('application', { name: /roll/i })).toBeNull()
   const before = document.body.innerHTML
-  const toggle = screen.getByRole('button', { name: 'show piano roll' })
-  fireEvent.click(toggle)
+  const toggle = () => {
+    fireEvent.click(screen.getByRole('button', { name: 'more for Plinky' }))
+    fireEvent.click(
+      screen.getByRole('menuitemcheckbox', { name: 'show piano roll' }),
+    )
+  }
+  toggle()
   expect(bench.get().roll).toBe(true)
   expect(bench.get().grid).toBe(false)
-  expect(toggle.getAttribute('aria-pressed')).toBe('true')
   expect(document.body.innerHTML).not.toBe(before)
-  fireEvent.click(toggle)
+  toggle()
   expect(bench.get().roll).toBe(false)
   expect(document.body.innerHTML).toBe(before)
 })
@@ -597,7 +615,10 @@ test('show drum pattern stages a closed kit and leaves the panel without a grid'
   bench.set({ ...bench.get(), grid: false, closed: ['Clatter'] })
   const kit = GROUPS.find(g => g.name === 'Clatter')!
   render(<OpenGroup group={kit} onClose={() => {}} seconds={0} />)
-  fireEvent.click(screen.getByRole('button', { name: 'show drum pattern' }))
+  fireEvent.click(screen.getByRole('button', { name: 'more for Clatter' }))
+  fireEvent.click(
+    screen.getByRole('menuitemcheckbox', { name: 'show drum pattern' }),
+  )
   expect(bench.get().grid).toBe(true)
   expect(bench.get().roll).toBe(false)
   expect(bench.get().closed).toEqual([])

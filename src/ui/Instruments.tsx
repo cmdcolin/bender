@@ -24,7 +24,7 @@ import { wireOn } from './micWiring.ts'
 import { LeadKeys, MonoKeys } from './MonoKeys.tsx'
 import { PatchSwitch } from './PatchSwitch.tsx'
 import { PcmKeys } from './PcmKeys.tsx'
-import { AddPedal } from './Pedals.tsx'
+import { usePedalChoices } from './Pedals.tsx'
 import { PrattleFace } from './PrattleFace.tsx'
 import { effectsOut, layout, sounding, unfold, wake } from './quiet.ts'
 import { SheetFace } from './SheetFace.tsx'
@@ -186,21 +186,24 @@ export function Instruments({
     }
   }
 
-  const choices = BENCH_MACHINES.filter(m => !onBench(m.name)).map(m => ({
-    stage: m.name,
-    kind: m.kind,
-  }))
+  const pedalMenu = usePedalChoices()
+  const instrumentChoices = BENCH_MACHINES.filter(m => !onBench(m.name)).map(
+    m => ({ stage: m.name, kind: m.kind, section: 'instruments' }),
+  )
 
   return (
     <>
       <div className={styles.bar}>
         <AddMenu
           className={styles.add}
-          text="add instrument"
-          choices={choices}
-          onPick={bringUp}
+          text="add"
+          choices={[...instrumentChoices, ...pedalMenu.choices]}
+          onPick={stage =>
+            instrumentChoices.some(c => c.stage === stage)
+              ? bringUp(stage)
+              : pedalMenu.bringUp(stage)
+          }
         />
-        <AddPedal />
         <MicMenu className={styles.add} />
         <BendKeysSwitch />
         <SourceMetersSwitch />

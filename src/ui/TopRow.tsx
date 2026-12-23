@@ -13,18 +13,12 @@ import row from './TopRow.module.css'
 import type { MorphSeconds } from './morph.ts'
 import type { VoiceFlash } from './useSavedVoices.ts'
 
-// Every label the board cell can show is laid out hidden in one grid cell, so
-// the cell keeps the width of the widest and the row holds still when a morph
-// starts or a save answers.
-// The caret on each stands for the one beside the stop button.
-const CELL_LABELS = ['board ✓', 'stop here ▾', 'on the one ▾', 'in 16 bars ▾']
-
 const ARC_HELP =
   'The board is swinging between the board you set and a wild twin of it, and this is how far into the twin it stands. Press for the arc’s controls under Output.'
 
-// The row of actions on the board: roll one, walk back and forth, the presets
-// and the board menu. What is running or waiting shows here with every menu
-// shut.
+// The row of actions on the board, in four columns: roll one, walk back and
+// forth, the presets and the board menu. What is running or waiting on the
+// board shows here with every menu shut.
 export function TopRow(
   props: BoardMenuProps & {
     drifting: boolean
@@ -34,12 +28,9 @@ export function TopRow(
   },
 ) {
   const { seconds } = props
-  const arcing = useControlValue('arcDepth') > 0
   return (
-    <div
-      className={`${styles.bar} ${row.row} ${props.drifting || arcing ? row.crowded : ''}`}
-    >
-      <div className={`${styles.group} ${row.roll}`}>
+    <div className={`${styles.bar} ${row.row}`}>
+      <div className={styles.group}>
         <Randomize
           seconds={seconds}
           drifting={props.drifting}
@@ -47,8 +38,7 @@ export function TopRow(
         />
       </div>
       <History seconds={seconds} />
-      <ArcReadout onPress={props.onArc} />
-      <div className={`${styles.group} ${styles.history}`}>
+      <div className={styles.group}>
         <Tip text="Named boards to jump to. Drag one sideways to stop part way there.">
           <button
             className={props.presetsShown ? row.shown : styles.btn}
@@ -58,6 +48,8 @@ export function TopRow(
             presets
           </button>
         </Tip>
+      </div>
+      <div className={`${styles.group} ${styles.history}`}>
         <BoardCell {...props} />
       </div>
     </div>
@@ -72,30 +64,36 @@ function Randomize(props: {
 }) {
   if (props.drifting)
     return (
-      <div className={row.pair}>
-        <Tip text="Stop drifting and keep the board wherever it has got to.">
-          <button className={row.running} onClick={() => engine.stopDrift()}>
-            stop drifting
-          </button>
-        </Tip>
-        <Tip text="Stop drifting and go back to where it was ten seconds ago.">
-          <button
-            className={styles.btn}
-            onClick={() => engine.driftBack(10, props.seconds)}
-          >
-            back 10s
-          </button>
-        </Tip>
-      </div>
+      <Tip text="Stop drifting and keep the board wherever it has got to.">
+        <button className={row.running} onClick={() => engine.stopDrift()}>
+          stop drifting
+        </button>
+      </Tip>
     )
   return (
     <Tip text={BLIND.blurb}>
       <button
-        className={`${styles.btn} ${row.wide}`}
+        className={styles.btn}
         onClick={() => BLIND.run(props.seconds, props.onLanded)}
       >
         <ShuffleMark />
         {BLIND.label}
+      </button>
+    </Tip>
+  )
+}
+
+// In the title row while the board drifts: it is pressed while listening, and
+// the row of actions has no column to spare.
+export function DriftBack({ seconds }: { seconds: MorphSeconds }) {
+  if (!useStoreValue(engine.drifting)) return null
+  return (
+    <Tip text="Stop drifting and go back to where it was ten seconds ago.">
+      <button
+        className={styles.btn}
+        onClick={() => engine.driftBack(10, seconds)}
+      >
+        back 10s
       </button>
     </Tip>
   )
@@ -128,8 +126,8 @@ function History({ seconds }: { seconds: MorphSeconds }) {
   )
 }
 
-// Only while the arc is running.
-function ArcReadout(props: { onPress: (from: HTMLElement) => void }) {
+// In the title row, only while the arc is running.
+export function ArcReadout(props: { onPress: (from: HTMLElement) => void }) {
   const depth = useControlValue('arcDepth')
   const at = useSyncExternalStore(engine.meter.subscribe, () =>
     Math.round(engine.meter.get().arc * 100),
@@ -171,11 +169,6 @@ function BoardCell(
   const flash = props.saveFlash
   return (
     <span className={styles.morphSlot}>
-      {CELL_LABELS.map(label => (
-        <span className={row.sizer} key={label} aria-hidden>
-          {label}
-        </span>
-      ))}
       <span className={row.cell}>
         {held !== null ? (
           <Waiting tick={held.tick} />
