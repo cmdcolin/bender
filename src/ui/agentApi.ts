@@ -106,7 +106,7 @@ export const GUIDE_MAX_CHARS = 900
 
 const GUIDE = {
   read: `Reading the board. bender.summary() reports whether audio is running, what is playing, the preset, how many controls differ from their defaults, and the undo depth. bender.board() lists each changed control as a row with its key, value, group and default, plus the melody lanes and drum rows as text. Search before guessing keys. bender.find('delay feedback') ranks controls by key, label, group and help text and returns up to 8 rows with ranges; find('tape delay', 20) returns more, and find() with no argument lists the groups. A row marked mix or level belongs to the control that makes its stage audible, and the stage adds nothing while that control is at 0. bender.describe('chipStarve') returns one control's range, step, unit, choices and help. await bender.heard() lists what the arc or a cue holds off the board and each bay wire's push. bender.guide('route') puts effects on machines.`,
-  change: `Changing controls. bender.set({ chipStarve: 0.8, chipTone: 'reed' }), or set('chipStarve', 0.8) for one, accepts numbers, choice names and unique prefixes of them, and returns four lists. applied names what changed, adjusted lists values clamped to the range or rounded to the step, unknown lists unknown keys with the closest real ones, and failed lists values set could not read; set leaves those controls unchanged. Seconds as a second argument, or { bars: 8 } at the kit's tempo, glide the controls there; set returns at once, so listen in a later call. Each call adds one undo step, and bender.undo() and bender.redo() walk them. bender.presets('word') lists presets, bender.load('dying toy') loads one, and bender.reset() restores the defaults; load and reset glide the same way. bender.say('the kick drops') labels the changes the page lists for a listener.`,
+  change: `Changing controls. bender.set({ chipStarve: 0.8, chipTone: 'reed' }), or set('chipStarve', 0.8) for one, accepts numbers, choice names and unique prefixes of them, and returns four lists. applied names what changed, adjusted lists values clamped to the range or rounded to the step, unknown lists unknown keys with the closest real ones, and failed lists values set could not read; set leaves those controls unchanged. Seconds as a second argument, or { bars: 8 } at the kit's tempo, glide the controls there; set returns at once, so listen in a later call. Each call adds one undo step, and bender.undo() and bender.redo() walk them. bender.presets('word') lists presets, bender.load('dying toy') loads one, and bender.reset() restores the starting board; load and reset glide the same way. bender.say('the kick drops') labels the changes the page lists for a listener.`,
   music: `Writing music. bender.tune('C4 E4 G4 ~ . C5') writes the melody memory, one token a step, up to 32: a note name from C2 to C#7, a dot for a rest, or a tilde to hold. It also switches the chip to the memory, at tuneRate steps a second. An array of up to three strings writes one lane each. Glint, Parlor, Growler and Howler follow it on fm-, pcm-, mono- and leadKeyGate; 'lane 1' to 'lane 3' follow one lane, and tuneLift keeps lanes off Plinky. bender.drums({ kick: 'x...x...', hat: '..x...x.' }) writes the named rows: kick, snare, hat, clap, tom, bell, open hat, cymbal and accent. x is a hit, ? a hit with probability drumChance, . a rest. Each character is a sixteenth, so a beat is four. A row's length sets its loop, an empty string clears it, and rows left out keep theirs. bpm: 130 sets the tempo. bender.guide('drums') covers Euclid rows, ratchets, nudges, faults and bar conditions.`,
   drums: `More drums. In a row, a g is a ghost, a hit struck soft. x(3,8) is a Euclidean row of 3 hits over 8 steps (x(3,8,2) turns it by 2), and [xxx] strikes one step three times as a ratchet on that column. The rows ratchet ('..3...2.'), nudge (twelfths late, '....6...'), retrig (1 to 9: roll, growl, scream, 20 to 960 Hz: '....3...') and event (c cut, d drop, b brake, f freeze, r reboot: '............bbbb') take one character a column. 'event every': '4:4' fires the event row on the fourth bar of every four, and 'snare bars': '!4:4' plays a voice row on every bar but the fourth; the conditions are ${CONDS.join(', ')}, and '' or 'off' means every bar. bender.board().drums reads all of these back in the same form. drumWander from 0 to 1 strays the kit off the grid for a bar now and then, and the wander field of bender.listen names the strays it played.`,
   perform: `Performing the kit. bender.drums({ mute: 'kick, open hat' }) silences rows, keeping their steps; mute: '' brings them back. set({ drumHatLevel: 0.5 }) trims one voice; a bay wire on 'hat level' rides it. echo: '............x...' sends hits on those steps into Wraith, the tape delay, turning it up if off. fill: 'on' holds the fill key down. 'step bars' conditions each column, one token apiece: '. . . . . . . . . . . . fill fill fill fill' plays the last beat only while fill is on. A dot plays every bar; the rest are ${STEP_CONDS.slice(1).join(', ')}, and pre plays when the last column with an A:B before it played. bender.move('vary') rewrites the pattern like the panel's buttons: ${DRUM_MOVES.map(m => m.name).join(', ')}. { back: true } shifts backwards and { seed: 7 } repeats a roll. Inside bender.queue these land on the bar.`,
@@ -1187,7 +1187,7 @@ function patchFor(changes: Record<string, Value>) {
 const isPlainObject = (v: unknown) =>
   typeof v === 'object' && v !== null && !Array.isArray(v)
 
-function rawBenderApi() {
+function rawBenderApi(start: Partial<Controls>) {
   return {
     help: HELP,
 
@@ -1442,7 +1442,12 @@ function rawBenderApi() {
 
     reset(glide: Glide = 0) {
       release()
-      land({ ...DEFAULT_CONTROLS }, glide)
+      // Its bypasses are forced, since a morph leaves those as they are.
+      land(
+        { ...DEFAULT_CONTROLS, ...start },
+        glide,
+        new Set(Object.keys(start).filter(isControlKey)),
+      )
       return summary()
     },
 
@@ -1818,13 +1823,15 @@ function rawBenderApi() {
 
 export type RawBenderApi = ReturnType<typeof rawBenderApi>
 
-export const createBenderApi = () => recorded(rawBenderApi())
+/** `start` is what the page's starting board has off stock, for `reset`. */
+export const createBenderApi = (start: Partial<Controls> = {}) =>
+  recorded(rawBenderApi(start))
 
 export type BenderApi = ReturnType<typeof createBenderApi>
 
 /** `preface` opens `help` on a page that has more to script than the board. */
-export function exposeBenderApi(preface = '') {
-  const api = createBenderApi()
+export function exposeBenderApi(preface = '', start: Partial<Controls> = {}) {
+  const api = createBenderApi(start)
   window.bender = preface ? { ...api, help: `${preface} ${api.help}` } : api
   console.info(
     'window.bender is a scripting API for this page: read bender.help, then call bender.summary()',

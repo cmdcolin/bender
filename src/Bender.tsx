@@ -6,7 +6,7 @@ import { loadPhraseLock } from './ui/morph.ts'
 import { stampLocal } from './ui/prefs.ts'
 import { keepRunState } from './ui/runState.ts'
 import { boardFromLocation, isSceneHash, shelfFromHash } from './ui/share.ts'
-import { startFresh } from './ui/starterBoard.ts'
+import { STARTER_BOARD, startFresh } from './ui/starterBoard.ts'
 import './theme.css'
 
 // A url that names a board sets the board up, and stops there. It used to press
@@ -31,7 +31,7 @@ const returning = keepRunState()
 if (!shared && !returning) startFresh()
 
 loadPhraseLock()
-exposeBenderApi()
+exposeBenderApi('', STARTER_BOARD)
 
 // A board somebody sent is one this tab has not seen: the overlay that says
 // where to press goes up for that, and not for your own reload. The hash alone

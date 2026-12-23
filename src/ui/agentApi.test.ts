@@ -2,6 +2,7 @@
 import { expect, test, vi } from 'vitest'
 
 import { DEFAULT_CONTROLS } from '../controls.ts'
+import { CYCLE } from '../drums.ts'
 import { DEST } from '../dsp/modbus.ts'
 import { YOURS } from '../dsp/stages/roms.ts'
 import { N_BANDS } from '../dsp/util/bandMeter.ts'
@@ -14,6 +15,7 @@ import { createBenderApi, GUIDE_MAX_CHARS } from './agentApi.ts'
 import { compareReadings } from './agentCompare.ts'
 import { sliderFor } from './controls/index.ts'
 import { boardFromUrl } from './share.ts'
+import { STARTER_BOARD } from './starterBoard.ts'
 import './testDom.ts'
 
 import type { ToWorklet } from '../engine/messages.ts'
@@ -1343,6 +1345,54 @@ test('a one-off hold in bars starts on the next bar and ends by itself', async (
     expect(on()).toBe(false)
     expect(bender.summary().busy).toBe('idle')
   })
+})
+
+test('a one-off hold still waiting when the board reboots takes the first bar after', async () => {
+  await onTheClock(() => {
+    atTick(4 * 16 + 5)
+    bender.hold({ glitchMix: 1 }, { bars: 1 })
+    const on = () => engine.held.get().has('agent:glitchMix')
+    atTick(CYCLE - 1)
+    expect(on()).toBe(false)
+    atTick(0)
+    expect(on()).toBe(true)
+    expect(bender.summary().busy).toContain('glitchMix (bar 0)')
+    atTick(16)
+    expect(on()).toBe(false)
+    expect(bender.summary().busy).toBe('idle')
+  })
+})
+
+test('a held reboot ends though it keeps the counter on the first step', async () => {
+  await onTheClock(() => {
+    atTick(5)
+    bender.hold('reboot', { bars: 2 })
+    atTick(16)
+    expect(engine.held.get().has('agent:reboot')).toBe(true)
+    atTick(CYCLE - 1)
+    atTick(0)
+    expect(engine.held.get().has('agent:reboot')).toBe(false)
+    expect(bender.summary().busy).toBe('idle')
+  })
+})
+
+test('a repeating hold does not push on the step before a reboot', async () => {
+  await onTheClock(() => {
+    atTick(5)
+    bender.hold({ glitchMix: 1 }, { bars: 1, every: 5 })
+    atTick(CYCLE - 1)
+    expect(engine.held.get().has('agent:glitchMix')).toBe(false)
+    bender.release()
+  })
+})
+
+test('reset goes back to the board its page starts on, bypasses included', () => {
+  bender.set({ echoMute: 0, revMute: 0, crushMix: 0.4 })
+  createBenderApi(STARTER_BOARD).reset()
+  expect(engine.controls.get()).toMatchObject({ ...STARTER_BOARD, crushMix: 0 })
+  bender.set({ echoMute: 0, revMute: 0 })
+  bender.reset()
+  expect(engine.controls.get()).toMatchObject({ monoLevel: 0, echoLevel: 0 })
 })
 
 test('compareReadings says what moved between two readings', () => {

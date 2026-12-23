@@ -7,7 +7,7 @@ import { bench, setBench } from './bench.ts'
 import { onBoard } from './chain-map.ts'
 import { shownOn } from './fitted.ts'
 import { openStage } from './openStage.ts'
-import { startFresh } from './starterBoard.ts'
+import { resetBoard, startFresh, STARTER_BOARD } from './starterBoard.ts'
 
 beforeEach(() => {
   openStage.set(null)
@@ -45,4 +45,15 @@ test('a tab with a bench of its own keeps it', () => {
 test('a fresh tab opens the toy keyboard in the panel', () => {
   startFresh()
   expect(openStage.get()).toBe('Plinky')
+})
+
+test('reset bypasses the delay and reverb again, and leaves the volume', () => {
+  startFresh()
+  engine.patch({ echoMute: 0, revMute: 0, crushMix: 0.4, outGain: -20 })
+  resetBoard(0)
+  expect(engine.controls.get()).toMatchObject({
+    ...STARTER_BOARD,
+    crushMix: 0,
+    outGain: -20,
+  })
 })

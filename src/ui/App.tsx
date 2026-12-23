@@ -58,7 +58,7 @@ import { boardFrom, boardFromUrl, boardHash } from './share.ts'
 import { ShareButton } from './ShareButton.tsx'
 import { PathHint } from './Shelf.tsx'
 import { StageList } from './StageList.tsx'
-import { starterControls } from './starterBoard.ts'
+import { resetBoard } from './starterBoard.ts'
 import { StartOverlay } from './StartOverlay.tsx'
 import { dragging } from './tapeDrop.ts'
 import { Tip } from './Tip.tsx'
@@ -440,7 +440,7 @@ function BoardVerbs({
           className={styles.btn}
           onClick={() => {
             clearAdded()
-            engine.morphTo(starterControls(), seconds)
+            resetBoard(seconds)
           }}
         >
           reset
