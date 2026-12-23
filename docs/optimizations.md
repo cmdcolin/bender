@@ -489,7 +489,6 @@ under the play head.
   voice's filters and noise closure (5 MB/s), screech's `Svf.process` (3 MB/s),
   the stompbox's channel `process` (3.8 MB/s), and a closure the crusher builds
   per conversion.
-- **A modulo on 96,000** every sample in `glitchBuf.ts`.
 - **Opening a stage** is still a 14–20 ms React render, the largest in the app.
   `App` itself subscribes to the open stage, so an open re-renders the header,
   the recorder, the pinned sliders, every keybed and the kit as well as the

@@ -3,8 +3,8 @@
 # What is in the box
 
 A virtual toy keyboard and drum machine on a supply rail you can ruin. It has
-897 knobs and switches in 42 groups, ten bends for six slots, 18 ROM tunes, 208
-presets, 24 stage settings and 132 named cuts. The generator reads everything
+906 knobs and switches in 42 groups, ten bends for six slots, 18 ROM tunes, 214
+presets, 24 stage settings and 143 named cuts. The generator reads everything
 below from the control tables, so the list stays in step with the instrument.
 
 Try it: **https://cmdcolin.github.io/bender/app/**
@@ -38,7 +38,7 @@ grey out. `pnpm diagram` renders it with the same layout the app uses.
   **Random bus fault** under random ▾ draws from the same table.
 - **Ten bends, six slots.** You pick which are on the board and in what order,
   so four always sit out. A mix at zero takes the stage out of the path.
-- **A patch bay that modulates itself.** Four wires, 245 destinations, among
+- **A patch bay that modulates itself.** Four wires, 250 destinations, among
   them the supply rail, the tape loop's capstan, and the depths of the other
   wires.
 - **Feedback tight enough to squeal.** The whole chain runs inside one worklet
@@ -68,7 +68,7 @@ grey out. `pnpm diagram` renders it with the same layout the app uses.
   its tempo; its address or data bus, so a yell scrambles the song; Spool's
   capstan motor; Glint's registers. The body contact pad uses the same idea with
   your finger as the resistor.
-- **Whole boards.** 208 presets, and a roll button on every heading as well as
+- **Whole boards.** 214 presets, and a roll button on every heading as well as
   on the whole board; **morph** moves between two boards over up to thirty
   seconds; **hunt** plays six candidates and keeps the one whose limiter gain
   reduction varies most, which is a board that keeps reaching the limiter and
@@ -84,7 +84,7 @@ control, so you can check whether something exists and what it is called.
 
 A **†** marks a shy control: one a roll brings on rarely and low, so no single
 effect buries the board. Your hand can still set it anywhere, and a preset that
-names it still sets it. 143 controls are shy, mostly the ones that act on the
+names it still sets it. 144 controls are shy, mostly the ones that act on the
 whole board.
 
 ## Sources
@@ -1512,20 +1512,57 @@ result:
 Catches slices and repeats them, sometimes reversed, sometimes transposed,
 sometimes held.
 
-<details>
-<summary>9 controls</summary>
+Named cuts, one press each under _the player_, as in the panel. A press puts the
+fault on, and the rows under it show the controls it set:
 
-| control      | range                                                   | what it does                                                                                                               |
-| ------------ | ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| Chance       | off to full                                             | Probability that each slice boundary fires a glitch event                                                                  |
-| Slice        | 10 ms to 1 s                                            | Slice length                                                                                                               |
-| Repeats      | 1× to 8×                                                | Maximum stutter count per event; each event picks a random count up to it                                                  |
-| Reverse      | off to full                                             | Chance a stutter plays backwards                                                                                           |
-| Pitch        | norm, down, up, rand                                    | Replay stutters at pitch, an octave away, or a random pick each event                                                      |
-| Freeze       | off or hold                                             | Holds the current slice forever — the CD stuck on a note                                                                   |
-| Bypass       | on or bypassed                                          | Takes Glitch buffer out of the path and leaves its knobs where you set them, so switching it back on brings the same sound |
-| Mix †        | off to full                                             | Dry/wet                                                                                                                    |
-| Patched into | master, or any set of the 14 lines, Mic through Prattle | The machines and the mic Glitch buffer runs on                                                                             |
+- **winds up to a buzz**: Slices are cut on the kit’s steps and each repeat is
+  half the one before, so every stutter speeds up into a 400 Hz buzz and lets go
+  on a step
+- **opens out of a buzz**: Each stutter starts as a buzz and its repeats double
+  in length until the slice plays whole, landing back on a step
+- **old bars on the beat**: The sled jumps to anywhere in the last five seconds,
+  always a whole number of half steps back, so the kit cuts itself up in time
+- **motor runs down**: The motor coasts to a crawl through each stutter, so
+  every repeat is lower and slower than the last
+- **scratched**: More than half the disc is unreadable, so it dulls, buzzes and
+  drops out in patches
+- **shredded**: Quarter-step slices jump about the RAM off a disc that is mostly
+  scratches, so little of what comes out is where or what it was
+- **smeared**: Each stutter plays as overlapping faded pieces of the last second
+  or so, so it washes out instead of repeating
+- **every stretch twice**: A12 is held low, so the RAM plays 85 thousandths of a
+  second, plays it again, and skips the stretch it should have played
+- **slivers in the wrong order**: The ten wires up to A9 arrive reversed, so
+  each fiftieth of a second plays with its samples shuffled and the board turns
+  to a bright hiss in time with itself
+- **two places at once**: A11 is parted, so it drifts after the wire next to it
+  and the reads slip between now and a twentieth of a second ago
+- **half the time it is then**: The top wire is held high, so for half of every
+  five seconds the board plays what it was doing nearly three seconds ago
+
+<details>
+<summary>18 controls</summary>
+
+| control        | range                                                                        | what it does                                                                                                               |
+| -------------- | ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Chance         | off to full                                                                  | Probability that each slice boundary fires a glitch event                                                                  |
+| Slice          | 10 ms to 1 s                                                                 | Slice length                                                                                                               |
+| Repeats        | 1× to 8×                                                                     | Maximum stutter count per event; each event picks a random count up to it                                                  |
+| Reverse        | off to full                                                                  | Chance a stutter plays backwards                                                                                           |
+| Pitch          | norm, down, up, rand                                                         | Replay stutters at pitch, an octave away, or a random pick each event                                                      |
+| Freeze         | off or hold                                                                  | Holds the current slice forever — the CD stuck on a note                                                                   |
+| Bypass         | on or bypassed                                                               | Takes Glitch buffer out of the path and leaves its knobs where you set them, so switching it back on brings the same sound |
+| Mix †          | off to full                                                                  | Dry/wet                                                                                                                    |
+| Slice clock    | free, 1/4 step, 1/3 step, 1/2 step, 1 step, 2 steps, 4 steps                 | What cuts the slices                                                                                                       |
+| Ratchet        | −1 to +1                                                                     | Up, each repeat is shorter than the last until the stutter is a 400 Hz buzz                                                |
+| Sled skip      | off to full                                                                  | The chance that a repeat lands somewhere older in the RAM, up to five seconds back, instead of on the last slice           |
+| Damage         | off to full                                                                  | How scratched the disc is                                                                                                  |
+| Weak motor     | off to full                                                                  | The motor coasts down during a stutter, so the repeats dive in pitch                                                       |
+| Smear          | off to full                                                                  | Plays the slice as six overlapping, faded pieces instead of one loop, spread further back as it goes up                    |
+| Address line † | 19 of them, off through A17                                                  | Which of the eighteen wires from the controller to the anti-skip RAM the fault is on                                       |
+| Address fault  | cut, to ground, to +V, bridged, one hole along, reversed, bounce, probe drag | What happened to the wire                                                                                                  |
+| Cut depth      | off to full                                                                  | How far through the trace the cut went                                                                                     |
+| Patched into   | master, or any set of the 14 lines, Mic through Prattle                      | The machines and the mic Glitch buffer runs on                                                                             |
 
 </details>
 
@@ -1918,7 +1955,7 @@ markers, or another wire’s depth, so the bay can modulate itself.
 | Release        | 5 ms to 30.0 s                                                                                                         | How long it takes to fall back to nothing once the gate closes                                      |
 | Hold           | 1 step to 16 steps                                                                                                     | How many kit steps a hit holds the gate open for, so a hit can reach its sustain before the release |
 | Wire 1–4 from  | 16 of them, off through ADSR                                                                                           | What the wire picks up                                                                              |
-| Wire 1–4 to    | 245 of them, filt cut through codec sieve                                                                              | Where the other end is soldered                                                                     |
+| Wire 1–4 to    | 250 of them, filt cut through glitch address line                                                                      | Where the other end is soldered                                                                     |
 | Wire 1–4 depth | 2.00 flipped to 2.00 straight, normal 1.00 flipped to 1.00 straight                                                    | How hard the wire pushes                                                                            |
 
 </details>
@@ -2229,7 +2266,7 @@ result:
 
 ### Presets
 
-208 presets. Each name is a link that opens the app with that board loaded, and
+214 presets. Each name is a link that opens the app with that board loaded, and
 the board waits until you press play.
 
 - [**mall strings**](https://cmdcolin.github.io/bender/app/#set=chipLevel:0.25,pcmLevel:0.9,pcmEnv:2,pcmRelease:1.4,pcmTone:3200,pcmVibrato:2,revDecayS:6,revMix:0.55,tapeMix:0.6,tapeHiss:0.3,tapeWow:0.55)
@@ -2871,6 +2908,25 @@ the board waits until you press play.
   — The shifter’s multiplier is off balance, so its 55 Hz carrier leaks out, and
   with the feedback up every lap stacks it again into a buzz at each multiple of
   55 under the shifted tune
+- [**stutters wind up on the step**](https://cmdcolin.github.io/bender/app/#set=chipLevel:0.8,drumLevel:0.8,bendSlot0:5,glitchProb:0.5,glitchRepeat:4,glitchMix:1,glitchClock:4,glitchRatchet:1)
+  — The glitch buffer cuts its slices on the kit’s steps and halves each repeat,
+  so a drum hit doubles and doubles again into a buzz, then lets go on the beat
+- [**the kit cuts itself up**](https://cmdcolin.github.io/bender/app/#set=chipLevel:0.8,drumLevel:0.8,bendSlot0:5,glitchProb:0.8,glitchRepeat:4,glitchMix:1,glitchClock:3,glitchSled:0.8)
+  — The player’s sled keeps landing on older steps still in the RAM, up to five
+  seconds back, so the beat rearranges itself and stays in time
+- [**the disc is mostly scratches**](https://cmdcolin.github.io/bender/app/#set=chipLevel:0.8,drumLevel:0.8,bendSlot0:5,glitchMix:1,glitchDamage:1)
+  — A disc player gives up a sector at a time: some it smooths over, some it
+  loops into a buzz between 75 and 600 Hz, some it drops
+- [**repeats die with the batteries**](https://cmdcolin.github.io/bender/app/#set=chipLevel:0.8,chipStarve:0.5,drumLevel:0.8,bendSlot0:5,glitchProb:0.7,glitchRepeat:4,glitchMix:1,glitchClock:5,glitchSpindle:1)
+  — The player’s motor hangs on the starved toy’s rail and coasts through every
+  stutter, so the repeats dive, and stall when the rail goes
+- [**two seconds held as a pad**](https://cmdcolin.github.io/bender/app/#set=chipLevel:0.8,drumLevel:0.8,bendSlot0:5,glitchSliceMs:700,glitchPitch:1,glitchFreeze:1,glitchMix:1,glitchSmear:1)
+  — The player fills its RAM, freezes it, and plays it an octave down as
+  overlapping faded pieces, a bed with no loop point
+- [**the RAM reads in the wrong order**](https://cmdcolin.github.io/bender/app/#set=chipLevel:0.8,drumLevel:0.8,bendSlot0:5,glitchProb:0,glitchMix:1,glitchAddrLine:10,glitchAddrFault:5)
+  — The address wires into the anti-skip RAM are reversed up to A9, so every
+  fiftieth of a second comes out shuffled into a bright hiss that still follows
+  the beat
 
 ### Kit voices
 

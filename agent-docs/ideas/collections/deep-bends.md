@@ -3,7 +3,7 @@ name: deep-bends
 description:
   Ranked rebuilds of the bend slots as circuits on the board's supply, heat and
   buses — crusher as ADC into R-2R (built), clipper as the toy's LM386 (built),
-  comb as a BBD (built), shifter as a Bode (built), glitch as a Discman.
+  comb as a BBD (built), glitch as a Discman (built), shifter as a Bode (built).
 ---
 
 # Deep bends
@@ -14,7 +14,7 @@ crusher, the bend slots read only `ctx.mod`. Each candidate below rebuilds one
 slot as the circuit it imitates, so the board's modelling reaches it. Stock
 stays bit-identical: every new control rests off.
 
-**Built:** items 1, 2, 3 and 5; items 4 and 6 are candidates.
+**Built:** items 1 to 5; item 6 is a candidate.
 
 ## 1. Crusher → ADC, bus, R-2R DAC (built)
 
@@ -140,12 +140,63 @@ from silence.
   on the chain does nothing a level knob does not: every packet passes every
   bucket, so a bad one scales them all.
 
-## 4. Glitch buffer → a Discman with anti-skip RAM
+## 4. Glitch buffer → a Discman with anti-skip RAM (built)
 
-- Spindle motor on the rail, tracking loss and sled skips.
-- CIRC error handling as interpolate → hold → mute.
-- A `Bus` fault on the anti-skip RAM.
-- An mp3-decoder mode: faulted MDCT bins, dropped frames repeating, birdies.
+A kit-clocked player behind the stock controls (`src/dsp/stages/glitchBuf.ts`),
+with five seconds of RAM. Glitch in slot 1, fully wet, chance 0.6, up to six
+repeats, on the toy and the kit at 130 bpm; the Damage and bus rows run at
+chance 0. Change is the rms difference from the dry board over its rms, since
+every new clock re-rolls the events and so scores about 1.45 against the stock
+bend whatever it sounds like. Swing is the p10–p90 spread of the take's level
+over 100 ms frames.
+
+| control              | setting         | change | centroid | flatness | swing   |
+| -------------------- | --------------- | ------ | -------- | -------- | ------- |
+| (dry)                |                 | —      | 1838 Hz  | 0.08     | 5.8 dB  |
+| (stock)              |                 | 1.31   | 2039 Hz  | 0.08     | 5.6 dB  |
+| Ratchet              | 1, 1 step       | 1.39   | 4211 Hz  | 0.14     | 11.3 dB |
+|                      | 0.4, 1 step     | 1.36   | 3242 Hz  | 0.27     | 8.2 dB  |
+|                      | −1, 2 steps     | 1.45   | 1992 Hz  | 0.11     | 6.6 dB  |
+| Address A9 reversed  |                 | 1.30   | 12801 Hz | 0.46     | 7.1 dB  |
+| Address A17 reversed |                 | 1.35   | 11962 Hz | 0.81     | 4.4 dB  |
+| Weak motor           | 1               | 1.31   | 1073 Hz  | 0.17     | 6.6 dB  |
+|                      | 1, starve 0.35  | 1.02   | 468 Hz   | 0.05     | 34% off |
+| Damage               | 0.25            | 0.59   | 1704 Hz  | 0.11     | 5.8 dB  |
+|                      | 0.5             | 0.79   | 1423 Hz  | 0.11     | 7.4 dB  |
+|                      | 1               | 1.13   | 1441 Hz  | 0.08     | 10.4 dB |
+| Slice clock          | 1 step          | 1.29   | 2943 Hz  | 0.16     | 5.3 dB  |
+| Sled skip            | 1, 1 step       | 1.28   | 1853 Hz  | 0.08     | 6.0 dB  |
+| Smear                | 1, frozen, down | 1.42   | 674 Hz   | 0.03     | 4.7 dB  |
+
+Clock and Sled barely move the spectrum: what they change is when things land.
+Tests hold every clocked stutter to the kit's steps on the sample, and every
+sled skip to a whole number of slices.
+
+| Damage | clean | interpolated | looped | muted |
+| ------ | ----- | ------------ | ------ | ----- |
+| 0.1    | 91%   | 5%           | 4%     | 0%    |
+| 0.25   | 72%   | 14%          | 13%    | 2%    |
+| 0.5    | 41%   | 24%          | 27%    | 8%    |
+| 0.75   | 17%   | 28%          | 37%    | 18%   |
+| 1      | 8%    | 26%          | 44%    | 22%   |
+
+Frozen on 250 ms, the stock loop matches itself a slice later at 1.00. Full
+Smear scores −0.01 at the same level, so nothing comes round.
+
+- Calls made toward the wilder sound: a held sector loops, down to an eighth of
+  itself, instead of holding one sample, so damage buzzes at 75 to 600 Hz; the
+  motor coasts on a full rail too, so it dives on any board; an event's length
+  is fixed by the clock, not its repeats, so a ratchet spends what is left of it
+  as a 400 Hz tone; a bus fault plays the whole board through the RAM, not only
+  the stutters.
+- Bounce on the address bus moves the take only 0.15.
+- Nobody has listened to any of it.
+- The stock path reads the bigger RAM as if it were still two seconds long, so
+  long slices wrap where they did.
+- Cost: stock 4 µs a block, everything on 36 µs (1.3% of real time), Smear half
+  of that.
+- Unbuilt: faults on the RAM's data lines, which would repeat the crusher's bus,
+  and an mp3-decoder mode, which the codec covers.
 
 ## 5. Shifter → Bode shifter (built)
 

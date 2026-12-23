@@ -1572,6 +1572,38 @@ where the feedback comes back in. Every control rests off.
   adds harmonics for the next to shift, and the offset lets the carrier through
   on loud notes. At Feedback 0.9 the take's flatness goes from 0.26 to 0.42.
 
+## The glitch buffer's player
+
+The Glitch buffer's **the player** heading rebuilds it as a portable disc player
+with anti-skip RAM. The RAM holds the last five seconds. Every control rests
+off.
+
+- **Slice clock:** cuts the slices on the kit's steps, from a quarter step to
+  four. A stutter starts and ends on a cut, whatever its repeats did in between.
+  With the kit stopped the slices follow its tempo knob.
+- **Ratchet:** up, each repeat is shorter than the one before, down to 2.5 ms, a
+  400 Hz buzz; at 1 each is half the last. Down, it starts five halvings short
+  and opens out into the slice.
+- **Sled skip:** the chance that a repeat lands on older material anywhere in
+  the RAM. It jumps whole slices, so on the kit's clock it stays on the beat.
+- **Damage:** the player reads the disc 75 sectors a second. A bad sector is
+  interpolated, or the last good one (or a half, quarter or eighth of it) loops,
+  or it mutes. A scratch comes round every nine sectors.
+- **Weak motor:** the repeats lose about two thirds of their speed in 350 ms.
+  The motor also runs off the shared rail, and a half sag stops it.
+- **Smear:** plays the slice as six overlapping faded pieces, up to 400 ms long
+  and spread back over four more slices. With **Freeze** it holds a pad with no
+  loop point.
+- **Address line** and **Address fault** (fault on the bus): a fault on one of
+  the RAM's eighteen address wires. Everything then plays through the RAM,
+  stutter or not.
+  - A9 reversed: 21 ms blocks play shuffled, a bright hiss in time with the
+    board.
+  - A12 to ground: each 85 ms plays twice and the next is skipped.
+  - A17 to +V: half of every five and a half seconds plays from 2.7 s ago.
+- The patch bay's **glitch ratchet**, **glitch sled**, **glitch damage**,
+  **glitch smear** and **glitch address line** lanes ride them.
+
 ## Effects and pedals
 
 - **Brake + supply drag:** the tape delay's capstan as a weighted motor. Echoes
