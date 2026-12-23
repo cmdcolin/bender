@@ -299,6 +299,9 @@ export const DEST = {
   machineDrop: 239,
   machineSqueal: 240,
   machineAzimuth: 241,
+  codecSmear: 242,
+  codecClimb: 243,
+  codecSieve: 244,
 } as const
 export const N_DEST = Math.max(...Object.values(DEST)) + 1
 

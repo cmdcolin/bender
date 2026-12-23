@@ -1391,6 +1391,57 @@ decoder, two frames late. The dry path waits the same two frames.
 - The patch bay's **codec rate** and **codec errors** lanes ride Bitrate and Bit
   errors.
 
+### The cloud
+
+**Smear** gives the decoder a longer memory. A second transform (2048 samples a
+hop, 4096 above 64 kHz) splits what the codec plays into separate tones, and
+each tone keeps its own level, pitch and phase. Freeze scrambles the signs of a
+held spectrum, so one held note comes out as a band of hiss. In the cloud the
+same note stays a sine: at 440 Hz, 95 to 99% of the held sound's level is at 440
+Hz, against 7 to 25% with Freeze alone. With Smear at 0 none of this runs.
+
+- **Smear:** how long a tone takes to die away, from 0.15 seconds at the bottom
+  to 30 near the top. At 0.8 it is ten seconds. All the way up nothing dies
+  away. The cloud replaces the decoded signal over the first fifth of the
+  travel. It hears the middle of the stereo field and gives each tone above 150
+  Hz a place of its own in it.
+- **Freeze** with Smear up stops the cloud listening and keeps the chord it has.
+- **Climb:** every tone slides at the same rate, up to three octaves a second
+  either way. A copy an octave below fades in as the first leaves, so the level
+  of a frozen chord held within 0.1 dB over 30 seconds of climbing. At 0 the
+  chord slides back to its own pitch.
+- **Sieve:** right of the middle it keeps fewer of the loudest tones, down to
+  about three, counting the bass for less, as an ear does. Left of the middle it
+  drops the loudest and scrambles the phases of the rest. What is left comes up
+  by at most 30 dB.
+- **Stuck line:** an address line of the memory held low. Tones whose address
+  needs that line are lost, and the rest play again higher by 12 Hz for A0,
+  doubling per line to 3 kHz for A8.
+- **Opened by:** a machine, or the mic, opens the cloud through a twelve-band
+  vocoder. It reads the machine ahead of its mute, so a muted kit can play the
+  chord.
+- **Generations** feeds the cloud back in, so with Climb up each lap starts from
+  a new pitch.
+- The patch bay's **codec smear**, **codec climb** and **codec sieve** lanes
+  ride the three knobs.
+
+The stock tune and a rock beat through the codec at 128 kbps, seconds 4 to 8.
+Range is the gap between the quiet and loud tenths of the 50 ms levels. A
+flatness nearer 0 dB is noisier, and a lower one has fewer, clearer tones.
+
+| setting             | level    | range  | centroid | flatness |
+| ------------------- | -------- | ------ | -------- | -------- |
+| no cloud            | -12.4 dB | 4.4 dB | 148 Hz   | -20 dB   |
+| Smear 0.3           | -14.0 dB | 3.2 dB | 329 Hz   | -26 dB   |
+| Smear 0.8           | -11.0 dB | 0.7 dB | 219 Hz   | -27 dB   |
+| Smear 1             | -9.8 dB  | 0.6 dB | 217 Hz   | -26 dB   |
+| Smear 0.8, Sieve 1  | -11.0 dB | 0.7 dB | 1269 Hz  | -37 dB   |
+| Smear 0.8, Sieve -1 | -12.2 dB | 0.7 dB | 3720 Hz  | -11 dB   |
+
+A new note takes 43 to 85 ms to rise in the cloud. On a busy machine the codec
+cost 1.1% of a core with no cloud, 3.1% with Smear up, and 4.4% with everything
+on.
+
 ## The rack reverb
 
 The Rack verb bend is a budget digital reverb from the 1980s. A plate program

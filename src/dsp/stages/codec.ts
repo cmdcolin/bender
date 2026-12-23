@@ -6,6 +6,7 @@ import { Mdct } from '../util/mdct.ts'
 import { octaves } from '../util/pitch.ts'
 import { mulberry32, type Rng } from '../util/rng.ts'
 import { flushDenormal, softclip } from '../util/softclip.ts'
+import { CodecCloud } from './codecCloud.ts'
 
 import type { Ctx, Stage, StereoBlock } from '../stage.ts'
 
@@ -123,12 +124,20 @@ export class Codec implements Stage {
   private envFast = 0
   private envSlow = 0
   private armed = true
+  private readonly cloud: CodecCloud
 
   constructor(sr: number, seed = 0xc0dec) {
     this.sr = sr
     this.sizes = CODEC_FRAMES.map(n => new Size(n, sr))
     this.rng = mulberry32(seed)
     this.loss = new Burst(sr, 0.4)
+    this.cloud = new CodecCloud(sr, seed ^ 0xc10d)
+  }
+
+  cords(p: Float32Array) {
+    return p[IDX.codecMix]! > 0 && p[IDX.codecSmear]! > 0
+      ? CodecCloud.cords(p[IDX.codecStamp]!)
+      : 0
   }
 
   process(io: StereoBlock, p: Float32Array, ctx: Ctx) {
@@ -144,6 +153,7 @@ export class Codec implements Stage {
         return
       }
       this.restart(pick)
+      this.cloud.reset()
     } else if (pick !== this.sizeIdx) this.restart(pick)
     const leaving = mix <= 0
     this.live = !leaving
@@ -154,13 +164,27 @@ export class Codec implements Stage {
     const rateMod = ctx.mod.read(DEST.codecRate)
     const errMod = ctx.mod.read(DEST.codecErrors)
     const fb = p[IDX.codecFb]!
-    const { mid, side } = this
+    const { mid, side, cloud } = this
+    const clouded = cloud.set(
+      p[IDX.codecSmear]! + (ctx.mod.read(DEST.codecSmear)?.[0] ?? 0),
+      p[IDX.codecClimb]! + (ctx.mod.read(DEST.codecClimb)?.[0] ?? 0),
+      p[IDX.codecSieve]! + (ctx.mod.read(DEST.codecSieve)?.[0] ?? 0),
+      p[IDX.codecStuck]!,
+      p[IDX.codecStamp]!,
+      Math.round(p[IDX.codecFreeze]!) === 1,
+      ctx,
+    )
 
     for (let i = 0; i < io.n; i++) {
       const l = io.l[i]!
       const r = io.r[i]!
-      const m = mid.ready[this.pos]!
-      const s = side.ready[this.pos]!
+      let m = mid.ready[this.pos]!
+      let s = side.ready[this.pos]!
+      if (clouded) {
+        cloud.run(m, s, i)
+        m = cloud.m
+        s = cloud.s
+      }
       mid.input[n + this.pos] = (l + r) / 2 + fb * softclip(m)
       side.input[n + this.pos] = (l - r) / 2 + fb * softclip(s)
       const back = (this.dryAt - latency + ring) % ring
@@ -334,6 +358,7 @@ export class Codec implements Stage {
 
   panic() {
     this.restart(-1)
+    this.cloud.reset()
     this.dryL.fill(0)
     this.dryR.fill(0)
     this.live = false

@@ -3,8 +3,8 @@
 # What is in the box
 
 A virtual toy keyboard and drum machine on a supply rail you can ruin. It has
-892 knobs and switches in 42 groups, ten bends for six slots, 18 ROM tunes, 208
-presets, 24 stage settings and 123 named cuts. The generator reads everything
+897 knobs and switches in 42 groups, ten bends for six slots, 18 ROM tunes, 208
+presets, 24 stage settings and 132 named cuts. The generator reads everything
 below from the control tables, so the list stays in step with the instrument.
 
 Try it: **https://cmdcolin.github.io/bender/app/**
@@ -38,7 +38,7 @@ grey out. `pnpm diagram` renders it with the same layout the app uses.
   **Random bus fault** under random ▾ draws from the same table.
 - **Ten bends, six slots.** You pick which are on the board and in what order,
   so four always sit out. A mix at zero takes the stage out of the path.
-- **A patch bay that modulates itself.** Four wires, 242 destinations, among
+- **A patch bay that modulates itself.** Four wires, 245 destinations, among
   them the supply rail, the tape loop's capstan, and the depths of the other
   wires.
 - **Feedback tight enough to squeal.** The whole chain runs inside one worklet
@@ -1595,28 +1595,57 @@ loudest bands each frame, and a decoder that conceals lost frames. Low bitrates
 make bands flicker and the top end swirl, long frames smear hits into pre-echo,
 bit errors jump bands and chirp single bins, a decoder near its deadline
 stutters when the supply sags, and fed back into itself the codec re-encodes its
-own artefacts until they ring.
+own artefacts until they ring. Smear turns the decoder’s memory into a cloud of
+held tones that can climb without end, thin out to a few whistles, ring like a
+bell off a stuck address line, or open only when another machine plays.
+
+Named cuts, one press each under _the cloud_, as in the panel. A press puts the
+fault on, and the rows under it show the controls it set:
+
+- **ambient cloud**: Each note hangs for ten seconds as a steady tone, so the
+  tune turns into a slow pad
+- **hold it forever**: Every note that sounds stays, and the tune piles up into
+  one chord
+- **endless climb**: The held chord slides up two semitones a second and never
+  gets to the top
+- **sinking**: The held chord sinks an octave a second without ever reaching the
+  bottom
+- **glass whistles**: Only the three loudest tones in the memory get through,
+  and they swap places as the tune moves on
+- **whispered debris**: The loud tones are thrown away and the faint ones come
+  up in their place as a whisper
+- **bell memory**: An address line stuck low plays each held tone again 375 Hz
+  higher, so the chord rings like metal
+- **the kit opens it**: The tune is held as a chord that only sounds when a drum
+  does, bright on the hats and low on the kick
+- **siren**: The held chord races up three octaves a second through a stuck
+  address line, down to its loudest few tones
 
 <details>
-<summary>15 controls</summary>
+<summary>20 controls</summary>
 
-| control       | range                                                   | what it does                                                                                                                                                  |
-| ------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Bitrate       | 1 to 320 kbps                                           | Bits per second for both channels                                                                                                                             |
-| Frame         | short, normal, long, huge, giant                        | Transform length: 128 to 2048 samples a hop                                                                                                                   |
-| Packet loss   | off to full                                             | Chance each frame never arrives                                                                                                                               |
-| Conceal       | repeat, mute, noise                                     | What the decoder plays for a lost or late frame                                                                                                               |
-| Bit errors    | off to full                                             | Corrupts the stream                                                                                                                                           |
-| Decoder load  | off to full                                             | How close the decoder runs to its deadline                                                                                                                    |
-| Generations   | 0 to 1.5, normal 0 to 1                                 | Feeds the decoded output back into the encoder, so the codec re-encodes its own artefacts every two frames, like a file uploaded and downloaded over and over |
-| Alias         | off to full                                             | Leaves the time aliasing uncancelled, so every frame plays with a reversed copy of itself on top                                                              |
-| Scramble      | off to full                                             | How much of the stream the decoder misreads                                                                                                                   |
-| Scramble kind | bands, rate, invert, pan                                | The field the decoder misreads                                                                                                                                |
-| Scramble hold | frame or hit                                            | How long one scramble lasts                                                                                                                                   |
-| Freeze        | off or hold                                             | Holds the last decoded spectrum and scrambles its signs every frame, a drone made from whatever was playing                                                   |
-| Bypass        | on or bypassed                                          | Takes Codec out of the path and leaves its knobs where you set them, so switching it back on brings the same sound                                            |
-| Mix           | off to full                                             | Dry/wet                                                                                                                                                       |
-| Patched into  | master, or any set of the 14 lines, Mic through Prattle | The machines and the mic Codec runs on                                                                                                                        |
+| control       | range                                                                  | what it does                                                                                                                                                  |
+| ------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Bitrate       | 1 to 320 kbps                                                          | Bits per second for both channels                                                                                                                             |
+| Frame         | short, normal, long, huge, giant                                       | Transform length: 128 to 2048 samples a hop                                                                                                                   |
+| Packet loss   | off to full                                                            | Chance each frame never arrives                                                                                                                               |
+| Conceal       | repeat, mute, noise                                                    | What the decoder plays for a lost or late frame                                                                                                               |
+| Bit errors    | off to full                                                            | Corrupts the stream                                                                                                                                           |
+| Decoder load  | off to full                                                            | How close the decoder runs to its deadline                                                                                                                    |
+| Generations   | 0 to 1.5, normal 0 to 1                                                | Feeds the decoded output back into the encoder, so the codec re-encodes its own artefacts every two frames, like a file uploaded and downloaded over and over |
+| Alias         | off to full                                                            | Leaves the time aliasing uncancelled, so every frame plays with a reversed copy of itself on top                                                              |
+| Scramble      | off to full                                                            | How much of the stream the decoder misreads                                                                                                                   |
+| Scramble kind | bands, rate, invert, pan                                               | The field the decoder misreads                                                                                                                                |
+| Scramble hold | frame or hit                                                           | How long one scramble lasts                                                                                                                                   |
+| Freeze        | off or hold                                                            | Holds the last decoded spectrum and scrambles its signs every frame, a drone made from whatever was playing                                                   |
+| Bypass        | on or bypassed                                                         | Takes Codec out of the path and leaves its knobs where you set them, so switching it back on brings the same sound                                            |
+| Mix           | off to full                                                            | Dry/wet                                                                                                                                                       |
+| Smear         | off to full                                                            | Turns what the decoder plays into a cloud of steady tones that die away slowly                                                                                |
+| Climb         | −1 to +1                                                               | The held tones slide up, or down on the left, and never arrive: as they leave at the top the same chord fades in an octave below                              |
+| Sieve         | −1 to +1                                                               | To the right it keeps fewer and fewer of the loudest tones, down to three glassy whistles                                                                     |
+| Stuck line    | none, A0, A1, A2, A3, A4, A5, A6, A7, A8                               | An address line of the memory that holds the tones, stuck low                                                                                                 |
+| Opened by     | off, Clatter, Plinky, Glint, Parlor, Growler, Howler, Prattle, the mic | Whose sound opens the cloud                                                                                                                                   |
+| Patched into  | master, or any set of the 14 lines, Mic through Prattle                | The machines and the mic Codec runs on                                                                                                                        |
 
 </details>
 
@@ -1889,7 +1918,7 @@ markers, or another wire’s depth, so the bay can modulate itself.
 | Release        | 5 ms to 30.0 s                                                                                                         | How long it takes to fall back to nothing once the gate closes                                      |
 | Hold           | 1 step to 16 steps                                                                                                     | How many kit steps a hit holds the gate open for, so a hit can reach its sustain before the release |
 | Wire 1–4 from  | 16 of them, off through ADSR                                                                                           | What the wire picks up                                                                              |
-| Wire 1–4 to    | 242 of them, filt cut through tape machine azimuth                                                                     | Where the other end is soldered                                                                     |
+| Wire 1–4 to    | 245 of them, filt cut through codec sieve                                                                              | Where the other end is soldered                                                                     |
 | Wire 1–4 depth | 2.00 flipped to 2.00 straight, normal 1.00 flipped to 1.00 straight                                                    | How hard the wire pushes                                                                            |
 
 </details>

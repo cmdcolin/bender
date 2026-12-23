@@ -717,6 +717,7 @@ export class Chain {
     let fmRan = false
     let cords = 0
     for (const s of this.sources) cords |= s.cords?.(p, ctx) ?? 0
+    for (const s of this.bendById) cords |= s?.cords?.(p, ctx) ?? 0
     let cordsRan = 0
     const prev = this.tapPrev
     const cap = this.capturing || this.bands.on

@@ -1084,6 +1084,11 @@ export const DEFAULT_CONTROLS = {
   codecScramble: 0,
   codecScrambleKind: 0,
   codecScrambleHold: 0,
+  codecSmear: 0,
+  codecClimb: 0,
+  codecSieve: 0,
+  codecStuck: 0,
+  codecStamp: 0,
   codecMix: 0,
   codecMute: 0,
 

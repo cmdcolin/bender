@@ -1054,6 +1054,11 @@ export const PARAM_DEFS = [
   ['codecScramble', 'slew'],
   ['codecScrambleKind', 'step'],
   ['codecScrambleHold', 'step'],
+  ['codecSmear', 'slew'],
+  ['codecClimb', 'slew'],
+  ['codecSieve', 'slew'],
+  ['codecStuck', 'step'],
+  ['codecStamp', 'step'],
   ['codecMix', 'slew'],
   ['codecMute', 'ramp'],
 

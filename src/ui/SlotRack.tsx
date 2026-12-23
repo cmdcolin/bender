@@ -1,7 +1,7 @@
 import { useState } from 'react'
 
 import { engine } from '../engine/engine.ts'
-import { passesMaster } from './bendChain.ts'
+import { passesMaster } from './bendSlots.ts'
 import { BENDS, BEND_SLOT_KEYS, bendAt } from './controls/index.ts'
 import { patchedLabel } from './controls/jacks.ts'
 import { useBoardValue, useMeterValue } from './ControlsContext.ts'

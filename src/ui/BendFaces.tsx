@@ -48,7 +48,7 @@ const FACE: Record<string, Face> = {
   Codec: {
     colour: '#4a5a6b',
     switch: 'codecConceal',
-    sliders: ['codecRate', 'codecErrors', 'codecMix'],
+    sliders: ['codecRate', 'codecSmear', 'codecMix'],
   },
   'Rack verb': {
     colour: '#3d4a5e',

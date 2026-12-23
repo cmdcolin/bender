@@ -1358,6 +1358,11 @@ export const URL_KEY_ORDER: readonly (ControlKey | Retired)[] = [
   'chipCascade',
   'chipDivLeak',
   'chipOutDiv',
+  'codecSmear',
+  'codecClimb',
+  'codecSieve',
+  'codecStuck',
+  'codecStamp',
 ]
 
 // Retired controls that old links still carry, each read into the control that

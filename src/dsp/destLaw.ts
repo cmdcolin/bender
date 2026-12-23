@@ -397,6 +397,19 @@ export const DEST_LAW = {
   chipOutKeys: { law: 'hop', choices: 9 },
   codecRate: { law: 'oct', span: 3 },
   codecErrors: { law: 'add', lo: 0, hi: 1 },
+  codecSmear: { law: 'add', lo: 0, hi: 1 },
+  codecClimb: {
+    law: 'add',
+    lo: -1,
+    hi: 1,
+    note: 'Heard only while Smear is up.',
+  },
+  codecSieve: {
+    law: 'add',
+    lo: -1,
+    hi: 1,
+    note: 'Heard only while Smear is up.',
+  },
   rackClock: { law: 'oct', span: 2 },
   rackDecay: {
     law: 'add',

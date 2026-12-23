@@ -259,6 +259,9 @@ export const DEST_CHOICES = [
   'tape machine dropouts',
   'tape machine squeal',
   'tape machine azimuth',
+  'codec smear',
+  'codec climb',
+  'codec sieve',
 ] as const
 
 export const ENV_KEYS = [
@@ -707,6 +710,9 @@ export const PATCH_GROUPS: Group[] = [
                 'oct chaos',
                 'codec rate',
                 'codec errors',
+                'codec smear',
+                'codec climb',
+                'codec sieve',
                 'rack clock',
                 'rack decay',
                 'stomp drive',

@@ -5,6 +5,7 @@ import {
 } from '../../controls.ts'
 import { SUPPLY } from '../../dsp/supplies.ts'
 import { type CardSuffix } from '../../monoCard.ts'
+import { bendId, seatFor } from '../bendSlots.ts'
 import { keyOf, type CardStage } from '../cards.ts'
 import { choiceValue, GROUPS, sliderFor } from '../controls/index.ts'
 import { MEMORY_FAULTS } from '../controls/monoCard.ts'
@@ -36,6 +37,7 @@ const DIE = 'die and driver'
 const SAMPLE_ROM = 'Sample ROM'
 const AMP = 'the amp'
 const SPEAKER = 'the speaker'
+const CLOUD = 'the cloud'
 
 const pick = choiceValue
 
@@ -1056,6 +1058,82 @@ export const CUTS: CutDef[] = [
       'The smallest cone slams into its stops on every note, so the tune comes out as clicks and rattle',
     patch: { distSpeaker: 1 },
   },
+  {
+    group: 'Codec',
+    part: CLOUD,
+    name: 'ambient cloud',
+    blurb:
+      'Each note hangs for ten seconds as a steady tone, so the tune turns into a slow pad',
+    patch: { codecSmear: 0.8 },
+  },
+  {
+    group: 'Codec',
+    part: CLOUD,
+    name: 'hold it forever',
+    blurb: 'Every note that sounds stays, and the tune piles up into one chord',
+    patch: { codecSmear: 1 },
+  },
+  {
+    group: 'Codec',
+    part: CLOUD,
+    name: 'endless climb',
+    blurb:
+      'The held chord slides up two semitones a second and never gets to the top',
+    patch: { codecSmear: 0.8, codecClimb: 0.25 },
+  },
+  {
+    group: 'Codec',
+    part: CLOUD,
+    name: 'sinking',
+    blurb:
+      'The held chord sinks an octave a second without ever reaching the bottom',
+    patch: { codecSmear: 0.85, codecClimb: -0.58 },
+  },
+  {
+    group: 'Codec',
+    part: CLOUD,
+    name: 'glass whistles',
+    blurb:
+      'Only the three loudest tones in the memory get through, and they swap places as the tune moves on',
+    patch: { codecSmear: 0.7, codecSieve: 1 },
+  },
+  {
+    group: 'Codec',
+    part: CLOUD,
+    name: 'whispered debris',
+    blurb:
+      'The loud tones are thrown away and the faint ones come up in their place as a whisper',
+    patch: { codecSmear: 0.7, codecSieve: -0.7 },
+  },
+  {
+    group: 'Codec',
+    part: CLOUD,
+    name: 'bell memory',
+    blurb:
+      'An address line stuck low plays each held tone again 375 Hz higher, so the chord rings like metal',
+    patch: { codecSmear: 0.75, codecStuck: pick('codecStuck', 'A5') },
+  },
+  {
+    group: 'Codec',
+    part: CLOUD,
+    name: 'the kit opens it',
+    blurb:
+      'The tune is held as a chord that only sounds when a drum does, bright on the hats and low on the kick',
+    patch: { codecSmear: 1, codecStamp: pick('codecStamp', 'Clatter') },
+  },
+  {
+    group: 'Codec',
+    part: CLOUD,
+    name: 'siren',
+    blurb:
+      'The held chord races up three octaves a second through a stuck address line, down to its loudest few tones',
+    patch: {
+      codecSmear: 0.9,
+      codecClimb: 1,
+      codecSieve: 0.6,
+      codecStuck: pick('codecStuck', 'A6'),
+    },
+  },
   ...memoryCuts('Growler'),
   ...memoryCuts('Howler'),
 ]
@@ -1169,7 +1247,8 @@ export const cutsFor = (group: string, part: string): CutDef[] =>
 // Loud enough to be the reason you pressed it. The FM chip boots at zero and a
 // cut you cannot hear teaches nothing, so a chip sitting silent comes up — the
 // same reason a stage's own roll does not get to land its mix at nothing. A
-// bend has no level, so its dry/wet comes up instead.
+// bend has no level, so its dry/wet comes up instead, and it takes a slot when
+// it has none.
 const AUDIBLE = 0.8
 
 // One fault rather than two: the heading goes back where it booted and the cut
@@ -1182,7 +1261,7 @@ export function applyCut(cut: CutDef, current: Controls): Controls {
   const level =
     sliders.find(s => s.role === 'level') ?? sliders.find(s => s.role === 'mix')
   if (level && next[level.key] === level.min) next[level.key] = AUDIBLE
-  return next
+  return bendId(cut.group) > 0 ? { ...next, ...seatFor(next, cut.group) } : next
 }
 
 /** The fault off the group's buses, and nothing else on the board moved. */
