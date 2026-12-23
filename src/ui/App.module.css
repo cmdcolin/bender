@@ -37,7 +37,6 @@
   box-shadow: 0 0 0 1px #ffffff1a;
 }
 
-/* CROSS_REPO_SYNC(masthead-brand) */
 .wordmark {
   font-size: var(--fs);
   font-weight: 700;
@@ -62,7 +61,6 @@
   gap: 5px;
   margin-left: auto;
 }
-/* CROSS_REPO_SYNC_END(masthead-brand) */
 
 /* CROSS_REPO_SYNC(look-bar-rows) */
 .bar {
