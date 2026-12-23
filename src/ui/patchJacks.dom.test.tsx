@@ -7,12 +7,13 @@ import { engine } from '../engine/engine.ts'
 import { bench } from './bench.ts'
 import { dragging } from './benchStores.ts'
 import { Instruments } from './Instruments.tsx'
-import { showPatch } from './patchShown.ts'
-import { PatchSwitch } from './PatchSwitch.tsx'
+import { patchShown, showPatch } from './patchShown.ts'
 import './testDom.ts'
 
+// As the module loaded, before any test touches it.
+const atFirst = patchShown.get()
+
 beforeEach(() => {
-  localStorage.clear()
   bench.set({
     instruments: [],
     closed: [],
@@ -22,17 +23,12 @@ beforeEach(() => {
     grid: false,
   })
   dragging.set(null)
-  showPatch(true)
+  showPatch(false)
+  localStorage.clear()
   engine.writeBoard(DEFAULT_CONTROLS)
 })
 
-const open = () =>
-  render(
-    <>
-      <PatchSwitch />
-      <Instruments seconds={0} onOpen={() => {}} />
-    </>,
-  )
+const open = () => render(<Instruments seconds={0} onOpen={() => {}} />)
 
 const patch = () => screen.getByRole('button', { name: 'patch' })
 
@@ -46,18 +42,18 @@ const shown = () =>
     .map(el => el.getAttribute('aria-label') ?? '')
     .toSorted(byName)
 
-test('the switch starts on, with every jack drawn, and is remembered', () => {
+test('the jacks start folded, and the switch draws them all and is remembered', () => {
+  expect(atFirst).toBe(false)
   open()
+  expect(patch().getAttribute('aria-pressed')).toBe('false')
+  fireEvent.click(patch())
   expect(patch().getAttribute('aria-pressed')).toBe('true')
   expect(document.querySelectorAll('[data-folded]')).toHaveLength(0)
-  fireEvent.click(patch())
-  expect(patch().getAttribute('aria-pressed')).toBe('false')
-  expect(localStorage.getItem('bender.patchJacks')).toBe('0')
+  expect(localStorage.getItem('bender.patchJacks')).toBe('1')
 })
 
 test('folded, only the two ends of a cable are drawn', () => {
   open()
-  fireEvent.click(patch())
   const before = shown()
   expect(folded('Plinky trig')).toBe(true)
   expect(folded('Clatter kick out')).toBe(true)
@@ -71,7 +67,6 @@ test('folded, only the two ends of a cable are drawn', () => {
 
 test('a cable in the hand shows every jack until it is put down', () => {
   open()
-  fireEvent.click(patch())
   act(() =>
     dragging.set({
       fixed: { line: 'gate', side: 'out', id: 'plinky' },

@@ -8,7 +8,7 @@ import { read, write } from './persist.ts'
 
 const KEY = 'bender.patchJacks'
 
-export const patchShown = createStore(read(KEY) !== '0')
+export const patchShown = createStore(read(KEY) === '1')
 
 export function showPatch(on: boolean) {
   patchShown.set(on)

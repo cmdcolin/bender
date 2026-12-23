@@ -22,6 +22,7 @@ import { MicFace } from './MicFace.tsx'
 import { MicMenu } from './MicJacks.tsx'
 import { wireOn } from './micWiring.ts'
 import { LeadKeys, MonoKeys } from './MonoKeys.tsx'
+import { PatchSwitch } from './PatchSwitch.tsx'
 import { PcmKeys } from './PcmKeys.tsx'
 import { AddPedal } from './Pedals.tsx'
 import { PrattleFace } from './PrattleFace.tsx'
@@ -203,6 +204,7 @@ export function Instruments({
         <MicMenu className={styles.add} />
         <BendKeysSwitch />
         <SourceMetersSwitch />
+        <PatchSwitch />
       </div>
       <QuietRow stages={quiet} />
       <SourceMeters />

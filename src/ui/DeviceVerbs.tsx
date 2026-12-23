@@ -281,6 +281,7 @@ export function DrawerSlider({ control }: { control: ControlKey }) {
 //
 // All but the speaker and the Level are one run, which the stylesheet shows on
 // the picked face, while something in it is on, and under the keyboard focus.
+// It comes first, so the speaker keeps the end of the row when it is hidden.
 export function DeviceVerbs({
   stage,
   seconds = 0,
@@ -306,9 +307,6 @@ export function DeviceVerbs({
   const picked = useStoreValue(openStage) === stage
   return (
     <span className={styles.verbs}>
-      {!(mute && !noMute && level) && <FaceMeter stage={stage} />}
-      {mute && !noMute && <Mute stage={stage} control={mute} level={level} />}
-      {level && !mute && <FaceLevel control={level} />}
       <span className={styles.run} data-picked={picked || undefined}>
         {!noMic && <MicCap stage={stage} />}
         <JackCap stage={stage} />
@@ -325,6 +323,9 @@ export function DeviceVerbs({
           </Tip>
         )}
       </span>
+      {!(mute && !noMute && level) && <FaceMeter stage={stage} />}
+      {mute && !noMute && <Mute stage={stage} control={mute} level={level} />}
+      {level && !mute && <FaceLevel control={level} />}
     </span>
   )
 }
