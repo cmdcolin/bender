@@ -9,13 +9,13 @@ import {
 
 import { engine } from '../engine/engine.ts'
 import { putSession } from './cloud.ts'
-import { takeSessionId } from './resumeHandoff.ts'
 import { boardHash } from './share.ts'
 import { newVoiceId } from './voiceModel.ts'
 
 // The board a signed-in user has open, mirrored onto their account so the home
 // page can offer it back on the next machine. The same hash the address bar
-// carries, from the same writer.
+// carries, from the same writer. Each page load starts a new entry, a resumed
+// one included, so the session it resumed stays in the list.
 //
 // The address bar takes a write per settled change and costs nothing. A
 // Firestore document takes a round trip and counts against a quota, so this one
@@ -28,7 +28,7 @@ import { newVoiceId } from './voiceModel.ts'
 // put the whole panel through React to build a string nobody reads until the
 // gesture ends.
 export function useCurrentSession(uid: string | null) {
-  const [sessionId] = useState(() => takeSessionId() ?? newVoiceId())
+  const [sessionId] = useState(newVoiceId)
   const gate = useRef<WriteGate>({ query: null, at: 0 })
   // Bender.tsx patches a linked board into the engine before the first render,
   // so the board at the first render is the one the page opened on.

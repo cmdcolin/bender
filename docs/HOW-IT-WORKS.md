@@ -119,11 +119,11 @@ audio threads, and [optimizations.md](optimizations.md) what the engine costs.
 Signing in stores three things on your account:
 
 - **Voices:** each one a name and the board hash from the address bar.
-- **Recent sessions:** the board you last had open, one per visit and the last
-  eight. The app saves a session a few seconds after the board stops moving and
-  once more when the tab is hidden. The home page offers one back on another
-  machine. When you resume a session from the home page, the app keeps writing
-  to it; any other visit starts a new one.
+- **Recent sessions:** the board you last had open, one per visit and the
+  last 1000. The app saves a session a few seconds after the board stops moving
+  and once more when the tab is hidden. The home page offers one back on another
+  machine. Every visit starts a new session, and resuming one leaves the
+  original in the list.
 - **Setup:** the bench layout, the morph time and the remapped computer keys.
   The hook in `src/ui/useSyncedPrefs.ts` syncs it. Every change stamps a clock
   on this machine, and on sign-in the newer side wins.

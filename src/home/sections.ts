@@ -4,7 +4,6 @@
 import { sinceWords } from 'skillet-shared/relative-time'
 
 import { appUrl, boardUrl } from '../site/paths.ts'
-import { handOffSession } from '../ui/resumeHandoff.ts'
 import { RECENT_SHOWN } from '../ui/voiceModel.ts'
 import { cardActions, saveAction, type CardEdits } from './cards.ts'
 import { el } from './dom.ts'
@@ -59,9 +58,6 @@ function resumeStrip(doc: HomeDoc, current: RecentSession, now: number) {
   go.href = boardUrl(current.query)
   go.title =
     'Brings back the bends, pattern, pedals and tape. Sampler recordings and the mic need bringing in again.'
-  go.addEventListener('click', () => {
-    handOffSession(current.id)
-  })
   const fresh = el('a', 'freshLink', 'Start fresh')
   fresh.href = appUrl
   const row = el('div', 'resumeCta')
@@ -116,9 +112,6 @@ function autosaveRow(
     el('span', 'boardName unnamed', 'untitled'),
   )
   const link = boardLink(session.query, name, session.at, now)
-  link.addEventListener('click', () => {
-    handOffSession(session.id)
-  })
   const item = el('li', 'boardRow')
   item.append(
     link,
