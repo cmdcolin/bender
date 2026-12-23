@@ -38,6 +38,7 @@ import {
   type Route,
 } from './cablePaths.ts'
 import { useBoardValue, useStoreSelect } from './ControlsContext.ts'
+import { usePatching } from './patchShown.ts'
 
 import type { Store } from '../listeners.ts'
 
@@ -72,7 +73,7 @@ function press(end: End) {
 
 /** One jack, a button either way. A press on an input plugs or pulls its
     cable; a key press on an output picks up a cable for the next input pressed.
-    A `full` output gives out no more cables. */
+    A `full` output gives out no more cables. A folded jack keeps its place and is not drawn. */
 export function Jack({
   end,
   className,
@@ -99,6 +100,7 @@ export function Jack({
     d => d?.at === null && jackKey(d.fixed) === key,
   )
   const lit = useBoardValue(c => touches(c, end))
+  const patching = usePatching()
   const place = useCallback(
     (el: HTMLElement | null) => placeJack(key, el && { el, facing, notes }),
     [key, facing, notes],
@@ -119,6 +121,7 @@ export function Jack({
       aria-label={label}
       aria-disabled={full || undefined}
       data-jack={key}
+      data-folded={!(patching || lit) || undefined}
       data-full={full || undefined}
       onPointerDown={e => {
         if (!full) grab(end, e)

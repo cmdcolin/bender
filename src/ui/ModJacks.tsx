@@ -55,7 +55,10 @@ function CvDest({
   onPlate: boolean
 }) {
   return (
-    <label className={onPlate ? styles.plateDest : styles.cvDest}>
+    <label
+      className={onPlate ? styles.plateDest : styles.cvDest}
+      data-legend={onPlate ? undefined : ''}
+    >
       {shortDest(dest)}
       <select
         className={styles.destPick}
@@ -102,7 +105,11 @@ export function CvJack({ machine }: { machine: Machine }) {
         className={onPlate ? styles.plateJack : styles.cv}
         label={`${machine} CV`}
       >
-        {!onPlate && !last && <span className={styles.legend}>cv</span>}
+        {!onPlate && !last && (
+          <span className={styles.legend} data-legend="">
+            cv
+          </span>
+        )}
       </Jack>
     </Tip>
   )

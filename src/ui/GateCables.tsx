@@ -35,8 +35,9 @@ import {
   useStoreValue,
 } from './ControlsContext.ts'
 import styles from './GateCables.module.css'
-import { ADSR, MODULES, sourcesInUse } from './modCables.ts'
+import { ADSR, modCables, MODULES, sourcesInUse } from './modCables.ts'
 import { CvJack, ModOut } from './ModJacks.tsx'
+import { usePatching } from './patchShown.ts'
 import { Tip } from './Tip.tsx'
 
 import type { NoteDest } from '../engine/messages.ts'
@@ -86,7 +87,9 @@ export function GateJumper({
         label={`${MACHINE_OF[taker]} gate`}
         lamp={!on ? 'off' : toySounding && sounding ? 'sounding' : 'wired'}
       >
-        <span className={styles.legend}>gate</span>
+        <span className={styles.legend} data-legend="">
+          gate
+        </span>
       </Jack>
     </Tip>
   )
@@ -109,7 +112,10 @@ export function TrigJack({ taker }: { taker: NoteDest }) {
         className={styles.trig}
         label={`${MACHINE_OF[taker]} trig`}
       >
-        <span className={voice > 0 ? styles.voice : styles.legend}>
+        <span
+          className={voice > 0 ? styles.voice : styles.legend}
+          data-legend=""
+        >
           {voice > 0 ? voicePlate(voice) : 'trig'}
         </span>
       </Jack>
@@ -127,7 +133,9 @@ export function GateOut() {
         className={styles.out}
         label="Plinky gate out"
       >
-        <span className={styles.legend}>gate</span>
+        <span className={styles.legend} data-legend="">
+          gate
+        </span>
       </Jack>
     </Tip>
   )
@@ -161,7 +169,10 @@ export function AudioOut({ source }: { source: CordSource }) {
         }
         label={`${source} audio out`}
       >
-        <span className={plate ? styles.plateName : styles.legend}>
+        <span
+          className={plate ? styles.plateName : styles.stacked}
+          data-legend={plate ? undefined : ''}
+        >
           {plate ? 'audio' : 'audio out'}
         </span>
       </Jack>
@@ -195,8 +206,11 @@ export function AudioIn({
         className={styles.audio}
         label={`${name} audio in`}
       >
-        <span className={on && div > 0 ? styles.divided : styles.legend}>
-          {on && div > 0 ? `audio in ${CORD_DIV_NAMES[div]}` : 'audio in'}
+        <span
+          className={on && div > 0 ? styles.divided : styles.stacked}
+          data-legend=""
+        >
+          {on && div > 0 ? `audio in\u00a0${CORD_DIV_NAMES[div]}` : 'audio in'}
         </span>
       </Jack>
     </Tip>
@@ -320,9 +334,15 @@ export function ModPlate() {
 interface Layout {
   routes: ReadonlyMap<string, Route>
   points: ReadonlyMap<string, Point>
+  /** How far past the cases' edge the jacks' printed names reach. */
+  labels: number
 }
 
-const spots = createStore<Layout>({ routes: new Map(), points: new Map() })
+const spots = createStore<Layout>({
+  routes: new Map(),
+  points: new Map(),
+  labels: 0,
+})
 
 const centre = (el: Element, origin: DOMRect): Point => {
   const r = el.getBoundingClientRect()
@@ -338,8 +358,19 @@ const caseOf = (el: HTMLElement) =>
   el.closest<HTMLElement>('[role=group]') ?? el
 
 const same = (a: Layout, b: Layout) =>
+  a.labels === b.labels &&
   JSON.stringify([[...a.routes], [...a.points]]) ===
-  JSON.stringify([[...b.routes], [...b.points]])
+    JSON.stringify([[...b.routes], [...b.points]])
+
+const reachPast = (root: HTMLElement, x: number) =>
+  Math.ceil(
+    Math.max(
+      0,
+      ...[...root.querySelectorAll('[data-legend]')].map(
+        el => el.getBoundingClientRect().right - x,
+      ),
+    ),
+  )
 
 function lay(
   root: HTMLElement,
@@ -368,7 +399,8 @@ function lay(
     j.facing === 'right' ? [where.get(key)!.x] : [],
   )
   const edge = edges.length > 0 ? Math.max(...edges) : origin.width
-  const next = { routes: layRuns(runs, edge), points: where }
+  const labels = reachPast(root, origin.left + edge)
+  const next = { routes: layRuns(runs, edge, labels), points: where, labels }
   if (!same(spots.get(), next)) spots.set(next)
 }
 
@@ -395,17 +427,27 @@ export function GateBench({ children }: { children: ReactNode }) {
   const routes = useStoreSelect(spots, s => s.routes)
   const held = useStoreSelect(dragging, heldKey)
   const busy = useStoreSelect(dragging, d => d?.at != null)
-  const shown = useBoardValue(c => writeCables(cablesOn(c)))
+  // The cables, then what each CV jack prints, which moves no jack but changes
+  // how far its name reaches.
+  const shown = useBoardValue(
+    c =>
+      `${writeCables(cablesOn(c))}\n${modCables(c)
+        .map(m => m.dest)
+        .join()}`,
+  )
   const cables = useMemo(
     () =>
-      parseCables(shown).filter(
+      parseCables(shown.split('\n')[0]!).filter(
         x => at.has(jackKey(outEnd(x))) && at.has(jackKey(inEnd(x))),
       ),
     [shown, at],
   )
+  const labels = useStoreSelect(spots, s => s.labels)
+  const patching = usePatching()
+  // With the jacks folded and no cable, there is nothing down the gutter.
   const gutter =
-    at.size > 0
-      ? gutterFor(new Set(cables.map(x => jackKey(outEnd(x)))).size)
+    at.size > 0 && (patching || cables.length > 0)
+      ? gutterFor(new Set(cables.map(x => jackKey(outEnd(x)))).size, labels)
       : 0
   const latest = useRef(cables)
 

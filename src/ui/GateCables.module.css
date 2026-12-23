@@ -13,6 +13,16 @@
   user-select: none;
 }
 
+/* A folded jack keeps its place, so nothing moves when it comes back. A plate
+   goes with the last of its jacks. */
+.bench [data-folded],
+.plate:not(:has([data-jack]:not([data-folded]))),
+.modPlate:not(:has([data-jack]:not([data-folded]))),
+.adsrPair:not(:has([data-jack]:not([data-folded]))),
+.kitCv:has([data-folded]) {
+  visibility: hidden;
+}
+
 .cables {
   position: absolute;
   inset: 0;
@@ -271,8 +281,16 @@
   color: var(--hits);
 }
 
-.divided {
+/* A two-word name on two lines, so the lanes can run closer to the cases. */
+.stacked {
   composes: legend;
+  top: -8px;
+  width: min-content;
+  white-space: normal;
+}
+
+.divided {
+  composes: stacked;
   color: var(--fg);
 }
 

@@ -1,0 +1,7 @@
+.switch {
+  composes: outline from './button.module.css';
+}
+
+.switchOn {
+  composes: outlineChosen from './button.module.css';
+}

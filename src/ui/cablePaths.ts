@@ -117,10 +117,17 @@ const LANE_IN = 15
 const LANE_PITCH = 7
 const BAND_IN = 6
 const BAND_PITCH = 6
+/** Half a cable and its arrow, and a little air. */
+const LABEL_CLEAR = 5
+
+/** How far past the cases' edge the first lane runs: past the plugs, and past
+    the jacks' printed names, which reach `labels` px. */
+const firstLane = (labels: number) =>
+  Math.max(PLUG + LANE_IN, labels + LABEL_CLEAR)
 
 /** The gutter a bench with this many lanes needs past the cases' edge. */
-export const gutterFor = (lanes: number) =>
-  PLUG + LANE_IN + Math.max(1, lanes) * LANE_PITCH + 6
+export const gutterFor = (lanes: number, labels = 0) =>
+  firstLane(labels) + Math.max(1, lanes) * LANE_PITCH + 6
 
 /** A cable to lay: each end on a case's right edge or on a plate, facing up.
     An inner run takes the lanes nearest the cases. */
@@ -141,7 +148,7 @@ const most = (runs: readonly Run[], by: (r: Run) => number) =>
     inner run, the lowest end innermost; the rest take the outer lanes, the
     shortest innermost. A run with an end on a plate crosses to the gutter
     above the plate, at a height of its own among the runs on that plate. */
-export function layRuns(runs: readonly Run[], edge: number) {
+export function layRuns(runs: readonly Run[], edge: number, labels = 0) {
   const bundles = new Map<string, Run[]>()
   for (const r of runs)
     bundles.set(source(r), [...(bundles.get(source(r)) ?? []), r])
@@ -153,7 +160,7 @@ export function layRuns(runs: readonly Run[], edge: number) {
     .filter(b => !b.some(r => r.inner))
     .toSorted((a, b) => most(a, span) - most(b, span))
   const lanes = [...inner, ...outer]
-  const laneX = (i: number) => edge + PLUG + LANE_IN + i * LANE_PITCH
+  const laneX = (i: number) => edge + firstLane(labels) + i * LANE_PITCH
 
   const plates = new Map<number, string[]>()
   const seat = (plateY: number, key: string) => {

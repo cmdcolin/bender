@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 
-import { boot, hanging, laid, layRuns, PLUG } from './cablePaths.ts'
+import { boot, gutterFor, hanging, laid, layRuns, PLUG } from './cablePaths.ts'
 
 test('a laid cable starts and ends on its bends', () => {
   const { d } = laid([
@@ -134,4 +134,17 @@ test('a plate-to-plate run crosses above both plates', () => {
   expect(route.bends[1]!.y).toBeLessThan(20 - PLUG)
   expect(route.bends.at(-2)!.y).toBeLessThan(300 - PLUG)
   expect(route.bends.at(-1)).toEqual({ x: 400, y: 300 - PLUG })
+})
+
+test('the lanes run past the names printed beside the jacks', () => {
+  const run = {
+    id: 'a',
+    from: { at: { x: 100, y: 0 }, facing: 'right' as const },
+    to: { at: { x: 100, y: 80 }, facing: 'right' as const },
+  }
+  const laneAt = (labels: number) =>
+    layRuns([run], 100, labels).get('a')!.bends[1]!.x
+  expect(laneAt(0)).toBe(laneAt(20))
+  expect(laneAt(60)).toBeGreaterThan(160)
+  expect(gutterFor(1, 60) - gutterFor(1)).toBe(laneAt(60) - laneAt(0))
 })
