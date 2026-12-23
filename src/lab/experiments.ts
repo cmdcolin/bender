@@ -149,6 +149,47 @@ export const EXPERIMENTS: readonly Experiment[] = [
     needs: { talkLevel: 0.7, talkStruck: VOICE_LABELS.indexOf('hat') + 1 },
   },
   {
+    id: 'sheet',
+    group: 'Sheet',
+    kind: 'struck steel',
+    shelf: SOURCES,
+    blurb:
+      'A hanging steel sheet, struck now and then, that hums along with the board.',
+    level: 'sheetLevel',
+    pad: ['sheetSize', 'sheetStrikes'],
+    throws: ['stutter', 'stop', 'cut'],
+    needs: { sheetLevel: 0.8 },
+  },
+  {
+    id: 'bottle',
+    group: 'Bottle',
+    kind: 'struck glass',
+    shelf: SOURCES,
+    blurb:
+      'A glass bottle with a contact mic, tapped now and then, that sings along with the board.',
+    level: 'bottleLevel',
+    pad: ['bottleSize', 'bottleFill'],
+    throws: ['stutter', 'stop', 'cut'],
+    // Struck on the hats, so the glass speaks as the stage opens.
+    needs: {
+      bottleLevel: 1.5,
+      bottleStruckBy: VOICE_LABELS.indexOf('hat') + 1,
+    },
+  },
+  {
+    id: 'spool',
+    group: 'Spool',
+    kind: 'tape loop',
+    shelf: SOURCES,
+    blurb:
+      'A short tape loop that records the board and plays it back, pass after pass.',
+    level: 'sampleLevel',
+    pad: ['sampleSpeed', 'loopWear'],
+    throws: ['brake', 'stutter', 'stop'],
+    // A short reel, so the first pass comes round while the reader watches.
+    needs: { sampleLevel: 1, loopRec: 0.7, loopSecs: 1, loopErase: 0.5 },
+  },
+  {
     id: 'crusher',
     group: 'Crusher',
     kind: 'bit crusher',
