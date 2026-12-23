@@ -186,8 +186,9 @@ export const EXPERIMENTS: readonly Experiment[] = [
     level: 'sampleLevel',
     pad: ['sampleSpeed', 'loopWear'],
     throws: ['brake', 'stutter', 'stop'],
-    // A short reel, so the first pass comes round while the reader watches.
-    needs: { sampleLevel: 1, loopRec: 0.7, loopSecs: 1, loopErase: 0.5 },
+    // The same length as the tape combination: a reel keeps the length it was
+    // first threaded at.
+    needs: { sampleLevel: 1, loopRec: 0.7, loopSecs: 2, loopErase: 0.5 },
   },
   {
     id: 'crusher',
