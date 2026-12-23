@@ -134,10 +134,14 @@ export class Codec implements Stage {
     this.cloud = new CodecCloud(sr, seed ^ 0xc10d)
   }
 
-  cords(p: Float32Array) {
-    return p[IDX.codecMix]! > 0 && p[IDX.codecSmear]! > 0
-      ? CodecCloud.cords(p[IDX.codecStamp]!)
-      : 0
+  cords(p: Float32Array, ctx: Ctx) {
+    const heard =
+      p[IDX.codecMix]! > 0 && (this.smear(p, ctx) > 0 || this.cloud.sounding)
+    return heard ? CodecCloud.cords(p[IDX.codecStamp]!) : 0
+  }
+
+  private smear(p: Float32Array, ctx: Ctx) {
+    return p[IDX.codecSmear]! + (ctx.mod.read(DEST.codecSmear)?.[0] ?? 0)
   }
 
   process(io: StereoBlock, p: Float32Array, ctx: Ctx) {
@@ -166,7 +170,7 @@ export class Codec implements Stage {
     const fb = p[IDX.codecFb]!
     const { mid, side, cloud } = this
     const clouded = cloud.set(
-      p[IDX.codecSmear]! + (ctx.mod.read(DEST.codecSmear)?.[0] ?? 0),
+      this.smear(p, ctx),
       p[IDX.codecClimb]! + (ctx.mod.read(DEST.codecClimb)?.[0] ?? 0),
       p[IDX.codecSieve]! + (ctx.mod.read(DEST.codecSieve)?.[0] ?? 0),
       p[IDX.codecStuck]!,

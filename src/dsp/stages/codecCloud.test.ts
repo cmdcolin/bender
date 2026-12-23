@@ -4,6 +4,7 @@ import { DEFAULT_CONTROLS, type Controls } from '../../controls.ts'
 import { packParams } from '../../engine/params.ts'
 import { MACHINES } from '../../machines.ts'
 import { buildBender } from '../build.ts'
+import { DEST } from '../modbus.ts'
 import { BLOCK } from '../stage.ts'
 import { bin, makeIo, render, renderStereo, rms, SR } from '../testRender.ts'
 import { mulberry32 } from '../util/rng.ts'
@@ -110,6 +111,18 @@ test('the kit opens the cloud with its own mute on', () => {
   expect(rms(render({ ...board, drumLevel: 0 }, 3).subarray(SR))).toBeLessThan(
     1e-4,
   )
+})
+
+test('the kit opens a cloud that only a wire holds up', () => {
+  const board = {
+    ...WET,
+    codecStamp: CODEC_STAMP.indexOf('Clatter'),
+    mod0Src: 1,
+    mod0Dest: DEST.codecSmear,
+    mod0Depth: 2,
+    modLfoHz: 0.05,
+  }
+  expect(rms(render(board, 3).subarray(SR))).toBeGreaterThan(0.02)
 })
 
 test('every machine that can open the cloud is one on the board', () => {

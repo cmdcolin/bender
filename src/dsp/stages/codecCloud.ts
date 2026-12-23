@@ -239,6 +239,11 @@ export class CodecCloud {
     return tap < 0 ? 0 : 1 << tap
   }
 
+  /** Up, or still fading out. */
+  get sounding() {
+    return this.gain > 0
+  }
+
   /** Reads the block's knobs; false while the cloud has nothing to do. */
   set(
     smear: number,
