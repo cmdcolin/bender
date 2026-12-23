@@ -659,8 +659,9 @@ export function App(props: { openedFromLink?: boolean }) {
               ) : !running ? (
                 <p className={styles.hint}>
                   <b className={styles.warn}>
-                    click anywhere to power on — loud, harsh noise ahead, start
-                    with your volume low.
+                    {coarse
+                      ? 'tap to power on, then tap a key or a pad. Loud, harsh noise ahead: start with your volume low.'
+                      : 'click to power on, then play the letter keys or click a pad. Loud, harsh noise ahead: start with your volume low.'}
                   </b>
                 </p>
               ) : sampleError !== '' ? (
