@@ -94,6 +94,14 @@ test('Put my board back returns the board, the moves and the stage', () => {
   expect(screen.queryByRole('button', { name: /board back/ })).toBeNull()
 })
 
+test('Put my board back keeps the volume as it is now', () => {
+  engine.patch({ outGain: -6 })
+  openEntry(eats)
+  engine.patch({ outGain: -30 })
+  labApi.back()
+  expect(board()).toEqual({ ...reader, outGain: -30 })
+})
+
 test('a second combination keeps the first board, not the first combination', () => {
   render(<LabPage />)
   act(() => engine.set('chipCrosstalk', 0.5))

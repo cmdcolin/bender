@@ -320,16 +320,19 @@ function openWild(w: Wild) {
     say('Your board is kept. Put my board back returns to it.')
 }
 
-/** The board, the moves and the stage from before the combination. */
+/** The board, the moves and the stage from before the combination, at the
+    volume the reader has now. */
 export function putBack() {
   const up = wildUp.get()
   if (!up) return
   landFades()
   stopAllLoops()
   engine.armStep()
-  engine.patch(
-    boardFrom(boardFromUrl('', up.kept) ?? {}, engine.controls.get()),
-  )
+  const now = engine.controls.get()
+  engine.patch({
+    ...boardFrom(boardFromUrl('', up.kept) ?? {}, now),
+    outGain: now.outGain,
+  })
   playMoves(movesFromHash(up.kept))
   setWildUp(null)
   opened.add(entryFromHash(up.kept).id)
