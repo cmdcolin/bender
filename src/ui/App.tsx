@@ -364,6 +364,7 @@ export function App(props: { openedFromLink?: boolean }) {
               options={VIEWS}
               value={at}
               large
+              solid
               tips={{
                 play: 'One pad over the whole scope, on this board or on a combination’s.',
                 bench: 'Every machine, pedal and setting of this board.',

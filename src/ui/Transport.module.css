@@ -9,12 +9,12 @@
 }
 
 .run {
-  composes: outline from './button.module.css';
+  composes: solid from './button.module.css';
   width: 56px;
 }
 
 .runOn {
-  composes: outlineOn from './button.module.css';
+  composes: solidOn from './button.module.css';
   width: 56px;
 }
 
@@ -23,12 +23,12 @@
 }
 
 .rec {
-  composes: splitMain from './button.module.css';
+  composes: solidSplit from './button.module.css';
   min-width: 64px;
 }
 
 .recOn {
-  composes: outlineOn from './button.module.css';
+  composes: solidOn from './button.module.css';
   min-width: 64px;
   font-variant-numeric: tabular-nums;
 }
@@ -63,11 +63,11 @@
 }
 
 .mute {
-  composes: outlineIcon from './button.module.css';
+  composes: solidIcon from './button.module.css';
 }
 
 .mutedOn {
-  composes: outlineIconMuted from './button.module.css';
+  composes: solidIconMuted from './button.module.css';
 }
 
 .gain {

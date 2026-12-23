@@ -7,9 +7,9 @@
 }
 
 .caret {
-  composes: splitCaret from './button.module.css';
+  composes: solidSplitCaret from './button.module.css';
 }
 
 .caretOn {
-  composes: splitCaretOn from './button.module.css';
+  composes: solidSplitCaretOn from './button.module.css';
 }

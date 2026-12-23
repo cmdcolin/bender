@@ -13,6 +13,8 @@
   border-radius: var(--surface-radius);
   box-shadow: var(--shadow-pop);
   overflow-y: auto;
+  scrollbar-color: var(--border-hover) transparent;
+  scrollbar-width: thin;
 }
 
 .menu > * {
