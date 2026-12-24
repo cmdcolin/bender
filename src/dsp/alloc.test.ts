@@ -169,6 +169,7 @@ async function processorClass() {
   }
   const registered: (new () => AudioWorkletProcessor)[] = []
   vi.stubGlobal('sampleRate', SR)
+  vi.stubGlobal('currentTime', 0)
   vi.stubGlobal('AudioWorkletProcessor', FakeProcessor)
   vi.stubGlobal(
     'registerProcessor',
