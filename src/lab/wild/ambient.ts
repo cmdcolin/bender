@@ -140,6 +140,7 @@ export const AMBIENT: WildShelf = {
           ['tapeAzimuth', 0, 0.9, 'early'],
           ['tapeFormat', 0, 2],
           ['tapeHiss', 0.3, 0.8],
+          ['tapeDirt', 0, 0.9],
           ['codecLoss', 0, 0.45],
         ],
       },
