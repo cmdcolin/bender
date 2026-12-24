@@ -116,7 +116,7 @@ doing what.
 
 **add ▾** also adds effects. Drag a cord's jack to reorder them.
 
-[![Clatter's jack menu, with Ember patched onto Clatter alone.](../public/guide/guide-jacks.jpg)](https://cmdcolin.github.io/bender/app/#p=AAAvqgEApAIB1AIOkKIEAcSIAQCQIACECOICbgACP-gHXwIAvgEAjAEARgCCAQCgAQDIAQGMAQEEABcaAgIXARcAAAEXAREAFwEXARsBFwAAOgICgIgBAYBAmwIG&v=3 'open this in the app')
+[![Clatter's jack menu, with Ember patched onto Clatter alone.](../public/guide/guide-jacks.jpg)](https://cmdcolin.github.io/bender/app/#p=AAAvqgEApAIB1AIOkKIEAcSIAQCQIACECOICbgACP-gHXwIAvgEAjAEARgCCAQCgAQDIAQGMAQEEABcaAgIXARcAAAEXAREAFwEXARsBFwAAOgICgIgBAYBAgwQI&v=3 'open this in the app')
 
 The **insert** cap on a machine, pedal or bend patches the pedal onto one
 machine instead of the whole mix.
