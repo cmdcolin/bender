@@ -6,11 +6,11 @@ import { DEFAULT_CONTROLS } from '../controls.ts'
 import { engine } from '../engine/engine.ts'
 import '../ui/testDom.ts'
 import { boardFromLocation } from '../ui/share.ts'
-import { ENTRIES } from './entries.ts'
 import { EXPERIMENTS, LAB_BOARD, experimentById } from './experiments.ts'
 import { labApi } from './labApi.ts'
 import { experimentHash, forgetOpened, openEntry } from './open.ts'
 import { PlayView } from './PlayView.tsx'
+import { WILDS } from './wild/index.ts'
 
 const ids = EXPERIMENTS.map(e => e.id)
 const first = EXPERIMENTS[0]!
@@ -65,7 +65,7 @@ test('a hash change switches the experiment and brings its stage in', () => {
   expect(engine.controls.get().crushMix).toBeGreaterThan(0)
 })
 
-test('] and [ step through the whole list, wrapping at the ends', () => {
+test('] and [ step through the stages or the combinations, wrapping at the ends', () => {
   location.hash = experimentHash(first.id)
   render(<PlayView />)
   const press = (key: string) => fireEvent.keyDown(window, { key })
@@ -73,11 +73,13 @@ test('] and [ step through the whole list, wrapping at the ends', () => {
   expect(location.hash).toContain(experimentHash(EXPERIMENTS[1]!.id))
   press('[')
   expect(location.hash).toContain(experimentHash(first.id))
-  location.hash = experimentHash(ENTRIES[0]!.id)
-  press('[')
-  expect(location.hash).toContain(experimentHash(ENTRIES.at(-1)!.id))
-  press(']')
-  expect(location.hash).toContain(experimentHash(ENTRIES[0]!.id))
+  for (const list of [WILDS, EXPERIMENTS]) {
+    location.hash = experimentHash(list[0]!.id)
+    press('[')
+    expect(location.hash).toContain(experimentHash(list.at(-1)!.id))
+    press(']')
+    expect(location.hash).toContain(experimentHash(list[0]!.id))
+  }
 })
 
 test('space plays, and does nothing while typing in a text input', () => {

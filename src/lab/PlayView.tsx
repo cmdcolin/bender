@@ -14,6 +14,7 @@ import { THROWS } from '../ui/throws.ts'
 import { Tip } from '../ui/Tip.tsx'
 import { ToggleButtonGroup } from '../ui/ToggleButtonGroup.tsx'
 import { viewOf } from '../ui/view.ts'
+import { carried, toggleCarried } from './carried.ts'
 import {
   isWild,
   nameOf,
@@ -57,6 +58,8 @@ import {
   wildUp,
 } from './open.ts'
 import { loopAt, loopStates } from './padLoops.ts'
+import { PageStrip } from './PageStrip.tsx'
+import { nearer, nearSide } from './turn.ts'
 import { WILD_SHELVES } from './wild/index.ts'
 import { XYPad } from './XYPad.tsx'
 
@@ -253,6 +256,35 @@ function StartOver({ experiment }: { experiment: Entry }) {
   )
 }
 
+// Takes the stage along to every combination, set the way it is here.
+function Carry({ stage, joined }: { stage: Experiment; joined?: boolean }) {
+  const on = useStoreValue(carried).has(stage.id)
+  return (
+    <button
+      type="button"
+      className={
+        joined
+          ? on
+            ? styles.carryOn
+            : styles.carry
+          : on
+            ? styles.verbOn
+            : styles.verb
+      }
+      aria-pressed={on}
+      aria-label={`Carry ${stage.group}`}
+      title={
+        on
+          ? `Leave ${stage.group} to each combination again`
+          : `Take ${stage.group} along to every combination, set the way it is now`
+      }
+      onClick={() => toggleCarried(stage)}
+    >
+      {on ? 'carried' : 'carry'}
+    </button>
+  )
+}
+
 // A stage of the combination: the name switches it, the arrow opens its own pad.
 function StageChip({ stage }: { stage: Experiment }) {
   const out = useStoreValue(leaving).has(stage.id)
@@ -272,7 +304,13 @@ function StageChip({ stage }: { stage: Experiment }) {
     </a>
   )
   // The beat and the tune are what the rest plays over, and have no switch.
-  if (stage.bed) return open(styles.verb, stage.group)
+  if (stage.bed)
+    return (
+      <span className={styles.chip}>
+        {open(styles.stageOff, stage.group)}
+        <Carry stage={stage} joined />
+      </span>
+    )
   return (
     <span className={styles.chip}>
       <button
@@ -285,6 +323,7 @@ function StageChip({ stage }: { stage: Experiment }) {
         {stage.group}
       </button>
       {open(styles.stageOpen, '›')}
+      <Carry stage={stage} joined />
     </span>
   )
 }
@@ -364,7 +403,8 @@ export function PlayView() {
       if (viewOf(location.hash) !== 'play') return
       const next = settleHash()
       openEntry(next)
-      setExperiment(next)
+      // A page still turning is on screen once it is the nearer one.
+      setExperiment(isWild(next) ? (nearSide()?.e ?? next) : next)
       setList(isWild(next) ? 'combinations' : 'stages')
       setMenu(false)
       const el = main.current
@@ -386,9 +426,16 @@ export function PlayView() {
         else toggleStage(keyed)
       }
     }
+    // A stage opened while its page turns stays on screen.
+    const offNearer = nearer.subscribe(() => {
+      const to = nearer.get()
+      if (to)
+        setExperiment(cur => (isWild(cur) || cur === to.from ? to.e : cur))
+    })
     window.addEventListener('hashchange', onHash)
     window.addEventListener('keydown', onKey)
     return () => {
+      offNearer()
       window.removeEventListener('hashchange', onHash)
       window.removeEventListener('keydown', onKey)
     }
@@ -413,7 +460,7 @@ export function PlayView() {
             aria-controls="lab-experiments"
             onClick={() => setMenu(m => !m)}
           >
-            {nameOf(experiment)} ▾
+            {wild ? 'combinations' : 'stages'} ▾
           </button>
           <button
             type="button"
@@ -495,12 +542,9 @@ export function PlayView() {
         aria-label="Pad"
         tabIndex={-1}
       >
+        <PageStrip shown={experiment} onOpen={go} />
         <header className={styles.head}>
           <div className={styles.titles}>
-            <h1>
-              {nameOf(experiment)}
-              {stage && <span className={styles.kind}>{stage.kind}</span>}
-            </h1>
             <p className={styles.blurb}>{experiment.blurb}</p>
             {from && (
               <p className={styles.from}>
@@ -519,6 +563,7 @@ export function PlayView() {
           </div>
           <div className={styles.verbs}>
             {stage && <StageSwitch key={stage.id} experiment={stage} />}
+            {stage && <Carry stage={stage} />}
             <PutBack />
             <StartOver experiment={experiment} />
           </div>

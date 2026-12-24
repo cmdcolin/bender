@@ -15,6 +15,9 @@ import {
   toggleLoop,
   type LoopState,
 } from './padLoops.ts'
+import { boardOf, nearSide, padBoth, turn } from './turn.ts'
+
+import type { Controls } from '../controls.ts'
 
 const clamp01 = (v: number) => Math.min(Math.max(v, 0), 1)
 
@@ -85,8 +88,15 @@ export function XYPad({
   const moved = useStoreValue(loopAt).get(experiment.id)
   // A move on another pad can have hold of these knobs too.
   const held = useStoreValue(engine.held).get(LOOPS)
-  const xBoard = useBoardValue(c => padAt(experiment, { ...c, ...held }).x)
-  const yBoard = useBoardValue(c => padAt(experiment, { ...c, ...held }).y)
+  // Between two pages the board is a blend, and the page's own has the puck.
+  const between = useStoreValue(turn) !== null
+  const here = (c: Controls) =>
+    padAt(
+      experiment,
+      (between ? boardOf(experiment) : undefined) ?? { ...c, ...held },
+    )
+  const xBoard = useBoardValue(c => here(c).x)
+  const yBoard = useBoardValue(c => here(c).y)
   const px = moved?.x ?? xBoard
   const py = moved?.y ?? yBoard
   const [xName, xReads] = axisReads(experiment, 0, px)
@@ -95,7 +105,8 @@ export function XYPad({
   const byHand = (nx: number, ny: number) => {
     const to = { x: clamp01(nx), y: clamp01(ny) }
     handOn(experiment, to)
-    engine.patch(padPatch(experiment, to))
+    if (nearSide()?.e === experiment) padBoth(to)
+    else engine.patch(padPatch(experiment, to))
   }
 
   const track = (e: PointerEvent<HTMLDivElement>) => {

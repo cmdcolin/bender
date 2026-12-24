@@ -121,13 +121,91 @@
   max-width: 60ch;
 }
 
-.head h1 {
+/* The pages: their names on a strip that a hand drags, and the whole book on
+   one slider under it. */
+
+.pages {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.strip {
+  position: relative;
+  flex-shrink: 0;
+  height: 40px;
+  overflow: hidden;
+  user-select: none;
+}
+
+/* Sideways is the page's, up and down is the browser's. */
+.strip[data-drags='true'] {
+  height: 28px;
+  touch-action: pan-y;
+  cursor: grab;
+}
+
+.strip[data-drags='true']:active {
+  cursor: grabbing;
+}
+
+/* Narrower than the strip, so the next page shows at its edge. */
+.card {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: min(70%, 380px);
+  padding-right: var(--space-lg);
+}
+
+.card h1,
+.beside {
   margin: 0;
+  overflow: hidden;
   font-size: var(--fs-xl);
+  font-weight: 600;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.beside {
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--fg4);
+  cursor: inherit;
+}
+
+@media (hover: hover) {
+  .beside:hover {
+    color: var(--fg2);
+  }
+}
+
+.book {
+  display: flex;
+  gap: var(--space-md);
+  align-items: center;
+  color: var(--fg3);
+  font-size: var(--fs-sm);
+}
+
+.bookRange {
+  composes: range from '../ui/range.module.css';
+  --track-bg: var(--border);
+  flex: 1;
+  min-width: 0;
+}
+
+.between {
+  width: 4ch;
+  color: var(--fg);
+  font-variant-numeric: tabular-nums;
 }
 
 .blurb {
-  margin: var(--space-xs) 0 0;
+  margin: 0;
   color: var(--fg2);
   font-size: var(--fs-md);
 }
@@ -199,11 +277,24 @@
 
 .stageOff {
   composes: splitMain from '../ui/button.module.css';
+  text-decoration: none;
 }
 
 .stageOpen {
-  composes: splitCaret from '../ui/button.module.css';
+  composes: splitMid from '../ui/button.module.css';
   text-decoration: none;
+}
+
+.carry {
+  composes: splitCaret from '../ui/button.module.css';
+}
+
+.carryOn {
+  composes: splitCaretOn from '../ui/button.module.css';
+}
+
+.verbOn {
+  composes: outlineChosen from '../ui/button.module.css';
 }
 
 .chip {
@@ -507,6 +598,7 @@
     overflow: visible;
   }
 
+  .pages,
   .stage,
   .throws {
     order: -1;
@@ -529,11 +621,6 @@
 
   .shelves {
     padding-top: var(--space-md);
-  }
-
-  /* The picker over it says the name. */
-  .head h1 {
-    display: none;
   }
 
   /* Short enough to leave the page something to scroll by. */

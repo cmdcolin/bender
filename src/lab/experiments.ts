@@ -514,6 +514,16 @@ const MUTES = new Map<string, ControlKey>([
   ...MACHINES.flatMap(m => ('mute' in m ? [[m.name, m.mute] as const] : [])),
 ])
 
+/** The stage's bypass, where it has one. */
+export const muteOf = (e: Experiment): ControlKey | undefined =>
+  MUTES.get(e.group)
+
+/** Every knob the stage owns, its bypass with them. */
+export function keysOf(e: Experiment): readonly ControlKey[] {
+  const mute = muteOf(e)
+  return mute ? [...groupKeys(e.group), mute] : groupKeys(e.group)
+}
+
 /** Where `level` sits when the stage is brought in. */
 export const levelOn = (e: Experiment): number =>
   e.needs?.[e.level] ?? DEFAULT_CONTROLS[e.level]

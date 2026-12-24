@@ -188,6 +188,12 @@
   padding: 0 5px;
 }
 
+.splitMid {
+  composes: splitCaret;
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
 .splitCaretOn {
   composes: splitCaret;
   color: var(--fg);

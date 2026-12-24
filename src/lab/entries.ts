@@ -1,9 +1,16 @@
 import { MACHINES } from '../machines.ts'
 import { sliderFor } from '../ui/controls/index.ts'
 import { fromPos, toPos } from '../ui/slider-scale.ts'
+import { isCarried } from './carried.ts'
 import { EXPERIMENTS, type Experiment } from './experiments.ts'
 import { WILDS } from './wild/index.ts'
-import { axisAt, wildBoard, wildPatch, type Wild } from './wild/wild.ts'
+import {
+  axisAt,
+  wildBoard,
+  wildPatch,
+  type Axis,
+  type Wild,
+} from './wild/wild.ts'
 
 import type { Controls } from '../controls.ts'
 
@@ -46,19 +53,31 @@ export interface PadAt {
 
 const clamp01 = (v: number) => Math.min(Math.max(v, 0), 1)
 
-/** What the pad writes with the puck at `at`. */
+/** The patch without the knobs of the stages being carried. */
+const uncarried = (patch: Partial<Controls>): Partial<Controls> =>
+  Object.fromEntries(Object.entries(patch).filter(([k]) => !isCarried(k)))
+
+/** What the pad writes with the puck at `at`. A combination's leaves the
+    stages being carried alone. */
 export const padPatch = (e: Entry, at: PadAt): Partial<Controls> =>
   isWild(e)
-    ? wildPatch(e, clamp01(at.x), clamp01(at.y))
+    ? uncarried(wildPatch(e, clamp01(at.x), clamp01(at.y)))
     : {
         [e.pad[0]]: fromPos(sliderFor(e.pad[0]), clamp01(at.x)),
         [e.pad[1]]: fromPos(sliderFor(e.pad[1]), clamp01(at.y)),
       }
 
+// The puck reads back off the axis's first knob, or the first that is not
+// carried.
+function along(axis: Axis, c: Controls) {
+  const [first, ...rest] = axis.moves.filter(([key]) => !isCarried(key))
+  return axisAt(first ? { ...axis, moves: [first, ...rest] } : axis, c)
+}
+
 /** Where the board has the puck. */
 export const padAt = (e: Entry, c: Controls): PadAt =>
   isWild(e)
-    ? { x: axisAt(e.across, c), y: axisAt(e.up, c) }
+    ? { x: along(e.across, c), y: along(e.up, c) }
     : {
         x: toPos(sliderFor(e.pad[0]), c[e.pad[0]]),
         y: toPos(sliderFor(e.pad[1]), c[e.pad[1]]),

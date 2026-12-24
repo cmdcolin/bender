@@ -26,6 +26,12 @@ back.
 [one big pad](https://cmdcolin.github.io/bender/app/#e=eatsitself). Pick a
 combination or a stage and drag. **bench** goes back, on the same board.
 
+The combinations are pages. Drag the name over the pad and the sound moves from
+one to the next: a step of the beat, a note of the tune at a time. Let go
+halfway to play the board in between, or flick to turn the page. The slider runs
+through all of them, and **by themselves** keeps the pages turning. **carry**
+takes a stage along, so one beat can run under every page.
+
 [![The signal path map: power supply, the machines, mix bus, a pedal and output.](../public/guide/guide-map.jpg)](https://cmdcolin.github.io/bender/app/#p=UHgzZKQCeA&v=3 'open this in the app')
 
 Click a box on the map to open its knobs. **stages ▾** under the map puts more

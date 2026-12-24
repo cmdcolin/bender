@@ -805,6 +805,13 @@ export class Engine {
     this.flushSoon()
   }
 
+  /** Writes beside a morph in flight rather than ending it, for a move that
+      keeps its own clock. */
+  carry(partial: Partial<Controls>) {
+    this.controls.set({ ...this.controls.get(), ...partial })
+    this.flushSoon()
+  }
+
   private stopMorphTick: (() => void) | null = null
   private morphTarget: Controls | null = null
   private glide: Glide | null = null

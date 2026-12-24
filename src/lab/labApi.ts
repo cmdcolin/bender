@@ -8,6 +8,7 @@ import { sliderFor } from '../ui/controls/index.ts'
 import { formatValue } from '../ui/slider-scale.ts'
 import { THROWS } from '../ui/throws.ts'
 import { viewOf } from '../ui/view.ts'
+import { carried, toggleCarried } from './carried.ts'
 import {
   ENTRIES,
   isWild,
@@ -44,7 +45,9 @@ import {
   stopLoop,
   sweep,
 } from './padLoops.ts'
-import { WILD_SHELVES } from './wild/index.ts'
+import { bookAt, riffleTo, roam } from './pages.ts'
+import { boardOf, turn } from './turn.ts'
+import { WILDS, WILD_SHELVES } from './wild/index.ts'
 
 import type { Controls } from '../controls.ts'
 import type { Axis } from './wild/wild.ts'
@@ -52,14 +55,16 @@ import type { Axis } from './wild/wild.ts'
 export const LAB_PREFACE =
   'benderLab scripts the play view: read benderLab.help.'
 
-const HELP = `window.benderLab plays bender's play view, beside window.bender. Verbs take an id and default to what is on screen.
-- stages() lists the combinations (several stages, one pad), then the stages, and what is on. stage() describes one: pad, throws, presets, move.
-- open('crusher') goes to the play view and brings a stage in. open('eatsitself') puts up a combination's own board and keeps yours; back() returns to yours.
-- on('comb'), off('comb') switch a stage. allOff() leaves the beat and the tune.
-- pad(0.2, 0.9) moves the puck, each axis 0 to 1; pad(0.2, 0.9, 4) glides for 4 s.
-- sweep([[0.1, 0.2], [0.9, 0.8]], { bars: 2 }, 'wraith') plays the pad round those places every 2 bars, or n seconds for a number. moves() lists them; still('wraith') stops one, still() all.
-- hold('spin', 2000) holds a throw 2 s; hold('without') takes the stage, or every effect, out.
-- preset('name') loads a stage preset, startOver() resets, play() starts the beat, link() gives the address with the moves.`
+const HELP = `window.benderLab plays the play view, beside window.bender. Verbs take an id and default to what is on screen.
+- stages() lists the combinations (several stages, one pad), then the stages. stage() describes one.
+- open('crusher') brings a stage in. open('eatsitself') turns to a combination's board and keeps yours; back() returns to yours.
+- turn(3.5, 4) goes through the combinations to halfway from the fourth to the fifth, in 4 s, and stays. roam(true) keeps turning.
+- carry('clatter') takes a stage along to every combination; carry('clatter', false) ends it.
+- on('comb'), off('comb'), allOff() switch stages.
+- pad(0.2, 0.9, 4) moves the puck, each axis 0 to 1, over 4 s.
+- sweep([[0.1, 0.2], [0.9, 0.8]], { bars: 2 }, 'wraith') plays a pad round those places. moves() lists them; still() stops them.
+- hold('spin', 2000) holds a throw 2 s; hold('without') takes the effects out.
+- preset('name'), startOver(), play(), link().`
 
 const WITHOUT = 'without'
 const HOLD_MS = [100, 8000] as const
@@ -142,7 +147,8 @@ function describe(e: Entry) {
     ...(isWild(e)
       ? { stages: [...stagesOf(e).map(s => s.id), ...othersOf(e)] }
       : { level: e.level }),
-    pad: axes(e, c),
+    // Between two pages each has a board of its own.
+    pad: axes(e, boardOf(e) ?? c),
     throws: [...e.throws, WITHOUT],
     presets: presets.map(p => p.name),
     preset: presets.find(p => p.stands(c))?.name ?? '',
@@ -205,6 +211,40 @@ export const labApi = {
       throw new Error('no combination is up, so the board is already yours')
     putBack()
     return describe(onScreen())
+  },
+
+  /** Opens the book of combinations at a place, gliding there if asked. */
+  turn(to?: number, seconds = 0) {
+    if (to !== undefined) {
+      const at = Number(to)
+      if (!(at >= 0 && at <= WILDS.length - 1))
+        throw new Error(
+          `turn takes a place from 0 to ${WILDS.length - 1}, such as 3.5`,
+        )
+      riffleTo(at, Number(seconds) || 0)
+    }
+    const t = turn.get()
+    return {
+      place: round(bookAt() ?? -1),
+      goingTo: to ?? null,
+      between: t ? [nameOf(t.left.e), nameOf(t.right.e)] : null,
+      page: nameOf(onPad()),
+    }
+  },
+
+  /** Has the pages turn on their own, or stops them where they are. */
+  roam(go = true) {
+    if (go && !wildUp.get())
+      throw new Error('roam turns the combinations; open one first')
+    roam(go)
+    return { roaming: go }
+  },
+
+  /** Takes a stage along to every combination, or leaves it to each again. */
+  carry(name?: string, along = true) {
+    const e = stageNamed(name, 'carry')
+    if (carried.get().has(e.id) !== along) toggleCarried(e)
+    return { carried: [...carried.get()] }
   },
 
   on(name?: string) {

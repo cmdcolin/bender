@@ -7,14 +7,8 @@ import { readSession, writeSession } from '../ui/persist.ts'
 import { layBench, sounding } from '../ui/quiet.ts'
 import { boardFrom, boardFromUrl, boardHash } from '../ui/share.ts'
 import { view } from '../ui/view.ts'
-import {
-  ENTRIES,
-  findEntry,
-  isWild,
-  stagesOf,
-  wildById,
-  type Entry,
-} from './entries.ts'
+import { setCarried, withCarried } from './carried.ts'
+import { findEntry, isWild, stagesOf, wildById, type Entry } from './entries.ts'
 import {
   EXPERIMENTS,
   LAB_BOARD,
@@ -29,11 +23,23 @@ import {
 import {
   freeKnobs,
   loopStates,
+  loopsFrom,
   movesText,
-  playMoves,
-  stopAllLoops,
-  sweep,
+  showLoops,
+  shownLoops,
+  sweepLoop,
+  type Loops,
 } from './padLoops.ts'
+import {
+  cutShort,
+  dropTurn,
+  glideTo,
+  hold,
+  holding,
+  landOn,
+  type Side,
+} from './turn.ts'
+import { WILDS } from './wild/index.ts'
 import { wildBoard, type Wild } from './wild/wild.ts'
 
 const HASH_KEY = 'e'
@@ -105,10 +111,12 @@ export function mirrorBoard(): () => void {
   }
 }
 
-/** The entry `step` places along the list, wrapping at the ends. */
+/** The entry `step` places along its own list, wrapping at the ends: from a
+    combination to the next combination, from a stage to the next stage. */
 export function stepFrom(e: Entry, step: number): Entry {
-  const n = ENTRIES.length
-  return ENTRIES[(ENTRIES.indexOf(e) + step + n) % n]!
+  const list: readonly Entry[] = isWild(e) ? WILDS : EXPERIMENTS
+  const n = list.length
+  return list[(list.indexOf(e) + step + n) % n]!
 }
 
 const FADE_MS = 350
@@ -310,40 +318,164 @@ const PLAIN = `#${boardHash(`${HASH_KEY}=${EXPERIMENTS[0]!.id}`, START)}`
 export const keptIsPlain = (up: WildUp) =>
   up.kept.endsWith(boardHash('', START)) && movesFromHash(up.kept) === null
 
-/** The combination's board as it opens, at the level the reader listens at. */
+/** The combination's board as it opens, at the level the reader listens at and
+    with the stages they are carrying. */
 export function wildStart(w: Wild, c: Controls): Controls {
   const board = boardFrom(wildBoard(w), c)
   // On the steps a link keeps, so a reload finds it unmoved.
   for (const [key] of [...w.across.moves, ...w.up.moves])
     board[key] = coerceControl(key, board[key])
-  return { ...board, outGain: c.outGain }
+  return withCarried({ ...board, outGain: c.outGain }, c)
 }
 
+const barMs = (bpm: number) => (4 * 60_000) / Math.max(bpm, 1)
+
+/** The move the combination's pad plays from the moment it opens. */
+const movesOf = (w: Wild, board: Controls): Loops =>
+  new Map(
+    w.move
+      ? [
+          [
+            w.id,
+            sweepLoop(
+              w.move.places.map(([x, y]) => ({ x, y })),
+              w.move.bars * barMs(board.drumBpm),
+            ),
+          ],
+        ]
+      : [],
+  )
+
 function begin(w: Wild) {
-  stopAllLoops()
+  left.delete(w.id)
   const board = wildStart(w, engine.controls.get())
   engine.patch(board)
-  if (w.move)
-    sweep(
-      w,
-      w.move.places.map(([x, y]) => ({ x, y })),
-      (w.move.bars * 4 * 60_000) / board.drumBpm,
-    )
+  showLoops(movesOf(w, board))
 }
 
 function landFades() {
   for (const f of fades.values()) f.land()
 }
 
-function openWild(w: Wild) {
+// Each combination as the reader left it, for as long as the tab lasts, so
+// turning back to a page finds it the way it was.
+const left = new Map<string, Side>()
+
+/** The combination's page: as it was left, or as it starts. */
+export function pageOf(w: Wild): Side {
+  const c = engine.controls.get()
+  const was = left.get(w.id)
+  if (was)
+    return {
+      ...was,
+      board: withCarried({ ...was.board, outGain: c.outGain }, c),
+    }
+  const board = wildStart(w, c)
+  return { e: w, board, loops: movesOf(w, board) }
+}
+
+/** The page that is up. */
+export function pageUp(): Side {
+  const w = wildById(wildUp.get()?.id)
+  const board = engine.controls.get()
+  const loops = shownLoops()
+  return w
+    ? { e: w, board, loops }
+    : {
+        e: findEntry(lastStage) ?? EXPERIMENTS[0]!,
+        board,
+        loops,
+        yours: true,
+      }
+}
+
+/** Keeps a combination's page as it stands, for the next time it is opened. */
+export function leavePage(s: Side) {
+  if (s.yours || s.passing) return
+  for (const [id, l] of s.loops) if (l.state === 'recording') s.loops.delete(id)
+  left.set(s.e.id, s)
+}
+
+/** Makes the nearer page the one that is up, in the address too when a turn by
+    hand has left another combination there. */
+export function settlePage(near: Side) {
   const up = wildUp.get()
-  if (up?.id === w.id) return
+  if (up && !near.yours) setWildUp({ ...up, id: near.e.id })
+  padShows = near.e.id
+  const shown = entryFromHash(location.hash)
+  if (view.get() === 'play' && isWild(shown) && shown !== near.e)
+    history.replaceState(null, '', labHash(near.e.id))
+}
+
+/** What happens as a turn lands. */
+export function arrive(arrived: Side, gone: Side) {
+  leavePage(gone)
+  settlePage(arrived)
+  if (!arrived.yours) return
+  setWildUp(null)
+  if (view.get() === 'bench') layBench(engine.controls.get())
+}
+
+/** How long a page takes to turn by itself, in seconds: a bar of the kit. */
+const turnSeconds = () => barSeconds(1)
+
+/** So many bars of the kit at its tempo now, in seconds. */
+export const barSeconds = (bars: number) =>
+  (bars * barMs(engine.controls.get().drumBpm)) / 1000
+
+/** The page to set off from. One caught between two others keeps both of them
+    as they stand and leaves from the board in between. */
+function setOff(): Side {
+  for (const s of holding() ?? []) leavePage(s)
+  return cutShort() ?? pageUp()
+}
+
+/** Turns from one page to another, forwards or `back`. With no sound running
+    there is nothing to hear on the way, so the page is there at once. */
+function turnTo(from: Side, to: Side, back: boolean, seconds = turnSeconds()) {
+  if (!engine.running.get()) {
+    dropTurn()
+    engine.patch(to.board)
+    showLoops(to.loops)
+    arrive(to, from)
+    return
+  }
+  hold(back ? [to, from] : [from, to], back ? 1 : 0, arrive)
+  glideTo(back ? 0 : 1, seconds)
+}
+
+/** Glides on to the page if the turn in hand has it on one side. */
+function turnOnTo(is: (s: Side) => boolean, seconds?: number) {
+  const at = holding()?.findIndex(is) ?? -1
+  if (at < 0) return false
+  glideTo(at === 0 ? 0 : 1, seconds ?? turnSeconds())
+  return true
+}
+
+/** Whether `w` is behind the page that is up, the shorter way round. */
+function isBehind(w: Wild) {
+  const up = wildById(wildUp.get()?.id)
+  if (!up) return false
+  const n = WILDS.length
+  return (WILDS.indexOf(w) - WILDS.indexOf(up) + n) % n > n / 2
+}
+
+/** Turns to a combination over `seconds`, or over a bar. */
+export function openWild(w: Wild, seconds?: number) {
+  const up = wildUp.get()
+  if (turnOnTo(s => s.e === w && !s.yours && !s.passing, seconds)) return
+  if (up?.id === w.id && !holding()) return
   landFades()
   const kept = up?.kept ?? labHash(lastStage)
   engine.armStep()
-  begin(w)
+  const back = isBehind(w)
+  const to = pageOf(w)
+  // Read before the combination counts as up, or the reader's own board would
+  // be taken for its page.
+  const from = setOff()
   setWildUp({ id: w.id, kept })
-  if (!keptIsPlain({ id: w.id, kept }))
+  turnTo(from, to, back, seconds)
+  if (!up && !keptIsPlain({ id: w.id, kept }))
     say('Your board is kept. Put my board back returns to it.')
 }
 
@@ -352,22 +484,30 @@ function openWild(w: Wild) {
 export function putBack() {
   const up = wildUp.get()
   if (!up) return
-  landFades()
-  stopAllLoops()
-  engine.armStep()
-  const now = engine.controls.get()
-  engine.patch({
-    ...boardFrom(boardFromUrl('', up.kept) ?? {}, now),
-    outGain: now.outGain,
-  })
-  playMoves(movesFromHash(up.kept))
-  setWildUp(null)
   const back = entryFromHash(up.kept)
+  if (!turnOnTo(s => s.yours === true)) {
+    landFades()
+    engine.armStep()
+    const now = engine.controls.get()
+    turnTo(
+      setOff(),
+      {
+        e: back,
+        yours: true,
+        board: {
+          ...boardFrom(boardFromUrl('', up.kept) ?? {}, now),
+          outGain: now.outGain,
+        },
+        loops: loopsFrom(movesFromHash(up.kept)),
+      },
+      true,
+    )
+  }
   opened.add(back.id)
   padShows = back.id
+  lastStage = back.id
   // The bench keeps its own address, and lays itself out for the board.
   if (view.get() === 'play') location.hash = up.kept
-  else layBench(engine.controls.get())
 }
 
 /** On a reload of the bench: the combination's board is still up, and the one it
@@ -426,6 +566,7 @@ export function startOver(e: Entry) {
   engine.armStep()
   if (isWild(e)) {
     landFades()
+    landOn(holding()?.[0].e === e ? 0 : 1)
     begin(e)
   } else engine.patch(startPatch(e, engine.controls.get()))
 }
@@ -461,11 +602,13 @@ export function openEntry(e: Entry, bring = false) {
     page has. */
 export function forgetOpened() {
   opened.clear()
+  dropTurn()
+  left.clear()
+  setCarried([])
   for (const f of fades.values()) f.stop()
   clearTimeout(noteTimer)
   note.set('')
-  wildUp.set(null)
-  writeSession(WILD_KEY, '')
+  setWildUp(null)
   lastStage = EXPERIMENTS[0]!.id
   padShows = lastStage
 }

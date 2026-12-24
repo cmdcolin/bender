@@ -120,6 +120,9 @@ board back_, in both views, or `benderLab.back()`, returns to it.
 | `benderLab.stage(name?)`                  | one of them: the pad's axes and the knobs they move, its throws, its presets and a combination's stages                             |
 | `benderLab.open(name)`                    | puts a stage on screen and brings it in, or puts up a combination's board and starts its move                                       |
 | `benderLab.back()`                        | returns to the board, the moves and the stage from before a combination                                                             |
+| `benderLab.turn(place?, seconds?)`        | opens the combinations at any place, 3.5 being the board halfway from the fourth to the fifth; with no place, says where they stand |
+| `benderLab.roam(on?)`                     | keeps the pages turning, four bars on each and four to the next                                                                     |
+| `benderLab.carry(name, on?)`              | takes a stage, set as it is, along to every combination                                                                             |
 | `benderLab.on(name?)`, `off(name?)`       | switches a stage in or out, the one on screen when no name is given                                                                 |
 | `benderLab.allOff()`                      | switches out every stage except the beat and the tune                                                                               |
 | `benderLab.pad(x, y, seconds?)`           | moves the pad's puck, each axis 0 to 1, gliding if asked                                                                            |
@@ -130,6 +133,9 @@ board back_, in both views, or `benderLab.back()`, returns to it.
 | `benderLab.startOver(name?)`              | puts a stage's knobs back where they started, or a combination's whole board and its move                                           |
 | `benderLab.play()`                        | starts the beat and the tune when nothing is running                                                                                |
 | `benderLab.link()`                        | the address of what is on screen with its board and the moves playing                                                               |
+
+Opening a combination while sound runs takes a bar to turn. Each combination is
+kept as you left it until the tab closes; `startOver()` puts one back.
 
 ### Adding a combination
 
@@ -148,6 +154,8 @@ The tests check the fields, then render the start and the corners of the pad: no
 place may be silent or sit on the limiter, both axes have to change the sound,
 every named stage and wire has to be heard, and the pad has to come back to
 calm. The report prints the levels and changes the tests measure.
+`turn.sound.test.ts` renders the board halfway to each neighbour in the list,
+which must be heard and off the limiter too.
 
 ## Calm to wild
 

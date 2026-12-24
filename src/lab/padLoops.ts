@@ -19,7 +19,7 @@ interface Point extends PadAt {
 
 export type LoopState = 'idle' | 'recording' | 'playing'
 
-interface Loop {
+export interface Loop {
   state: 'recording' | 'playing'
   path: Point[]
   started: number
@@ -35,8 +35,25 @@ const SEAM_MS = 40
 
 export const LOOPS = 'lab: moves'
 
-const loops = new Map<string, Loop>()
+/** Moves by the id of the pad they play. */
+export type Loops = Map<string, Loop>
+
+// The moves of the page on screen. Between two pages, those of the other one
+// wait in `far`, and the turn that holds both pages does the holding.
+let loops: Loops = new Map()
+let far: Loops | undefined
 let frame = 0
+
+export const shownLoops = (): Loops => loops
+
+/** Puts a page's moves on screen, and the other page's behind it during a
+    turn. */
+export function showLoops(near: Loops, other?: Loops) {
+  loops = near
+  far = other
+  publish()
+  run()
+}
 
 /** Which stages have a move recording or playing. */
 export const loopStates = createStore<ReadonlyMap<string, LoopState>>(new Map())
@@ -80,25 +97,40 @@ function publish() {
   publishPaths()
 }
 
-function step() {
-  frame = 0
-  const now = performance.now()
-  const at = new Map<string, PadAt>()
+/** Where each playing move has its pad at `now`. */
+const placesAt = (of: Loops, now: number): ReadonlyMap<string, PadAt> =>
+  new Map(
+    [...of]
+      .filter(([, l]) => l.state === 'playing')
+      .map(([id, l]) => [id, pointAt(l.path, (now - l.started) % l.lap)]),
+  )
+
+function patchAt(places: ReadonlyMap<string, PadAt>) {
   const patch: Partial<Controls> = {}
-  for (const [id, l] of loops) {
-    if (l.state !== 'playing') continue
-    const to = pointAt(l.path, (now - l.started) % l.lap)
-    at.set(id, to)
+  for (const [id, to] of places) {
     const e = findEntry(id)
     if (e) Object.assign(patch, padPatch(e, to))
   }
+  return patch
+}
+
+/** What the playing moves write at `now`. */
+export const loopsPatch = (of: Loops, now: number) => patchAt(placesAt(of, now))
+
+function step() {
+  frame = 0
+  const at = placesAt(loops, performance.now())
   loopAt.set(at)
+  if (far) {
+    if (at.size > 0) run()
+    return
+  }
   if (at.size === 0) {
     engine.letGoThrow(LOOPS)
     return
   }
-  engine.holdThrow(LOOPS, patch)
-  frame = requestAnimationFrame(step)
+  engine.holdThrow(LOOPS, patchAt(at))
+  run()
 }
 
 function run() {
@@ -128,14 +160,16 @@ function finish(id: string, l: Loop) {
 }
 
 export function stopLoop(id: string) {
-  if (!loops.delete(id)) return
+  const other = far?.delete(id) ?? false
+  if (!loops.delete(id) && !other) return
   publish()
   run()
 }
 
 export function stopAllLoops() {
-  if (loops.size === 0) return
+  if (loops.size === 0 && !far?.size) return
   loops.clear()
+  far?.clear()
   publish()
   run()
 }
@@ -153,7 +187,7 @@ export function toggleLoop(e: Entry) {
 /** Stops every playing move that holds one of `keys`, so what is written to
     them is heard. */
 export function freeKnobs(keys: readonly string[]) {
-  for (const [id, l] of loops) {
+  for (const [id, l] of [...loops, ...(far ?? [])]) {
     const e = findEntry(id)
     if (l.state !== 'playing' || !e) continue
     const moves = padPatch(e, { x: 0, y: 0 })
@@ -178,13 +212,22 @@ export function handOn(e: Entry, to: PadAt) {
 /** A move written out rather than recorded: the pad passes through each place
     in turn, evenly spaced, and comes back round to the first in `ms`. */
 export function sweep(e: Entry, places: readonly PadAt[], ms: number) {
-  const path = [...places, places[0]!].map((p, i) => ({
+  loops.set(e.id, sweepLoop(places, ms))
+  publish()
+  run()
+}
+
+/** The same move, for a page that is not up yet. */
+export const sweepLoop = (places: readonly PadAt[], ms: number): Loop => ({
+  state: 'playing',
+  path: [...places, places[0]!].map((p, i) => ({
     x: clamp01(p.x),
     y: clamp01(p.y),
     t: (i * ms) / places.length,
-  }))
-  playPath(e.id, path, ms)
-}
+  })),
+  started: performance.now(),
+  lap: ms,
+})
 
 // The moves that are playing, written into the address beside the board, so
 // a copied link plays them too. Each is the stage, its lap in ms, and its path
@@ -241,6 +284,12 @@ export function readMoves(
     return [{ id: id!, lap: Math.min(lap, 120_000), places: at }]
   })
 }
+
+/** The moves `text` names, for a page that is not up yet. */
+export const loopsFrom = (text: string | null): Loops =>
+  new Map(
+    readMoves(text ?? '').map(m => [m.id, sweepLoop(m.places, m.lap)] as const),
+  )
 
 /** Plays the moves `text` names, each round its own lap. */
 export function playMoves(text: string | null) {
