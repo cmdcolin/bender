@@ -282,3 +282,12 @@ test('a typed value lands stepped and clamped, in the control units', () => {
   expect(parseTyped(def(), '.333')).toBe(0.33)
   expect(parseTyped(def({ min: -1 }), '-0.5')).toBe(-0.5)
 })
+
+test('ordinary keeps the shape of a track drawn by knots', () => {
+  const knob = sliderFor('pcmAttack')
+  const cut = ordinary(knob)
+  expect(fromPos(cut, 0)).toBe(0)
+  expect(fromPos(cut, 1)).toBe(1)
+  for (const v of [0.05, 0.1, 0.4, 0.9])
+    expect(toPos(cut, v) * toPos(knob, 1)).toBeCloseTo(toPos(knob, v), 6)
+})

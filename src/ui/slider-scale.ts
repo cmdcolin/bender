@@ -62,6 +62,7 @@ const NORMAL_SHARE = 0.75
 /** Where the edges of a `normal` stretch sit on the track. */
 export function normalEdges(def: SliderDef): [number, number] {
   const [lo, hi] = def.normal!
+  if (def.knots) return [knotsToPos(def.knots, lo), knotsToPos(def.knots, hi)]
   const below = lo - def.min
   const outside = below + def.max - hi
   const start = outside === 0 ? 0 : ((1 - NORMAL_SHARE) * below) / outside
@@ -92,7 +93,9 @@ export function ordinary(def: SliderDef): SliderDef {
   if (!def.normal) return def
   let cut = ordinaries.get(def)
   if (!cut) {
-    cut = { ...def, min: def.normal[0], max: def.normal[1], normal: undefined }
+    const [min, max] = def.normal
+    cut = { ...def, min, max, normal: undefined }
+    if (def.knots) cut.knots = knotsWithin(def.knots, min, max)
     ordinaries.set(def, cut)
   }
   return cut
@@ -102,6 +105,19 @@ export const pastNormal = (def: SliderDef, value: number) =>
   def.normal !== undefined && (value < def.normal[0] || value > def.normal[1])
 
 type Knots = NonNullable<SliderDef['knots']>
+
+/** The same track between two of its values, stretched to the whole of it. */
+function knotsWithin(knots: Knots, lo: number, hi: number): Knots {
+  const from = knotsToPos(knots, lo)
+  const span = knotsToPos(knots, hi) - from
+  return [
+    [lo, 0],
+    ...knots.flatMap(([v, p]): [number, number][] =>
+      v > lo && v < hi ? [[v, (p - from) / span]] : [],
+    ),
+    [hi, 1],
+  ]
+}
 
 const octaveRun = (a: number, b: number) => a * b > 0
 
