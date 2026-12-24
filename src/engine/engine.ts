@@ -354,6 +354,7 @@ export class Engine {
 
   readonly meter: Store<Meter> & { set: (m: Meter) => void } =
     createStore<Meter>({
+      at: 0,
       peak: 0,
       scope: new Float32Array(512),
       tick: 0,
@@ -361,6 +362,8 @@ export class Engine {
       drumStepMs: 0,
       cued: 0,
       hits: 0,
+      laps: 0,
+      lapSecs: 0,
       strays: 0,
       arc: 0,
       tunePos: 0,

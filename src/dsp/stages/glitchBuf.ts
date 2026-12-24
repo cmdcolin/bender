@@ -75,6 +75,10 @@ class Grain {
 // player's error handling, a sector at a time.
 export class GlitchBuf implements Stage {
   label = 'glitchBuf'
+  /** Laps begun of the slices it replays, and how long the last one is. A page
+      that plays a picture beside the sound jumps it back on these. */
+  laps = 0
+  lapSecs = 0
   private bufL: Float32Array
   private bufR: Float32Array
   private readonly mask: number
@@ -173,6 +177,11 @@ export class GlitchBuf implements Stage {
     this.playPos = this.reverse ? sliceSamples - 1 : 0
   }
 
+  private countLap(samples: number) {
+    this.laps++
+    this.lapSecs = samples / this.sr
+  }
+
   private pickRate(p: Float32Array) {
     const pitchMode = Math.round(p[IDX.glitchPitch]!)
     const pick = pitchMode === 3 ? Math.floor(this.rng() * 3) : pitchMode
@@ -233,6 +242,7 @@ export class GlitchBuf implements Stage {
           (freeze || this.fault.roll(prob, cluster, this.rng, sliceSamples))
         ) {
           this.beginEvent(p, sliceSamples)
+          this.countLap(sliceSamples)
         }
       }
       // mic soldered onto the trigger line: a shout stutters the buffer
@@ -242,6 +252,7 @@ export class GlitchBuf implements Stage {
         this.micTrig.process(micTrig[i]!, 0.05)
       ) {
         this.beginEvent(p, sliceSamples)
+        this.countLap(sliceSamples)
       }
 
       let wetL = io.l[i]!
@@ -264,6 +275,7 @@ export class GlitchBuf implements Stage {
             this.glitching = false
           } else {
             this.playPos = this.reverse ? this.sliceLen - 1 : 0
+            this.countLap(this.sliceLen)
           }
         }
       }
@@ -498,6 +510,7 @@ export class GlitchBuf implements Stage {
     )
     this.lapAt = 0
     this.playPos = 0
+    this.countLap(this.lapLen)
     if (sled > 0 && this.rng() < sled) {
       // whole slices back, so on the kit's clock a jump lands on the beat
       const slices = Math.floor((this.filled - 1) / this.sliceLen)

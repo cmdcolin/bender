@@ -188,6 +188,9 @@ export type ToWorklet =
 
 export interface MeterMsg {
   kind: 'meter'
+  /** The context's time at the start of the block this was posted from. The
+      hits and laps in it came within one meter's span before that. */
+  at: number
   peak: number
   scope: Float32Array
   /** Steps the drum sequencer has clocked, for the grid's playheads: each row
@@ -203,6 +206,10 @@ export interface MeterMsg {
       The grid lights off this, so a hit from the mic, a bridged trigger line or
       a pad shows on the row it struck rather than only in the air. */
   hits: number
+  /** Laps the glitch buffer has begun of the slices it replays, counted since
+      the board was built, and how long the last one is in seconds. */
+  laps: number
+  lapSecs: number
   /** The strays Wander put on the bar the kit is playing, packed by
       `packStrays`. */
   strays: number

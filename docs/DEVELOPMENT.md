@@ -168,6 +168,20 @@ audio threads.
   and fix the `find` string if a rename breaks it; the script reports a
   substitution that matches nothing.
 
+## The engine in videoskillet's lab
+
+`src/embed/index.ts` is the instrument without its panel, for a page that plays
+it in an audio graph of its own. videoskillet's lab bundles it with the worklet
+(`scripts/benderpack.mjs` there) and commits the result, so a change here
+reaches the lab when that script is run again.
+
+- **What the lab plays:** the lab's combinations by id, with their pads and
+  throws. Renaming one, or its pad's axes, fails a test in videoskillet at the
+  next bundle.
+- **What it hears back:** the meter message, cut down to the drums that sounded,
+  the bass note, the rail and the glitch buffer's laps. `at` in that message is
+  the audio context's time, which the lab uses to play the picture in time.
+
 ## Releases
 
 `pnpm pat`, `pnpm min` and `pnpm maj` cut a patch, minor or major release.

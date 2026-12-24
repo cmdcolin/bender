@@ -67,6 +67,7 @@ export interface BuiltChain {
   fourTrack: FourTrack
   sheet: Sheet
   bottle: Bottle
+  glitchBuf: GlitchBuf
   transport: Transport
   /** Starts or stops the song and the kit. The song stopping lets go of the
       keys its gate struck on Parlor, whose voices otherwise ring out. */
@@ -128,13 +129,16 @@ export function buildBender(sr: number, seed = 1): BuiltChain {
   // 6 filt, 7 shift, 8 oct, 9 codec, 10 rack verb, 11 radio — six slots
   // for eleven bends, so you pick.
   // The codec seeds off the build's seed rather than drawing one.
+  const ring = new RingMod(sr, seed ^ 0xc409)
+  const crusher = new Crusher(sr, next())
+  const glitchBuf = new GlitchBuf(sr, next())
   chain.bendById = [
     undefined,
-    new RingMod(sr, seed ^ 0xc409),
-    new Crusher(sr, next()),
+    ring,
+    crusher,
     new Clipper(sr, supplies),
     new Comb(sr),
-    new GlitchBuf(sr, next()),
+    glitchBuf,
     new Screech(sr),
     new Shifter(sr),
     new Octave(sr),
@@ -199,6 +203,7 @@ export function buildBender(sr: number, seed = 1): BuiltChain {
     fourTrack,
     sheet,
     bottle,
+    glitchBuf,
     transport,
     rail,
     supplies,

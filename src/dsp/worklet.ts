@@ -82,6 +82,7 @@ class BenderProcessor extends AudioWorkletProcessor {
     const { chain, sampler, fourTrack } = this.built
     this.meterMsg = {
       kind: 'meter',
+      at: 0,
       peak: 0,
       scope: this.trace.out,
       tick: 0,
@@ -89,6 +90,8 @@ class BenderProcessor extends AudioWorkletProcessor {
       drumStepMs: 0,
       cued: 0,
       hits: 0,
+      laps: 0,
+      lapSecs: 0,
       strays: 0,
       arc: 0,
       tunePos: 0,
@@ -375,12 +378,15 @@ class BenderProcessor extends AudioWorkletProcessor {
           this.keyNotes[i]!,
         )
       const m = this.meterMsg
+      m.at = currentTime
       m.peak = peak
       m.tick = this.built.toyDrum.tick
       m.drumClock = this.built.toyDrum.stepClock
       m.drumStepMs = this.built.toyDrum.stepMs
       m.cued = this.cue.landed
       m.hits = this.built.toyDrum.takeFired()
+      m.laps = this.built.glitchBuf.laps
+      m.lapSecs = this.built.glitchBuf.lapSecs
       m.strays = this.built.toyDrum.wander.packed
       m.arc = this.arc.pos
       m.tunePos = this.built.toyChip.tunePos
