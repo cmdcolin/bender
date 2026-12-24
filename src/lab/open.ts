@@ -4,7 +4,7 @@ import { createStore } from '../listeners.ts'
 import { coerceControl } from '../ui/coerce.ts'
 import { BEND_SLOT_KEYS, groupKeys } from '../ui/controls/index.ts'
 import { readSession, writeSession } from '../ui/persist.ts'
-import { layBench } from '../ui/quiet.ts'
+import { layBench, sounding } from '../ui/quiet.ts'
 import { boardFrom, boardFromUrl, boardHash } from '../ui/share.ts'
 import { view } from '../ui/view.ts'
 import {
@@ -215,8 +215,8 @@ function bringIn(e: Experiment, patch: Partial<Controls>) {
   const c = engine.controls.get()
   noteBump(e, c)
   const to = patch[e.level] ?? was?.level ?? c[e.level]
-  const sounding = isOn(e, c) && was?.out !== true
-  if (!engine.running.get() || to <= 0 || (sounding && !was)) {
+  const heard = isOn(e, c) && was?.out !== true
+  if (!engine.running.get() || to <= 0 || (heard && !was)) {
     engine.patch(was ? { ...patch, [e.level]: to } : patch)
     return
   }
@@ -282,6 +282,27 @@ let padShows = lastStage
 
 /** What the pad shows, or last showed. */
 export const onPad = (): Entry => findEntry(padShows) ?? EXPERIMENTS[0]!
+
+const plays = (e: Experiment, c: Controls) =>
+  e.bed ? sounding(c, e.group) : isOn(e, c)
+
+/** Turns the pad to something the board is playing: the combination that is up,
+    else the stage open on the bench, else what the pad last showed, else the
+    first stage heard. Turning it changes no sound. */
+export function aimPad(open: string | null) {
+  if (wildUp.get() && isWild(onPad())) return
+  const c = engine.controls.get()
+  const last = onPad()
+  const e = [
+    ...EXPERIMENTS.filter(x => x.group === open),
+    ...(isWild(last) ? [] : [last]),
+    ...EXPERIMENTS,
+  ].find(x => plays(x, c))
+  if (!e) return
+  padShows = e.id
+  lastStage = e.id
+  opened.add(e.id)
+}
 
 const PLAIN = `#${boardHash(`${HASH_KEY}=${EXPERIMENTS[0]!.id}`, START)}`
 

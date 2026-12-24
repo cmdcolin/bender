@@ -1,7 +1,7 @@
 import { DEFAULT_CONTROLS, isControlKey } from '../controls.ts'
 import { engine } from '../engine/engine.ts'
 import { bench, hasStoredBench, setBench } from './bench.ts'
-import { openStage } from './openStage.ts'
+import { openUnasked } from './openStage.ts'
 import { layBench } from './quiet.ts'
 import { STARTER_BOARD } from './starterControls.ts'
 
@@ -26,5 +26,5 @@ export function startFresh() {
   engine.patch(STARTER_BOARD)
   if (!hasStoredBench())
     setBench({ ...bench.get(), pedals: [...STARTER_PEDALS] })
-  openStage.set(STARTER_STAGE)
+  openUnasked(STARTER_STAGE)
 }

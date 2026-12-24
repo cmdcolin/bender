@@ -14,7 +14,8 @@ const saved = readSession(KEY)
 export const openStage = createStore<string | null>(saved === '' ? null : saved)
 openStage.subscribe(() => writeSession(KEY, openStage.get() ?? ''))
 
-let unasked: string | null = null
+// A stage the tab comes back to was opened before, not by a press now.
+let unasked: string | null = openStage.get()
 
 /** Opens a stage nobody pressed, so the panel leaves its scroll alone. */
 export function openUnasked(stage: string) {

@@ -1,9 +1,11 @@
 import { engine } from '../engine/engine.ts'
+import { openStage } from '../ui/openStage.ts'
 import { layBench } from '../ui/quiet.ts'
 import { boardFrom, boardFromUrl, boardHash } from '../ui/share.ts'
 import { view, viewOf } from '../ui/view.ts'
 import { LAB_BOARD } from './experiments.ts'
 import {
+  aimPad,
   labHash,
   movesFromHash,
   onPad,
@@ -18,8 +20,9 @@ import type { Controls } from '../controls.ts'
 // Going between the bench and the pad. Both show the one board, so neither way
 // changes the sound.
 
-/** To the pad, on whatever it last showed. */
+/** To the pad, turned to something you can hear. */
 export function toPlay() {
+  aimPad(openStage.get())
   history.replaceState(null, '', labHash(onPad().id))
   view.set('play')
 }

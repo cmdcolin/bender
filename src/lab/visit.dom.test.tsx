@@ -6,6 +6,7 @@ import { DEFAULT_CONTROLS } from '../controls.ts'
 import { engine } from '../engine/engine.ts'
 import '../ui/testDom.ts'
 import { App } from '../ui/App.tsx'
+import { openStage } from '../ui/openStage.ts'
 import { boardFromLocation } from '../ui/share.ts'
 import { view } from '../ui/view.ts'
 import { wildById } from './entries.ts'
@@ -123,4 +124,23 @@ test('space on the pad runs the board once, not once for each view', () => {
   fireEvent.keyDown(window, { key: ' ', code: 'Space' })
   expect(run).toHaveBeenCalledTimes(1)
   expect(toggle).not.toHaveBeenCalled()
+})
+
+test('the pad opens on a stage the board is playing, and leaves the sound alone', () => {
+  render(<App />)
+  act(() => {
+    engine.patch({ chipLevel: 0, drumLevel: 0, monoLevel: 0.8 })
+    openStage.set('Plinky')
+  })
+  const before = board()
+  act(() => toPlay())
+  expect(heading()).toContain('Growler')
+  expect(board()).toEqual(before)
+  act(() => {
+    toBench()
+    engine.patch({ fmLevel: 0.5 })
+    openStage.set('Glint')
+  })
+  act(() => toPlay())
+  expect(heading()).toContain('Glint')
 })
