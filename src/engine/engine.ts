@@ -8,6 +8,7 @@ import {
 
 import {
   DEFAULT_CONTROLS,
+  CONTROL_KEYS,
   sameControls,
   type ControlKey,
   type Controls,
@@ -486,9 +487,17 @@ export class Engine {
   readonly morphProgress = createStore<number | null>(null)
   /** The last step of the walk, back or forward: the board it left and the one
       it set off for. */
-  readonly stepped = createStore<{ from: Controls; to: Controls } | null>(null)
+  readonly stepped = createStore<{
+    from: Controls
+    to: Controls
+    /** What the walk keeps of the board it left, for the step the other way. */
+    left: Controls
+  } | null>(null)
   /** The speakers off, whatever the board is doing. Not part of the board. */
   readonly muted = createStore(false)
+  // Muted by `hush`, which the next run undoes. The speaker's own mute stays
+  // until somebody presses it.
+  private hushed = false
   // The walk over boards you have been through. A store because the buttons that
   // offer it have to grey out and light up as it fills; it changes once per
   // gesture, not per frame.
@@ -799,9 +808,14 @@ export class Engine {
     this.flushSoon()
   }
 
+  /** Takes the step a gesture armed, like `set`; a patch nobody armed for
+      takes none. */
   patch(partial: Partial<Controls>) {
+    const now = this.controls.get()
+    const next = { ...now, ...partial }
+    if (this.armed !== null && !sameControls(now, next)) this.commitStep()
     this.cancelMorph()
-    this.controls.set({ ...this.controls.get(), ...partial })
+    this.controls.set(next)
     this.flushSoon()
   }
 
@@ -838,7 +852,7 @@ export class Engine {
 
   private bank() {
     this.armed = null
-    this.history.set(record(this.history.get(), this.toBank(), sameControls))
+    this.history.set(record(this.history.get(), this.toBank(), this.sameStep))
   }
 
   // Arm a step without taking one. A slider drag is one gesture and wants one
@@ -851,11 +865,34 @@ export class Engine {
     this.armed ??= this.toBank()
   }
 
+  // Steps a caller took whole, with the controls each one moved. One is kept
+  // even where the board stands still, since what it changed is off the board.
+  private readonly whole = new WeakMap<Controls, ReadonlySet<ControlKey>>()
+
+  /** One step in the walk for everything `change` does at once, even a change
+      to nothing on the board. Hands back the snapshot the step returns to. */
+  stepWith(change: () => void): Controls {
+    const walk = this.history.get()
+    const before = { ...(this.armed ?? this.toBank()) }
+    change()
+    this.armed = null
+    const after = this.toBank()
+    this.whole.set(
+      before,
+      new Set(CONTROL_KEYS.filter(k => before[k] !== after[k])),
+    )
+    this.history.set(record(walk, before, () => false))
+    return before
+  }
+
+  private readonly sameStep = (top: Controls, prev: Controls) =>
+    !this.whole.has(top) && sameControls(top, prev)
+
   private commitStep() {
     const armed = this.armed
     if (armed === null) return
     this.armed = null
-    this.history.set(record(this.history.get(), armed, sameControls))
+    this.history.set(record(this.history.get(), armed, this.sameStep))
   }
 
   // Both directions are the same move: take the step the walk offers, if any.
@@ -866,16 +903,22 @@ export class Engine {
   // long morph the way back is as worth hearing as the way out was. Stepping
   // back and forth over one boundary is the cheapest way to find where it sits.
   // At `cut` it is the write it always was.
+  //
+  // A step taken whole goes back at a cut, bypasses and all: it is a thing put
+  // down or taken away rather than a place in board space.
   undo(seconds = 1) {
-    this.walk(stepBack(this.history.get(), this.toBank()), seconds)
+    const left = { ...this.toBank() }
+    this.walk(stepBack(this.history.get(), left), left, seconds)
   }
 
   redo(seconds = 1) {
-    this.walk(stepForward(this.history.get(), this.toBank()), seconds)
+    const left = { ...this.toBank() }
+    this.walk(stepForward(this.history.get(), left), left, seconds)
   }
 
   private walk(
     step: { history: History<Controls>; value: Controls } | null,
+    left: Controls,
     seconds: number,
   ) {
     if (step === null) return
@@ -883,8 +926,10 @@ export class Engine {
     this.callOffBoard()
     this.armed = null
     this.history.set(step.history)
-    this.stepped.set({ from: this.controls.get(), to: step.value })
-    this.travel(step.value, seconds)
+    const moved = this.whole.get(step.value)
+    if (moved) this.whole.set(left, moved)
+    this.stepped.set({ from: this.controls.get(), to: step.value, left })
+    this.travel(step.value, moved ? 0 : seconds, moved)
   }
 
   // Stop where it has got to and keep the half-way board, which is a board like
@@ -1944,6 +1989,7 @@ export class Engine {
       return
     this.songPlaying.set(song)
     this.drumsPlaying.set(drums)
+    if ((song || drums) && this.hushed) this.setMuted(false)
     if (!drums) this.landCues()
     this.postTransport()
   }
@@ -1985,6 +2031,7 @@ export class Engine {
   /** Stop leaves a board that feeds itself ringing; this silences it. A take
       goes on recording the board. */
   setMuted(on: boolean) {
+    this.hushed = false
     this.muted.set(on)
     const ctx = this.ctx
     const gain = this.masterGain
@@ -1993,6 +2040,20 @@ export class Engine {
     gain.gain.cancelScheduledValues(now)
     gain.gain.setValueAtTime(on ? 1 : 0, now)
     gain.gain.linearRampToValueAtTime(on ? 0 : 1, now + 0.03)
+  }
+
+  /** Everything quiet at once, a board that feeds itself included, and nothing
+      on the board changed. The next run is heard again, and so is the board
+      after a second call. */
+  hush() {
+    if (this.hushed) {
+      this.setMuted(false)
+      return
+    }
+    if (this.songPlaying.get() || this.drumsPlaying.get()) this.toggleRun()
+    if (this.muted.get()) return
+    this.setMuted(true)
+    this.hushed = true
   }
 
   // Space is one run/stop line over both machines. It stops whatever is running

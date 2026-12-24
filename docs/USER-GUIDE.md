@@ -8,8 +8,8 @@ Open the app and press keys. Type the letters printed on them, or click.
 
 **randomize** rolls a board, **undo** and **redo** step back and forth, and
 **presets** lists the named ones. Picking a preset or **randomize** starts a
-stopped board. **Space** stops and starts it. The speaker mutes everything, for
-a board that rings on by itself.
+stopped board. **Space** stops and starts it. Some boards ring on by themselves:
+the speaker, or **Shift+Space**, silences everything until you play again.
 
 **board ▾** has **share**, which copies a link holding the whole board, along
 with **save**, **reset**, **morph** (how long a change takes to arrive) and
@@ -56,7 +56,8 @@ soft hit), off. **Wander** lets the beat stray by itself.
 
 ## More machines
 
-From **add ▾** over the instruments.
+From **add ▾** over the instruments. The speaker on each machine mutes it, and
+the meter beside it opens its level.
 
 ### Glint, a two-operator FM chip
 

@@ -4,6 +4,7 @@ import { engine } from '../engine/engine.ts'
 import { isPedal } from '../pedals.ts'
 import { bench, putOnBench, setBench, stageKit, takeOffBench } from './bench.ts'
 import { isBend } from './bendChain.ts'
+import { cardStep } from './cardStep.ts'
 import { intoOf } from './controls/jacks.ts'
 import { useStoreValue } from './ControlsContext.ts'
 import { useMute } from './DeviceVerbs.tsx'
@@ -186,7 +187,9 @@ function Front({
           checked={benched}
           tip={`Puts ${name} on the bench with the instruments, so its controls sit in the main area.`}
           onClick={act(() =>
-            benched ? takeOffBench(list, name) : putOnBench(list, name),
+            cardStep(() =>
+              benched ? takeOffBench(list, name) : putOnBench(list, name),
+            ),
           )}
         >
           on the bench
@@ -212,7 +215,9 @@ function Front({
         <Row
           tip={`Take ${name} off the board and the map. A stage with a level or mix gets it turned off and keeps its other knobs; any other goes back to where it booted. Rolls leave it alone until you add it again.`}
           onClick={act(() => {
-            engine.morphTo(takeOff(group, engine.controls.get()), seconds)
+            cardStep(() =>
+              engine.morphTo(takeOff(group, engine.controls.get()), seconds),
+            )
             onClose()
           })}
         >

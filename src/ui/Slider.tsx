@@ -43,6 +43,7 @@ import styles from './Slider.module.css'
 import { tapRun, tapValue } from './tap.ts'
 import { Tip, type TipHandle } from './Tip.tsx'
 import { ToggleButtonGroup } from './ToggleButtonGroup.tsx'
+import { useTouchHold } from './touchHold.ts'
 
 import type { SliderDef } from './controls/index.ts'
 
@@ -520,6 +521,12 @@ export function ControlSlider({
   const tip = useRef<TipHandle>(null)
   const input = useRef<HTMLInputElement>(null)
   useFineTrack(input, def, def.ordered ? def.max - def.min : undefined)
+  const hold = useTouchHold(at =>
+    engine.set(
+      def.key,
+      snapToStep(def, hand.current ? pull(def, at) : fromPos(def, at)),
+    ),
+  )
 
   if (def.choices && !def.ordered) {
     const choices = def.choices
@@ -651,26 +658,26 @@ export function ControlSlider({
       // The whole sweep is one gesture and wants one step in the walk, so it
       // arms here and the first move that changes anything takes it. A held
       // arrow key repeats, and a repeat is the same sweep continuing.
-      onPointerDown={() => {
+      onPointerDown={e => {
         hand.current = true
+        hold.down(e)
         engine.armStep()
       }}
+      onPointerMove={hold.move}
       onPointerUp={e => {
+        hold.up()
         hand.current = false
         e.currentTarget.blur()
       }}
-      onPointerCancel={() => (hand.current = false)}
+      onPointerCancel={() => {
+        hold.cancel()
+        hand.current = false
+      }}
       onKeyDown={e => {
         hand.current = false
         if (!e.repeat) engine.armStep()
       }}
-      onChange={e => {
-        const at = Number(e.currentTarget.value) / resolution
-        engine.set(
-          def.key,
-          snapToStep(def, hand.current ? pull(def, at) : fromPos(def, at)),
-        )
-      }}
+      onChange={e => hold.change(Number(e.currentTarget.value) / resolution)}
       onDoubleClick={() => write(def.key, stock)}
     />
   )

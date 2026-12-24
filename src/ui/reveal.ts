@@ -68,19 +68,25 @@ export function useOnAim(act: (key: string) => void) {
   if (aim) act(aim.key)
 }
 
-/** Scrolls to the row of `key` and flashes it, two frames on so a stage that
-    has just opened has laid itself out. */
-export function aimAt(key: string, from: Element | null = null) {
-  aimed.set({ key, at: performance.now() })
+// Two frames on, so what has just opened has laid itself out.
+function flash(selector: string, within: ParentNode = document) {
   requestAnimationFrame(() =>
     requestAnimationFrame(() => {
-      const row = (
-        from?.closest('aside') ?? document
-      ).querySelector<HTMLElement>(`[data-control="${key}"]`)
-      if (!row) return
-      scrollIntoPanel(row)
-      row.dataset.aimed = ''
-      setTimeout(() => delete row.dataset.aimed, AIM_MS)
+      const el = within.querySelector<HTMLElement>(selector)
+      if (!el) return
+      scrollIntoPanel(el)
+      el.dataset.aimed = ''
+      setTimeout(() => delete el.dataset.aimed, AIM_MS)
     }),
   )
 }
+
+/** Scrolls to the row of `key` and flashes it. */
+export function aimAt(key: string, from: Element | null = null) {
+  aimed.set({ key, at: performance.now() })
+  flash(`[data-control="${key}"]`, from?.closest('aside') ?? document)
+}
+
+/** Scrolls to the face of `stage` on the bench and flashes it. */
+export const showFace = (stage: string) =>
+  flash(`[data-face-root="${CSS.escape(stage)}"]`)

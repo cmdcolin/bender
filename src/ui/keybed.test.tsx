@@ -262,7 +262,7 @@ test('a finger is given fewer keys than a pointer in the same case', () => {
   expect(toy().queryByRole('button', { name: 'key C5' })).not.toBeNull()
 })
 
-test('a deck keeps its Level in the speaker cap at any width', () => {
+test('a deck keeps its Level behind its meter at any width', () => {
   render(<Keys />)
   const toy = () => bed('plinky')
   const level = () => toy().queryByRole('slider', { name: 'Level' })

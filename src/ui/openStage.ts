@@ -54,7 +54,7 @@ let beganOnControl = false
 /** The props for a machine's case on the bench: a click on its own background
     opens its stage. */
 export const faceProps = (stage: string | undefined) => ({
-  'data-face-root': '',
+  'data-face-root': stage ?? '',
   onPointerDownCapture: (e: MouseEvent) => {
     beganOnControl = onControl(e)
   },

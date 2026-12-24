@@ -1,6 +1,7 @@
 import { isPedal } from '../pedals.ts'
 import { bench, putOnBench, takeOffBench } from './bench.ts'
 import { switchOn } from './bendChain.ts'
+import { cardStep } from './cardStep.ts'
 import { useStoreValue } from './ControlsContext.ts'
 import { add } from './fitted.ts'
 import { switchPedalOn } from './power.ts'
@@ -115,8 +116,10 @@ export function PedalFace({
       seconds={seconds}
       onOpen={onOpen}
       onClose={() => {
-        giveBack(stage)
-        takeOffBench('pedals', stage)
+        cardStep(() => {
+          giveBack(stage)
+          takeOffBench('pedals', stage)
+        })
       }}
     />
   )

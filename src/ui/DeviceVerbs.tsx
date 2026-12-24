@@ -13,7 +13,7 @@ import styles from './DeviceVerbs.module.css'
 import { FaceMeter } from './FaceMeter.tsx'
 import { JackCap } from './JackCap.tsx'
 import { Menu } from './Menu.tsx'
-import { menuCheck, menuItem } from './menuItems.ts'
+import { menuItem } from './menuItems.ts'
 import { MicCap } from './MicJacks.tsx'
 import { openStage } from './openStage.ts'
 import { PowerSwitch } from './PowerSwitch.tsx'
@@ -70,19 +70,12 @@ function Mute({
   const { muted, atZero, flip } = useMute(control, level)
   const where = useHeardThrough(stage)
   const heard = where.length > 0
-  const popover = level !== undefined && !bare
-  const [open, setOpen] = useState(false)
-  const [cap, setCap] = useState<HTMLButtonElement | null>(null)
-  const close = useCallback(() => setOpen(false), [])
-
-  const tip = popover
-    ? `Opens ${stage}’s volume. Drag it to 0 to silence it, or mute it and keep the Level where it is. The bar in the cap is how loud it plays, the line over it is the last second’s peak, and a red outline means it reached full scale since the last press.`
-    : muted
-      ? `${stage} is muted. Unmute brings it back.`
-      : `Silences ${stage}.`
+  const tip = muted
+    ? `${stage} is muted. Press to bring it back.`
+    : `Mutes ${stage} and keeps its Level where it is.`
 
   return (
-    <>
+    <span className={styles.split}>
       <Tip
         text={[
           tip,
@@ -90,22 +83,44 @@ function Mute({
         ].join(' ')}
       >
         <button
-          ref={setCap}
           className={muted ? styles.capMuted : styles.cap}
           data-control={bare ? control : undefined}
-          aria-label={`${popover ? 'volume' : 'mute'} ${stage}`}
-          aria-pressed={popover ? undefined : muted}
-          aria-expanded={popover ? open : undefined}
-          onClick={popover ? () => setOpen(o => !o) : flip}
+          aria-label={`mute ${stage}`}
+          aria-pressed={muted}
+          onClick={flip}
         >
-          {popover && <FaceMeter stage={stage} />}
           <SpeakerMark muted={muted} />
           {heard && (
             <span className={styles.leak} role="img" aria-label="still heard" />
           )}
         </button>
       </Tip>
-      {popover && open && (
+      {level !== undefined && !bare && <Volume stage={stage} level={level} />}
+    </span>
+  )
+}
+
+// The meter beside the speaker, which opens the Level.
+function Volume({ stage, level }: { stage: string; level: ControlKey }) {
+  const [open, setOpen] = useState(false)
+  const [cap, setCap] = useState<HTMLButtonElement | null>(null)
+  const close = useCallback(() => setOpen(false), [])
+  return (
+    <>
+      <Tip
+        text={`Opens ${stage}’s volume. The bar is how loud it plays, the line over it is the last second’s peak, and a red outline means it reached full scale since the last press.`}
+      >
+        <button
+          ref={setCap}
+          className={open ? styles.caretOn : styles.caret}
+          aria-label={`volume ${stage}`}
+          aria-expanded={open}
+          onClick={() => setOpen(o => !o)}
+        >
+          <FaceMeter stage={stage} />
+        </button>
+      </Tip>
+      {open && (
         <Menu
           anchor={cap}
           toggle={cap}
@@ -114,10 +129,6 @@ function Mute({
           onClose={close}
         >
           <DrawerSlider control={level} />
-          <label className={menuCheck}>
-            <input type="checkbox" checked={muted} onChange={flip} />
-            mute
-          </label>
         </Menu>
       )}
     </>
@@ -281,7 +292,7 @@ export function DrawerSlider({ control }: { control: ControlKey }) {
 
 // The caps on every instrument and pedal on the bench: mute or bypass, the
 // mic jacks on it, roll the stage somewhere new, and a close cap where the
-// machine can be put away. An instrument's Level sits in its speaker cap.
+// machine can be put away. An instrument's Level opens from its meter.
 //
 // All but the speaker and the Level are one run, which the stylesheet shows on
 // the picked face, while something in it is on, and under the keyboard focus.

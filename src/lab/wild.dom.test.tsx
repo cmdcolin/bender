@@ -53,6 +53,23 @@ beforeEach(() => {
 
 afterEach(() => stopAllLoops())
 
+test('stepping to a silent stage brings it in as one undo step', () => {
+  render(<PlayView />)
+  openEntry(experimentById('plinky'))
+  act(() => {
+    engine.armStep()
+    engine.set('drumBpm', 90)
+  })
+  const steps = engine.history.get().past.length
+  expect(isOn(crusher, board())).toBe(false)
+  goTo('crusher')
+  expect(isOn(crusher, board())).toBe(true)
+  expect(engine.history.get().past).toHaveLength(steps + 1)
+  act(() => engine.undo(0))
+  expect(isOn(crusher, board())).toBe(false)
+  expect(board().drumBpm).toBe(90)
+})
+
 test('opening a combination puts its board up and sets its move going', () => {
   render(<PlayView />)
   goTo(eats.id)

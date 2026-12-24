@@ -588,14 +588,18 @@ export function openEntry(e: Entry, bring = false) {
   lastStage = e.id
   const c = engine.controls.get()
   const fresh = !opened.has(e.id) && untouched(e, c) && !inWild(e)
+  // The stage a tab opens on is part of the board it opens with.
+  const first = opened.size === 0
   opened.add(e.id)
   if (!bring && !fresh) return
   const patch = {
     ...missingNeeds(e, c),
     ...(switchedOn(e, c) ? {} : switchPatch(e, c, true)),
   }
-  if (Object.keys(patch).length > 0 || leaving.get().has(e.id))
+  if (Object.keys(patch).length > 0 || leaving.get().has(e.id)) {
+    if (!first) engine.armStep()
     bringIn(e, patch)
+  }
 }
 
 /** Forgets which stages have been opened and stops every fade, as a fresh

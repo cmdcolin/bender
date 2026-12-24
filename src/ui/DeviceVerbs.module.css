@@ -67,6 +67,8 @@
   composes: capOn from './button.module.css';
 }
 
+.split > .cap:not(:last-child),
+.split > .capMuted:not(:last-child),
 .split > .face {
   border-top-right-radius: 0;
   border-bottom-right-radius: 0;

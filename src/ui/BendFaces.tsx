@@ -1,5 +1,6 @@
 import { takeOffBench } from './bench.ts'
 import { patchedOn, positionOf, stepOf } from './bendChain.ts'
+import { cardStep } from './cardStep.ts'
 import { BEND_SLOT_KEYS } from './controls/index.ts'
 import { useBoardValue, useMeterValue } from './ControlsContext.ts'
 import styles from './Pedals.module.css'
@@ -137,8 +138,10 @@ export function BendFace({
       seconds={seconds}
       onOpen={onOpen}
       onClose={() => {
-        giveBack(stage)
-        takeOffBench('bends', stage)
+        cardStep(() => {
+          giveBack(stage)
+          takeOffBench('bends', stage)
+        })
       }}
       badge={<Position stage={stage} />}
     />

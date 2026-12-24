@@ -36,6 +36,7 @@ import { Presets } from './PresetRow.tsx'
 import { presetNameFor } from './presets/index.ts'
 import { pickBoard } from './quiet.ts'
 import { aimAt } from './reveal.ts'
+import { watchRinging } from './ringing.ts'
 import { SavedVoices } from './SavedVoices.tsx'
 import { OpenGroup } from './Section.tsx'
 import { boardFrom, boardFromUrl, boardHash } from './share.ts'
@@ -245,6 +246,7 @@ export function App(props: { openedFromLink?: boolean }) {
   useEffect(() => engine.holdTabWhileRecording(), [])
   useEffect(() => midi.letGoOnPageHide(), [])
   useEffect(linkArc, [])
+  useEffect(watchRinging, [])
   useBoardUrl(at === 'bench')
   useEffect(() => {
     window.addEventListener('hashchange', followHash)
@@ -267,6 +269,19 @@ export function App(props: { openedFromLink?: boolean }) {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
+  // Before the views' own space, and over a focused button: the way out has to
+  // work from anywhere but a text box.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.code !== 'Space' || !e.shiftKey || isTyping(e.target)) return
+      e.preventDefault()
+      e.stopPropagation()
+      if (!e.repeat) engine.hush()
+    }
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
   }, [])
 
   const askSave = () => {

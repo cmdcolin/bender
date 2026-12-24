@@ -11,6 +11,7 @@ import { engine } from '../engine/engine.ts'
 import { MAX_SOURCES } from '../engine/params.ts'
 import { createStore } from '../listeners.ts'
 import { bench } from './bench.ts'
+import { cardStep } from './cardStep.ts'
 import { buildMap, drawMap } from './chain-map.ts'
 import styles from './ChainMap.module.css'
 import { CHANNELS, GROUPS, STAGE_ORDER, type Group } from './controls/index.ts'
@@ -211,7 +212,9 @@ export function StageBar({
           onAdd={onOpen}
           onTakeOff={name => {
             const group = GROUP_BY_NAME.get(name)!
-            engine.morphTo(takeOff(group, engine.controls.get()), seconds)
+            cardStep(() =>
+              engine.morphTo(takeOff(group, engine.controls.get()), seconds),
+            )
             if (open === name) onOpen(name)
           }}
         />

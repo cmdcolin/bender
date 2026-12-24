@@ -11,7 +11,7 @@
 }
 
 button > .meter {
-  margin: 3px var(--space-2xs) 3px 0;
+  margin: 3px 0;
 }
 
 .meter[data-clipped] {

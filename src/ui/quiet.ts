@@ -1,4 +1,5 @@
 import { CONTROL_KEYS, DEFAULT_CONTROLS } from '../controls.ts'
+import { PATTERN_KEYS } from '../drums.ts'
 import { engine } from '../engine/engine.ts'
 import { createStore } from '../listeners.ts'
 import { MACHINES } from '../machines.ts'
@@ -71,7 +72,10 @@ export function sounding(c: Controls, stage: string): boolean {
 }
 
 const STARTER: Controls = { ...DEFAULT_CONTROLS, ...STARTER_BOARD }
-const isStarter = (c: Controls) => CONTROL_KEYS.every(k => c[k] === STARTER[k])
+// Whatever beat the tab was dealt.
+const BEAT = new Set<string>(PATTERN_KEYS)
+const isStarter = (c: Controls) =>
+  CONTROL_KEYS.every(k => BEAT.has(k) || c[k] === STARTER[k])
 
 /** The bench for a whole board. The board a new tab opens with shows every
     face, its two bypassed pedals included. */
@@ -113,12 +117,6 @@ export function layoutAfter(now: Layout, from: Controls, to: Controls): Layout {
     ].filter(s => !down.includes(s)),
   }
 }
-
-export const followWalk = () =>
-  engine.stepped.subscribe(() => {
-    const step = engine.stepped.get()
-    if (step) layout.set(layoutAfter(layout.get(), step.from, step.to))
-  })
 
 /** Brings a face back for good, or until the next board lands. */
 export function unfold(stages: readonly string[]) {

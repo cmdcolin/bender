@@ -70,6 +70,11 @@
   composes: solidIconMuted from './button.module.css';
 }
 
+.ringing {
+  composes: solidWaiting from './button.module.css';
+  gap: var(--space-xs);
+}
+
 .gain {
   composes: track from './range.module.css';
   width: 110px;

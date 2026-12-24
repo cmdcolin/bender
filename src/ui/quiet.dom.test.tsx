@@ -6,10 +6,11 @@ import { DEFAULT_CONTROLS } from '../controls.ts'
 import { engine } from '../engine/engine.ts'
 import './testDom.ts'
 import { bench, parseBench, setBench } from './bench.ts'
+import { followWalk } from './cardStep.ts'
 import { Instruments } from './Instruments.tsx'
 import { openStage } from './openStage.ts'
 import { applyPreset, PRESETS } from './presets/index.ts'
-import { followWalk, layBench, layout, parseLayout } from './quiet.ts'
+import { layBench, layout, parseLayout } from './quiet.ts'
 import { STARTER_BOARD } from './starterControls.ts'
 
 const HOWL = PRESETS.find(p => p.name === 'hard techno howl')!

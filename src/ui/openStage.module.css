@@ -2,3 +2,15 @@
   outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
+
+/* Flashes when the face has just been added. */
+[data-face-root][data-aimed] {
+  animation: landed 1.2s ease-out;
+}
+
+@keyframes landed {
+  from {
+    outline: 4px solid var(--accent);
+    outline-offset: 3px;
+  }
+}

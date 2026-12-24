@@ -7,6 +7,7 @@ import { bench, BENCH_MACHINES, INSTRUMENTS } from './bench.ts'
 import { useBenchFaces } from './benchFaces.ts'
 import { BendKeys, BendKeysSwitch } from './BendKeys.tsx'
 import { BottleFace } from './BottleFace.tsx'
+import { cardStep } from './cardStep.ts'
 import { onBoard } from './chain-map.ts'
 import { useBoardValue, useStoreValue } from './ControlsContext.ts'
 import { DrumKit } from './DrumKit.tsx'
@@ -27,6 +28,7 @@ import { PcmKeys } from './PcmKeys.tsx'
 import { usePedalChoices } from './Pedals.tsx'
 import { PrattleFace } from './PrattleFace.tsx'
 import { effectsOut, layout, sounding, unfold, wake } from './quiet.ts'
+import { showFace } from './reveal.ts'
 import { SheetFace } from './SheetFace.tsx'
 import { SourceMeters, SourceMetersSwitch } from './SourceMeters.tsx'
 import { levelOf } from './stageLevels.ts'
@@ -157,7 +159,7 @@ export function Instruments({
         <Machine
           key={stage}
           seconds={seconds}
-          onClose={() => close(stage)}
+          onClose={() => cardStep(() => close(stage))}
           onOpen={onOpen}
         />
       ))
@@ -198,11 +200,14 @@ export function Instruments({
           className={styles.add}
           text="add"
           choices={[...instrumentChoices, ...pedalMenu.choices]}
-          onPick={stage =>
-            instrumentChoices.some(c => c.stage === stage)
-              ? bringUp(stage)
-              : pedalMenu.bringUp(stage)
-          }
+          onPick={stage => {
+            cardStep(() =>
+              instrumentChoices.some(c => c.stage === stage)
+                ? bringUp(stage)
+                : pedalMenu.bringUp(stage),
+            )
+            showFace(stage)
+          }}
         />
         <MicMenu className={styles.add} />
         <BendKeysSwitch />

@@ -1,4 +1,5 @@
 import { DEFAULT_CONTROLS, isControlKey } from '../controls.ts'
+import { randomPattern } from '../drum-moves.ts'
 import { engine } from '../engine/engine.ts'
 import { bench, hasStoredBench, setBench } from './bench.ts'
 import { openUnasked } from './openStage.ts'
@@ -22,8 +23,10 @@ export const resetBoard = (seconds: number) =>
     () => layBench({ ...DEFAULT_CONTROLS, ...STARTER_BOARD }),
   )
 
+/** The board a new tab opens with, plus a beat rolled for that tab, so the
+    first press of play is heard. Reset goes back to an empty grid. */
 export function startFresh() {
-  engine.patch(STARTER_BOARD)
+  engine.patch({ ...STARTER_BOARD, ...randomPattern(Math.random) })
   if (!hasStoredBench())
     setBench({ ...bench.get(), pedals: [...STARTER_PEDALS] })
   openUnasked(STARTER_STAGE)

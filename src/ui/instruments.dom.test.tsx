@@ -36,9 +36,12 @@ const instrumentItems = () =>
       ),
     )
 const addAll = () => {
+  // A pick closes the menu.
   fireEvent.click(addButton())
-  for (let item; (item = instrumentItems()[0]);) fireEvent.click(item)
-  // The pedals are still on offer, so the menu stays up until dismissed.
+  for (let item; (item = instrumentItems()[0]);) {
+    fireEvent.click(item)
+    fireEvent.click(addButton())
+  }
   fireEvent.keyDown(window, { key: 'Escape' })
 }
 const putAway = (stage: string) =>
@@ -169,19 +172,15 @@ test('undo in the roll menu puts the stage back', () => {
   expect(sameControls(engine.controls.get(), before)).toBe(true)
 })
 
-test('the speaker opens a volume popover whose mute keeps the level, and a roll leaves it muted', () => {
+test('one press on the speaker mutes and keeps the level, and a roll leaves it muted', () => {
   render(<Instruments seconds={0} onOpen={() => {}} />)
   addAll()
-  const speaker = screen.getByRole('button', { name: 'volume Clatter' })
-  expect(speaker.getAttribute('aria-expanded')).toBe('false')
-  fireEvent.click(speaker)
-  expect(speaker.getAttribute('aria-expanded')).toBe('true')
-  const mute = screen.getByRole('checkbox', { name: 'mute' })
-  expect(mute).toHaveProperty('checked', false)
+  const mute = screen.getByRole('button', { name: 'mute Clatter' })
+  expect(mute.getAttribute('aria-pressed')).toBe('false')
   fireEvent.click(mute)
   expect(engine.controls.get().drumMute).toBe(1)
   expect(engine.controls.get().drumLevel).toBe(DEFAULT_CONTROLS.drumLevel)
-  expect(mute).toHaveProperty('checked', true)
+  expect(mute.getAttribute('aria-pressed')).toBe('true')
   fireEvent.click(
     within(machine('clatter')).getByRole('button', { name: 'randomize' }),
   )
@@ -190,7 +189,7 @@ test('the speaker opens a volume popover whose mute keeps the level, and a roll 
   expect(engine.controls.get().drumMute).toBe(0)
 })
 
-test('the popover slider moves the Level, and zero lights the speaker and the mute box', () => {
+test('the meter opens the Level, and zero lights the speaker, which brings it back', () => {
   render(<Instruments seconds={0} onOpen={() => {}} />)
   addAll()
   fireEvent.click(screen.getByRole('button', { name: 'volume Clatter' }))
@@ -202,11 +201,11 @@ test('the popover slider moves the Level, and zero lights the speaker and the mu
   fireEvent.change(level, { target: { value: '0' } })
   expect(engine.controls.get().drumLevel).toBe(0)
   expect(engine.controls.get().drumMute).toBe(0)
-  const mute = within(popover).getByRole('checkbox', { name: 'mute' })
-  expect(mute).toHaveProperty('checked', true)
+  const mute = screen.getByRole('button', { name: 'mute Clatter' })
+  expect(mute.getAttribute('aria-pressed')).toBe('true')
   fireEvent.click(mute)
   expect(engine.controls.get().drumLevel).toBe(up)
-  expect(mute).toHaveProperty('checked', false)
+  expect(mute.getAttribute('aria-pressed')).toBe('false')
 })
 
 test('only the machines with no speaker cap keep a Level slider on the face', () => {
@@ -331,13 +330,14 @@ test('add lists a socketed pedal at mix 0 and brings it up where it sits', () =>
 
 test('every socketed pedal has a face', () => {
   render(<Instruments seconds={0} onOpen={() => {}} />)
-  fireEvent.click(screen.getByRole('button', { name: 'add ▾' }))
-  for (const { group: name } of BENDS)
+  for (const { group: name } of BENDS) {
+    fireEvent.click(addButton())
     fireEvent.click(
       screen.getByRole('menuitem', {
         name: new RegExp(`^${name} \\(`),
       }),
     )
+  }
   expect(bench.get().bends.toSorted()).toEqual(
     BENDS.map(b => b.group).toSorted(),
   )

@@ -36,6 +36,13 @@ test('a fresh tab has every synth up and the delay and reverb bypassed', () => {
   expect(c.revMute).toBe(1)
 })
 
+test('a fresh tab has a beat to play, and reset clears the grid', () => {
+  startFresh()
+  expect(engine.controls.get().drumKick).not.toBe(0)
+  resetBoard(0)
+  expect(engine.controls.get().drumKick).toBe(0)
+})
+
 test('a tab with a bench of its own keeps it', () => {
   setBench({ ...bench.get(), pedals: ['Gnash'] })
   startFresh()

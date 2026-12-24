@@ -3,10 +3,12 @@ import { engine } from '../engine/engine.ts'
 import { sliderFor } from './controls/index.ts'
 import { useControlValue, useStoreValue } from './ControlsContext.ts'
 import { RecorderMore } from './RecorderMore.tsx'
+import { ringing } from './ringing.ts'
 import { Scope } from './Scope.tsx'
 import { formatValue, fromPos, toPos } from './slider-scale.ts'
 import { SpeakerMark } from './SpeakerMark.tsx'
 import { Tip } from './Tip.tsx'
+import { useTouchHold } from './touchHold.ts'
 import styles from './Transport.module.css'
 
 import type { CSSProperties, ReactNode } from 'react'
@@ -29,7 +31,7 @@ function Run({ onRun }: { onRun: () => void }) {
     <Tip
       text={
         going
-          ? 'Stops the tune and the kit (space). A board that feeds itself rings on: the speaker silences it.'
+          ? 'Stops the tune and the kit (space). Shift+space silences a board that rings on.'
           : 'Starts whatever last ran, or the kit (space).'
       }
     >
@@ -88,6 +90,10 @@ function Rec() {
 function Volume() {
   const gain = useControlValue('outGain')
   const muted = useStoreValue(engine.muted)
+  const rings = useStoreValue(ringing) && !muted
+  const hold = useTouchHold(to =>
+    engine.set('outGain', Math.round(fromPos(GAIN, to) * 2) / 2),
+  )
   const at = toPos(GAIN, gain)
   const stock = toPos(GAIN, DEFAULT_CONTROLS.outGain)
   const reading = formatValue(GAIN, gain)
@@ -97,16 +103,22 @@ function Volume() {
         text={
           muted
             ? 'The speakers are off. Press to hear the board again.'
-            : 'Silences everything at once and leaves the board as it is.'
+            : rings
+              ? 'The tune and the kit have stopped and the board sounds by itself. Silences it until you play again (shift+space).'
+              : 'Silences everything at once and leaves the board as it is.'
         }
       >
         <button
-          className={muted ? styles.mutedOn : styles.mute}
-          aria-label="mute everything"
+          className={
+            muted ? styles.mutedOn : rings ? styles.ringing : styles.mute
+          }
+          aria-label={rings ? 'still sounding: silence it' : 'mute everything'}
           aria-pressed={muted}
-          onClick={() => engine.setMuted(!muted)}
+          aria-keyshortcuts="Shift+Space"
+          onClick={() => (rings ? engine.hush() : engine.setMuted(!muted))}
         >
           <SpeakerMark muted={muted} />
+          {rings && 'silence'}
         </button>
       </Tip>
       <Tip text="The volume of the whole board. Double-click for 0 dB.">
@@ -123,18 +135,20 @@ function Volume() {
             '--hi': `${Math.max(at, stock) * 100}%`,
             '--def': `${stock * 100}%`,
           })}
-          onPointerDown={() => engine.armStep()}
-          onPointerUp={e => e.currentTarget.blur()}
+          onPointerDown={e => {
+            hold.down(e)
+            engine.armStep()
+          }}
+          onPointerMove={hold.move}
+          onPointerUp={e => {
+            hold.up()
+            e.currentTarget.blur()
+          }}
+          onPointerCancel={hold.cancel}
           onKeyDown={e => {
             if (!e.repeat) engine.armStep()
           }}
-          onChange={e =>
-            engine.set(
-              'outGain',
-              Math.round(fromPos(GAIN, Number(e.target.value) / TRAVEL) * 2) /
-                2,
-            )
-          }
+          onChange={e => hold.change(Number(e.target.value) / TRAVEL)}
           onDoubleClick={() => engine.set('outGain', DEFAULT_CONTROLS.outGain)}
         />
       </Tip>

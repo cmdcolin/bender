@@ -56,7 +56,7 @@ export function AddMenu({
               role="menuitem"
               className={menuItem(false)}
               onClick={() => {
-                if (choices.length === 1) setOpen(false)
+                setOpen(false)
                 onPick(stage)
               }}
             >

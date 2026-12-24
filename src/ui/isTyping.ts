@@ -12,10 +12,39 @@ export function isTyping(target: EventTarget | null): boolean {
 
 const PRESSABLE = 'button, summary, [role=button], [role=menuitem]'
 
+// The button a pointer last pressed, until Tab moves the focus. `:focus-visible`
+// cannot tell: the browser turns the ring on at the next key, Space included.
+let pointed: Element | null = null
+if (typeof document !== 'undefined') {
+  document.addEventListener(
+    'pointerdown',
+    e => {
+      pointed = e.target instanceof Element ? e.target.closest(PRESSABLE) : null
+    },
+    true,
+  )
+  document.addEventListener(
+    'keydown',
+    e => {
+      if (e.key === 'Tab') pointed = null
+    },
+    true,
+  )
+  // A button clicks as Space comes up, whatever took the press.
+  document.addEventListener(
+    'keyup',
+    e => {
+      if (e.key === ' ' && pointed !== null && e.target === pointed)
+        e.preventDefault()
+    },
+    true,
+  )
+}
+
 /** Whether Space presses a control the keyboard focused. A pointer press also
-    focuses a button, but without a focus ring, and leaves Space to the run
-    line. */
+    focuses a button, and leaves Space to the run line. */
 export const pressesSpace = (target: EventTarget | null) =>
   target instanceof Element &&
+  target !== pointed &&
   target.matches(PRESSABLE) &&
   target.matches(':focus-visible')
