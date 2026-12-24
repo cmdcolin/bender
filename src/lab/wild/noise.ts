@@ -380,5 +380,58 @@ export const NOISE: WildShelf = {
       },
       throws: ['stutter', 'drop', 'cut'],
     },
+    {
+      id: 'leakykit',
+      name: 'The drums leak into each other',
+      blurb:
+        'Loose wires inside the drum machine let the kick growl through the hats and the snare hum through the kick, until every hit is part of every other.',
+      stages: ['clatter', 'rackverb'],
+      board: {
+        ...kit({
+          kick: 'x..x..x...x.x...',
+          snare: '....x..g.g..x...',
+          hat: 'x.xxx.x.x.xxx.x?',
+          clap: '............x...',
+          tom: '......?...?..x..',
+        }),
+        ...chain('Rack verb'),
+        chipLevel: 0,
+        drumBpm: 100,
+        drumTune: 0.8,
+        drumDecay: 1.2,
+        rackDecay: 0.6,
+      },
+      across: {
+        name: 'wires between drums',
+        moves: [
+          ['drumKickBias', 0, 1],
+          ['drumHissKick', 0, 0.9],
+          ['drumBankFm', 0, 0.33, 'late'],
+          ['drumTankBank', 0, 0.8, 'late'],
+        ],
+      },
+      up: {
+        name: 'grit',
+        moves: [
+          ['drumRing', 0.4, 0.75],
+          ['drumBits', 12, 5],
+          ['drumTankFold', 0, 0.8],
+          ['rackMix', 0.05, 0.4],
+          ['drumLevel', 1.1, 0.9],
+        ],
+      },
+      start: [0.2, 0.1],
+      move: {
+        places: [
+          [0.1, 0.05],
+          [0.6, 0.15],
+          [0.95, 0.5],
+          [0.7, 0.95],
+          [0.2, 0.4],
+        ],
+        bars: 8,
+      },
+      throws: ['stutter', 'crush', 'drop'],
+    },
   ],
 }

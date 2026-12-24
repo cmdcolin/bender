@@ -10,6 +10,7 @@ import { EXPERIMENTS, isOn } from '../experiments.ts'
 import { WILDS } from './index.ts'
 import {
   chain,
+  laneA,
   wildBoard,
   wildPatch,
   wires,
@@ -162,6 +163,18 @@ describe('helpers', () => {
       bendSlot5: 0,
     })
     expect(() => chain('Nonesuch')).toThrow(/no bend named/)
+  })
+
+  it('laneA writes a value a step and sets the length', () => {
+    expect(laneA(0, 7, 12)).toEqual({
+      modLaneA0: 0,
+      modLaneA1: 7,
+      modLaneA2: 12,
+      modLaneALen: 3,
+    })
+    expect(() => laneA(...Array.from({ length: 17 }, () => 0))).toThrow(
+      /16 steps/,
+    )
   })
 
   it('wires patches by name', () => {

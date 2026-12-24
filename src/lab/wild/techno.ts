@@ -5,7 +5,7 @@ import { SEQ_TO_FM } from '../../dsp/trigbus.ts'
 import { lineFor } from '../../jacks.ts'
 import { choiceValue } from '../../ui/controls/index.ts'
 import { RAVE_STAB } from '../../ui/presets/rigs.ts'
-import { kit, line } from '../../ui/presets/write.ts'
+import { kit, lead, line } from '../../ui/presets/write.ts'
 import { chain, type WildShelf } from './wild.ts'
 
 const clock = (name: string) => GLITCH_CLOCK.indexOf(name)
@@ -351,6 +351,69 @@ export const TECHNO: WildShelf = {
         bars: 8,
       },
       throws: ['stutter', 'drop', 'cut'],
+    },
+    {
+      id: 'forgets',
+      name: 'The lead forgets its line',
+      blurb:
+        'A low riff over a hard kick loses a little of its memory every bar, so its notes slip, smear into each other and end up screaming.',
+      stages: ['clatter', 'howler', 'ember'],
+      board: {
+        ...kit({
+          kick: 'x...x...x...x...',
+          hat: '..x...x...x...x.',
+          clap: '....x.......x...',
+        }),
+        ...lead(
+          'C3 . C3 D#3 . C3 . G2 | C3 . F3 . D#3 . C3 .',
+          'x..x..x...x..x..',
+        ),
+        chipLevel: 0,
+        drumBpm: 150,
+        drumLevel: 0.8,
+        drumTune: 0.91,
+        drumSweep: 6,
+        drumSwoopCap: 10,
+        leadRange1: choiceValue('leadRange1', '16′'),
+        leadRange2: choiceValue('leadRange2', '16′'),
+        leadSync: choiceValue('leadSync', 'off'),
+        leadMix3: 0,
+        leadSeqRot: choiceValue('leadSeqRot', 'every bar'),
+        leadDuck: 0.5,
+        ampMix: 0.8,
+      },
+      across: {
+        name: 'forgetting',
+        moves: [
+          ['leadSeqLeak', 0, 0.6],
+          ['leadFold', 0, 1],
+          ['leadLoopPitch', 0, 0.5, 'late'],
+          ['leadLevel', 1, 2.6],
+          ['leadDrive', 0.8, 3],
+        ],
+      },
+      up: {
+        name: 'screaming',
+        moves: [
+          ['leadCutoff', 180, 6500],
+          ['leadEmph', 0.4, 0.98],
+          ['ampGain', 0.15, 0.95],
+          ['ampTreble', 0.3, 0.9],
+          ['drumDecay', 0.8, 2],
+        ],
+      },
+      start: [0.15, 0.2],
+      move: {
+        places: [
+          [0.1, 0.1],
+          [0.4, 0.3],
+          [0.75, 0.55],
+          [0.95, 0.95],
+          [0.1, 0.3],
+        ],
+        bars: 8,
+      },
+      throws: ['stutter', 'dive', 'drop'],
     },
   ],
 }

@@ -3,6 +3,7 @@ import {
   type ControlKey,
   type Controls,
 } from '../../controls.ts'
+import { LANE_KEYS } from '../../lanes.ts'
 import {
   BENDS,
   BEND_SLOT_KEYS,
@@ -166,4 +167,15 @@ export const wires = (
       ]
     }),
   )
+}
+
+/** Lane A, one value a kit step from -12 to 12, for a wire to pick up. */
+export const laneA = (...values: number[]): Partial<Controls> => {
+  const keys = LANE_KEYS[0]
+  if (values.length > keys.length)
+    throw new Error(`a lane holds ${keys.length} steps`)
+  return {
+    ...Object.fromEntries(values.map((v, i) => [keys[i]!, v])),
+    modLaneALen: values.length,
+  }
 }
