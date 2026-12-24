@@ -4,7 +4,7 @@
 
 A virtual toy keyboard and drum machine on a supply rail you can ruin. It has
 924 knobs and switches in 43 groups, eleven bends for six slots, 18 ROM tunes,
-218 presets, 24 stage settings and 147 named cuts. The generator reads
+220 presets, 24 stage settings and 147 named cuts. The generator reads
 everything below from the control tables, so the list stays in step with the
 instrument.
 
@@ -69,7 +69,7 @@ grey out. `pnpm diagram` renders it with the same layout the app uses.
   its tempo; its address or data bus, so a yell scrambles the song; Spool's
   capstan motor; Glint's registers. The body contact pad uses the same idea with
   your finger as the resistor.
-- **Whole boards.** 218 presets, and a roll button on every heading as well as
+- **Whole boards.** 220 presets, and a roll button on every heading as well as
   on the whole board; **morph** moves between two boards over up to thirty
   seconds; **hunt** plays six candidates and keeps the one whose limiter gain
   reduction varies most, which is a board that keeps reaching the limiter and
@@ -2316,12 +2316,18 @@ result:
 
 ### Presets
 
-218 presets. Each name is a link that opens the app with that board loaded, and
+220 presets. Each name is a link that opens the app with that board loaded, and
 the board waits until you press play.
 
 - [**mall strings**](https://cmdcolin.github.io/bender/app/#set=chipLevel:0.25,pcmLevel:0.9,pcmEnv:2,pcmRelease:1.4,pcmTone:3200,pcmVibrato:2,revDecayS:6,revMix:0.55,tapeMix:0.6,tapeHiss:0.3,tapeWow:0.55)
   — Parlor is on strings with the toy’s gate still soldered on, so the demo song
   plays a pad through a long spring and a tape that wanders
+- [**felt on cassette**](https://cmdcolin.github.io/bender/app/#set=chipLevel:0,drumLevel:0,pcmLevel:1.3,pcmVoice:13,pcmRelease:0.9,pcmEnds:1,pcmPoly:1,pcmTone:3800,bendSlot0:10,rackDecay:0.8,rackSize:1.4,rackDamp:0.6,rackMix:0.28,tapeMix:1,tapeSpeed:-1,tapeFormat:1,tapeDrive:7,tapeHiss:0.45,tapeWow:0.02,tapeFlutter:0.08,tapeDirt:0.45)
+  — Parlor’s felt piano plays the toy’s tune on eight voices, and a cassette
+  with a dirty head takes the top off it and gives it back
+- [**chords that overlap**](https://cmdcolin.github.io/bender/app/#set=chipLevel:0,drumLevel:0,pcmLevel:1,pcmVoice:10,pcmEnv:2,pcmAttack:1,pcmRelease:3,pcmEnds:1,pcmPoly:1,pcmTone:2400,pcmKeyGate:5,revDecayS:5,revMix:0.35,ensMode:1,ensRate:0.2,ensDepth:0.25,ensMix:0.4,tapeMix:1,tapeSpeed:-1,tapeFormat:1,tapeHiss:0.4,tapeWow:0.02,tapeFlutter:0.08,tapeDirt:0.3)
+  — Parlor’s pad on eight voices swells in over a second and hangs on for three,
+  so each chord fades out under the next one
 - [**plaza chimes**](https://cmdcolin.github.io/bender/app/#set=chipLevel:0.3,keyScale:5,keyRoot:3,pcmLevel:0.85,pcmVoice:7,pcmEnv:3,pcmRelease:4,pcmTone:6000,pcmChord:5,echoMs:420,echoFb:0.45,echoLevel:0.55,revMix:0.3)
   — Tube bells play off the eight-bit ROM, locked to a pentatonic and hung in
   the delay pedal
