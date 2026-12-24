@@ -36,10 +36,18 @@ export const GATE_CHOICES = [
   ...Array.from({ length: TUNE_LANES }, (_, lane) => `lane ${lane + 1}`),
 ]
 
+/** Parlor's extra choice: the three lanes at once, so a chord in the memory
+    arrives whole. The other machines keep to the shared list. */
+export const GATE_ALL_LANES = GATE_CHOICES.length
+export const CHORD_GATE_CHOICES = [...GATE_CHOICES, 'all lanes']
+
 export const followsGate = (choice: number) => Math.round(choice) !== GATE_CUT
 
-export const gateLane = (choice: number) =>
-  Math.max(Math.round(choice) - GATE_LANE_1, -1)
+/** The one lane a gate choice follows, or -1 where it follows them all. */
+export const gateLane = (choice: number) => {
+  const lane = Math.round(choice) - GATE_LANE_1
+  return lane >= 0 && lane < TUNE_LANES ? lane : -1
+}
 
 // A note rides the key line as semitone + this, so an empty sample stays 0
 // whatever the octave switch is doing to the numbers — the keys reach an octave
@@ -123,6 +131,12 @@ export class TriggerBus {
     { length: TUNE_LANES },
     () => new Float32Array(BLOCK),
   )
+  /** 1 where a lane of the memory moved on from its note: a step that is not a
+      hold, or a fresh strike. */
+  readonly laneEnd = Array.from(
+    { length: TUNE_LANES },
+    () => new Float32Array(BLOCK),
+  )
   private readonly unheld = new Float32Array(BLOCK)
   /** The keys a hand is holding down on any of the keyboards, by semitone. */
   readonly keysDown = new Set<number>()
@@ -191,6 +205,11 @@ export class TriggerBus {
 
   laneStruck(i: number, lane: number, semitone: number) {
     this.laneKey[lane]![i] = semitone + KEY_BIAS
+    this.laneEnd[lane]![i] = 1
+  }
+
+  laneEnded(i: number, lane: number) {
+    this.laneEnd[lane]![i] = 1
   }
 
   keyLine(choice: number) {
@@ -229,6 +248,7 @@ export class TriggerBus {
     this.key.fill(0, 0, n)
     this.keyHeld.fill(0, 0, n)
     for (const lane of this.laneKey) lane.fill(0, 0, n)
+    for (const lane of this.laneEnd) lane.fill(0, 0, n)
     this.seq.clear(n)
     this.leadSeq.clear(n)
   }
@@ -260,6 +280,7 @@ export class TriggerBus {
     this.key.fill(0)
     this.keyHeld.fill(0)
     for (const lane of this.laneKey) lane.fill(0)
+    for (const lane of this.laneEnd) lane.fill(0)
     this.seq.clear(BLOCK)
     this.leadSeq.clear(BLOCK)
   }

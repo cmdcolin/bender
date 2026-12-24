@@ -1,19 +1,29 @@
 import { ACCENT_GAIN } from '../../drums.ts'
 import { IDX } from '../../engine/params.ts'
+import { TUNE_LANES } from '../../tune.ts'
 import { Bus, cross, FAULT_NAMES } from '../bus.ts'
 import { DEST, hop } from '../modbus.ts'
 import { GLINT_REGS, type Ctx, type Stage, type StereoBlock } from '../stage.ts'
 import { SupplyTap, type Supplies } from '../supplies.ts'
-import { KEY_BIAS, SEQ_TO_PCM, voiceMask } from '../trigbus.ts'
+import {
+  GATE_ALL_LANES,
+  gateLane,
+  KEY_BIAS,
+  SEQ_TO_PCM,
+  voiceMask,
+} from '../trigbus.ts'
 import { clamp01 } from '../util/clamp.ts'
 import { lpCoef, OnePoleLP } from '../util/onepole.ts'
 import { mulberry32 } from '../util/rng.ts'
+import { FELT_BANK, PIANO_BANK, zoneFor, type PianoZone } from './pcmPiano.ts'
 import {
   PCM_ROM,
   CHORDS,
+  FELT_PIANO,
   noteHz,
   PCM_ADDR_LINES,
   PCM_DATA_LINES,
+  PIANO,
   RATE_MAX,
   rateReg,
   regHz,
@@ -25,7 +35,9 @@ import {
 
 import type { Sampler } from './sampler.ts'
 
+/** What the part shipped with, and what it has with the second die fitted. */
 const N_VOICES = 4
+const MAX_VOICES = 8
 
 const IDLE = 0
 const ATTACK = 1
@@ -53,6 +65,9 @@ const VIB_FACTOR = Float64Array.from({ length: VIB_STEPS }, (_, i) =>
 const DAC_STEPS = 128
 const VOICE_GAIN = 0.38
 const OUT_TRIM = 0.8
+// The piano card's own output amp: a struck note is mostly peak, so at the wave
+// ROM's gain it sits well under the electric one.
+const PIANO_GAIN = 1.5
 
 const ADDR_SEED = 0x39
 const DATA_SEED = 0x8e
@@ -100,6 +115,14 @@ interface Voice {
   runOn: boolean
   low: boolean
   at: number
+  /** The memory lane whose next step ends the note, or -1. */
+  lane: number
+  // The stretch of memory this note reads.
+  perCycle: number
+  base: number
+  length: number
+  loopStart: number
+  loopEnd: number
 }
 
 const newVoice = (): Voice => ({
@@ -120,6 +143,12 @@ const newVoice = (): Voice => ({
   runOn: false,
   low: false,
   at: 0,
+  lane: -1,
+  perCycle: ROM_PER_CYCLE,
+  base: 0,
+  length: 0,
+  loopStart: 0,
+  loopEnd: 0,
 })
 
 function flatten(rom: readonly { data: Int8Array }[]) {
@@ -136,10 +165,11 @@ function flatten(rom: readonly { data: Int8Array }[]) {
 
 export class PcmKeys implements Stage {
   label = 'pcmKeys'
-  static readonly MAX_SOUNDING = N_VOICES
+  static readonly MAX_SOUNDING = MAX_VOICES
 
   private rom = PCM_ROM
-  private voices: Voice[] = Array.from({ length: N_VOICES }, newVoice)
+  private voices: Voice[] = Array.from({ length: MAX_VOICES }, newVoice)
+  private poly = N_VOICES
   private clock = 0
   private lastNote = 0
   private queued: { note: number; gain: number; held: boolean }[] = []
@@ -147,6 +177,8 @@ export class PcmKeys implements Stage {
   private flat: Int8Array
   private romBase: number[]
   private romRam: Int8Array
+  private pianoRam = new Int8Array(PIANO_BANK.data.length)
+  private zones: readonly PianoZone[] | null = null
   private sampleRam = new Int8Array(SAMPLE_WORDS)
   private ramFor: unknown = null
 
@@ -235,7 +267,7 @@ export class PcmKeys implements Stage {
 
   /** A key going down, from the bed drawn under the toy's or off a controller. */
   noteOn(note: number, gain = 1) {
-    if (this.queued.length >= N_VOICES) this.queued.shift()
+    if (this.queued.length >= this.poly) this.queued.shift()
     this.queued.push({ note, gain, held: true })
   }
 
@@ -270,13 +302,67 @@ export class PcmKeys implements Stage {
   }
 
   private pick(note: number): Voice {
-    for (const v of this.voices) {
+    if (this.poly > N_VOICES) return this.pickOfEight(note)
+    for (let k = 0; k < N_VOICES; k++) {
+      const v = this.voices[k]!
       if (v.note === note && v.stage !== IDLE) return v
     }
-    for (const v of this.voices) if (v.stage === IDLE) return v
     let steal = this.voices[0]!
-    for (const v of this.voices) if (v.started < steal.started) steal = v
+    for (let k = 0; k < N_VOICES; k++) {
+      const v = this.voices[k]!
+      if (v.stage === IDLE) return v
+      if (v.started < steal.started) steal = v
+    }
     return steal
+  }
+
+  // With voices to spare a note struck again leaves the old one to its release
+  // and swells on a fresh voice, so a chord change overlaps. On four voices the
+  // same strike starts the note over from silence.
+  private pickOfEight(note: number): Voice {
+    let quiet: Voice | null = null
+    let oldest = this.voices[0]!
+    let idle: Voice | null = null
+    for (const v of this.voices) {
+      if (v.stage === IDLE) {
+        idle ??= v
+        continue
+      }
+      if (v.note === note) this.let(v)
+      if (v.stage === RELEASE && (!quiet || v.env < quiet.env)) quiet = v
+      if (v.started < oldest.started) oldest = v
+    }
+    return idle ?? quiet ?? oldest
+  }
+
+  private let(v: Voice) {
+    v.held = false
+    v.left = 0
+    v.lane = -1
+    v.stage = RELEASE
+  }
+
+  /** Points a note at the memory it reads. A piano is cut once an octave, so
+      each note reads the recording nearest it. */
+  private place(v: Voice) {
+    let perCycle = ROM_PER_CYCLE
+    if (this.zones) {
+      const zone = zoneFor(this.zones, noteHz(v.note))
+      perCycle = zone.perCycle
+      v.base = zone.base
+      v.length = zone.length
+      v.loopStart = zone.loopStart
+      v.loopEnd = zone.loopEnd
+    } else {
+      v.base = this.base
+      v.length = this.romLen
+      v.loopStart = this.loopStart
+      v.loopEnd = this.loopEnd
+    }
+    if (perCycle !== v.perCycle) {
+      v.perCycle = perCycle
+      v.inc = (perCycle * regHz(v.reg)) / this.sr
+    }
   }
 
   private key(
@@ -286,13 +372,15 @@ export class PcmKeys implements Stage {
     root: number,
     gated: boolean,
     left: number,
+    lane: number,
   ) {
     const v = this.pick(note)
     v.note = note
     v.root = root
     v.gain = gain
-    v.held = held || left > 0
+    v.held = held || left > 0 || lane >= 0
     v.left = left
+    v.lane = lane
     v.gated = gated
     v.started = this.clock++
     v.age = 0
@@ -303,7 +391,8 @@ export class PcmKeys implements Stage {
     v.runOn = false
     v.low = false
     v.reg = rateReg(noteHz(note))
-    v.inc = (ROM_PER_CYCLE * regHz(v.reg)) / this.sr
+    this.place(v)
+    v.inc = (v.perCycle * regHz(v.reg)) / this.sr
   }
 
   private strike(
@@ -313,10 +402,11 @@ export class PcmKeys implements Stage {
     chord: number,
     gated = false,
     left = 0,
+    lane = -1,
   ) {
     this.lastNote = note
     for (const step of CHORDS[chord] ?? CHORDS[0]!) {
-      this.key(note + step, gain, held, note, gated, left)
+      this.key(note + step, gain, held, note, gated, left, lane)
     }
   }
 
@@ -338,9 +428,9 @@ export class PcmKeys implements Stage {
     if (this.addrLine >= 0) {
       a = this.addrBus.read(a, this.addrLine, this.addrFault, this.busCut)
     }
-    const lim = v.runOn ? this.memLen : this.romLen
+    const lim = v.runOn ? this.memLen : v.length
     if (a >= lim) a %= lim
-    let at = this.base + a
+    let at = v.base + a
     if (at >= this.memLen) at -= this.memLen
     v.at = at
     let word = cross(
@@ -389,7 +479,26 @@ export class PcmKeys implements Stage {
     }
   }
 
+  private selectPiano(voice: number, writing: boolean) {
+    const { data, zones } = voice === PIANO ? PIANO_BANK : FELT_BANK
+    if (writing && this.ramFor !== data) {
+      this.pianoRam.set(data)
+      this.ramFor = data
+    }
+    this.zones = zones
+    this.mem = writing ? this.pianoRam : data
+    this.mono = null
+    this.base = 0
+    this.memLen = data.length
+    this.romLen = data.length
+    this.romBits = bitsFor(zones[0]!.length)
+    return true
+  }
+
   private selectVoice(voice: number, p: Float32Array, writing: boolean) {
+    if (voice === PIANO || voice === FELT_PIANO)
+      return this.selectPiano(voice, writing)
+    this.zones = null
     if (voice !== SAMPLED) {
       const wave = this.rom[voice] ?? this.rom[0]!
       if (writing && this.ramFor !== this.flat) {
@@ -446,6 +555,7 @@ export class PcmKeys implements Stage {
       for (const v of this.voices) {
         v.stage = IDLE
         v.env = 0
+        v.lane = -1
       }
       this.queued.length = 0
       this.ramFor = null
@@ -510,11 +620,19 @@ export class PcmKeys implements Stage {
     const lineHeld = ctx.trig.heldLine(p[IDX.pcmKeyGate]!)
     const sings = Math.round(p[IDX.monoSeqTo]!) === SEQ_TO_PCM
     const drumMask = voiceMask(Math.round(p[IDX.pcmStruck]!))
+    this.poly = p[IDX.pcmPoly]! >= 0.5 ? MAX_VOICES : N_VOICES
+    const chordGate = Math.round(p[IDX.pcmKeyGate]!) === GATE_ALL_LANES
+    const written = p[IDX.pcmEnds]! >= 0.5
+    const lane = gateLane(p[IDX.pcmKeyGate]!)
     const loaded = this.selectVoice(Math.round(p[IDX.pcmVoice]!), p, writing)
 
     const scale = Math.max(rail.clockFactor, 0.05)
     const shape = ENV_SHAPE[Math.round(p[IDX.pcmEnv]!)] ?? ENV_SHAPE[0]!
-    this.attackCoef = 1 - Math.exp(-1 / ((shape.attack / scale) * this.sr))
+    this.attackCoef =
+      1 -
+      Math.exp(
+        -1 / ((Math.max(shape.attack, p[IDX.pcmAttack]!) / scale) * this.sr),
+      )
     this.decayCoef = Math.exp(-1 / ((shape.decay / scale) * this.sr))
     this.releaseCoef = Math.exp(-1 / ((p[IDX.pcmRelease]! / scale) * this.sr))
     this.sustainAt = shape.sustain
@@ -530,8 +648,9 @@ export class PcmKeys implements Stage {
     this.queued.length = 0
     if (loaded && rot > 0 && this.mem) this.rot(rot, io.n)
 
-    const span = this.loopEnd - this.loopStart
+    const voiceGain = this.zones ? VOICE_GAIN * PIANO_GAIN : VOICE_GAIN
     const voices = this.voices
+    for (const v of voices) this.place(v)
     let load = 0
     let sounding = 0
     for (const v of voices) if (v.stage !== IDLE) sounding++
@@ -541,14 +660,36 @@ export class PcmKeys implements Stage {
       while (this.vibPhase >= VIB_STEPS) this.vibPhase -= VIB_STEPS
       this.vibFactor = vibrato > 0 ? VIB_FACTOR[this.vibPhase | 0]! : 1
 
-      const struck = lineKeys ? lineKeys[i]! : 0
+      if (written) this.endLanes(ctx, i)
+      const struck = lineKeys && !chordGate ? lineKeys[i]! : 0
       if (struck !== 0) {
         const hand = lineHeld[i]! > 0
-        this.strike(struck - KEY_BIAS, 1, hand, chord, true, hand ? 0 : length)
+        const from = Math.max(lane, 0)
+        const tied =
+          written && !hand && struck === ctx.trig.laneKey[from]![i] ? from : -1
+        this.strike(
+          struck - KEY_BIAS,
+          1,
+          hand,
+          chord,
+          true,
+          hand ? 0 : length,
+          tied,
+        )
       }
+      if (chordGate) this.strikeLanes(ctx, i, chord, length, written)
       const sung = sings ? ctx.trig.seq.key[i]! : 0
-      if (sung !== 0)
-        this.strike(sung - KEY_BIAS, 1, false, chord, true, length)
+      if (sung !== 0) {
+        const span = written ? Math.round(ctx.trig.seq.span[i]!) : 0
+        this.strike(
+          sung - KEY_BIAS,
+          1,
+          false,
+          chord,
+          true,
+          Math.max(length, span),
+        )
+      }
 
       if (drumMask !== 0) {
         const bits = Math.round(ctx.trig.drumBits[i]!) & drumMask
@@ -594,7 +735,7 @@ export class PcmKeys implements Stage {
         this.slotPhase +=
           (clock * SLOT_TOP_HZ * (SLOT_FLOOR_HZ / SLOT_TOP_HZ) ** slotKnob) /
           this.sr
-        if (this.slotPhase >= N_VOICES) this.slotPhase %= N_VOICES
+        if (this.slotPhase >= this.poly) this.slotPhase %= this.poly
         slot = this.slotPhase | 0
       }
       const wordRate = WORD_RATE_DEPTH * knob(wordRateBase, modWordRate, i) ** 2
@@ -611,10 +752,10 @@ export class PcmKeys implements Stage {
 
       let sum = 0
       let raw = 0
-      for (let k = 0; k < N_VOICES; k++) {
+      for (let k = 0; k < MAX_VOICES; k++) {
         const v = voices[k]!
         if (v.stage === IDLE) continue
-        if (v.left > 0 && --v.left === 0) {
+        if (v.left > 0 && --v.left === 0 && v.lane < 0) {
           v.held = false
           v.stage = RELEASE
         }
@@ -626,7 +767,7 @@ export class PcmKeys implements Stage {
         const before = v.pos | 0
         const inc =
           wordRate > 0
-            ? (ROM_PER_CYCLE *
+            ? (v.perCycle *
                 regHz(
                   Math.min(
                     Math.max(
@@ -651,11 +792,12 @@ export class PcmKeys implements Stage {
             this.faults++
           }
         }
-        if (v.pos < this.loopStart && v.dir < 0)
-          v.pos = this.loopEnd - ((this.loopStart - v.pos) % span)
-        if (v.pos >= this.loopEnd && !v.runOn) {
+        const span = v.loopEnd - v.loopStart
+        if (v.pos < v.loopStart && v.dir < 0)
+          v.pos = v.loopEnd - ((v.loopStart - v.pos) % span)
+        if (v.pos >= v.loopEnd && !v.runOn) {
           if (runOn > 0 && this.rng() < runOn) v.runOn = true
-          else v.pos = this.loopStart + ((v.pos - this.loopStart) % span)
+          else v.pos = v.loopStart + ((v.pos - v.loopStart) % span)
         }
         if (v.runOn && v.pos >= this.memLen) {
           v.pos -= this.memLen
@@ -665,19 +807,19 @@ export class PcmKeys implements Stage {
           const high =
             this.rng() < leak ? (this.busWord & 0x0f) << 8 : v.reg & 0xf00
           v.reg = Math.max(high | this.busWord, 1)
-          v.inc = (ROM_PER_CYCLE * regHz(v.reg)) / this.sr
+          v.inc = (v.perCycle * regHz(v.reg)) / this.sr
           this.faults++
         }
         const s = this.read(v)
         if (flip > 0) {
           const low = s < 0
-          if (v.low && !low && v.pos >= this.loopStart && this.rng() < flip)
+          if (v.low && !low && v.pos >= v.loopStart && this.rng() < flip)
             v.dir = -v.dir
           v.low = low
         }
         raw += s
-        if (slot < 0) sum += s * v.env * v.gain * VOICE_GAIN
-        else if (k === slot) sum += s * v.env * v.gain * VOICE_GAIN * SLOT_GAIN
+        if (slot < 0) sum += s * v.env * v.gain * voiceGain
+        else if (k === slot) sum += s * v.env * v.gain * voiceGain * SLOT_GAIN
       }
 
       if (this.mem && this.ramFor !== null) {
@@ -701,6 +843,44 @@ export class PcmKeys implements Stage {
     }
     rail.drawing += load / io.n
     if (runaway > 0) this.warm(io.n, runaway, sounding)
+  }
+
+  /** Lets go of what each lane was holding as the memory moves off it. A note
+      whose Note length is still running sees that out first. */
+  private endLanes(ctx: Ctx, i: number) {
+    for (let lane = 0; lane < TUNE_LANES; lane++) {
+      if (ctx.trig.laneEnd[lane]![i] === 0) continue
+      for (const v of this.voices) {
+        if (v.lane !== lane || v.stage === IDLE) continue
+        v.lane = -1
+        if (v.left <= 0) this.let(v)
+      }
+    }
+  }
+
+  private strikeLanes(
+    ctx: Ctx,
+    i: number,
+    chord: number,
+    length: number,
+    written: boolean,
+  ) {
+    const hand = ctx.trig.key[i]!
+    if (hand !== 0 && ctx.trig.keyHeld[i]! > 0)
+      this.strike(hand - KEY_BIAS, 1, true, chord, true)
+    for (let lane = 0; lane < TUNE_LANES; lane++) {
+      const key = ctx.trig.laneKey[lane]![i]!
+      if (key !== 0)
+        this.strike(
+          key - KEY_BIAS,
+          1,
+          false,
+          chord,
+          true,
+          length,
+          written ? lane : -1,
+        )
+    }
   }
 
   private rot(rate: number, n: number) {
@@ -730,7 +910,7 @@ export class PcmKeys implements Stage {
     for (const v of this.voices) {
       if (v.stage === IDLE) continue
       v.reg = rateReg(noteHz(v.note))
-      v.inc = (ROM_PER_CYCLE * regHz(v.reg)) / this.sr
+      v.inc = (v.perCycle * regHz(v.reg)) / this.sr
       v.runOn = false
       v.dir = 1
       v.pos = 0
@@ -744,6 +924,7 @@ export class PcmKeys implements Stage {
     for (const v of this.voices) {
       v.stage = IDLE
       v.env = 0
+      v.lane = -1
       v.pos = 0
       v.dir = 1
       v.runOn = false

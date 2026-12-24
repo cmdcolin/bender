@@ -72,10 +72,20 @@ export const PCM_VOICE_NAMES = [
   'glass pad',
   'synth pad',
   'sampled',
+  // Links hold a voice by its number, so a new one goes on the end.
+  'piano',
+  'felt piano',
 ]
 
 /** The one voice that reads no ROM: whatever is threaded on the sampler. */
 export const SAMPLED = PCM_VOICE_NAMES.indexOf('sampled')
+
+/** The two voices on the piano card; see pcmPiano.ts. */
+export const PIANO = PCM_VOICE_NAMES.indexOf('piano')
+export const FELT_PIANO = PCM_VOICE_NAMES.indexOf('felt piano')
+
+export const PCM_POLY_NAMES = ['4', '8']
+export const PCM_ENDS_NAMES = ['note length', 'as written']
 
 export const PCM_ENV_NAMES = ['piano', 'organ', 'pad', 'chime']
 export const PCM_VIBRATO_NAMES = ['off', 'vibrato', 'delayed']

@@ -33,8 +33,11 @@ const KEYS = [
   'pcmAddrCross',
   'pcmDataCross',
   'pcmEnv',
+  'pcmAttack',
   'pcmRelease',
   'pcmLength',
+  'pcmEnds',
+  'pcmPoly',
   'pcmTone',
   'pcmLevel',
   'pcmMute',
@@ -88,17 +91,17 @@ export function PcmKeysDiagram({ verbs, zoom }: { verbs: Verbs; zoom?: Zoom }) {
     [
       'ROM',
       OPENS.ROM,
-      'The recordings: one short loop per voice, cut into eight-bit words. The sampled voice reads the sampler’s reel instead. The loop comparator, the write strobe and the refresh that keeps the memory sit here too.',
+      'The recordings, cut into eight-bit words: one short loop per voice, and a piano cut once an octave. The sampled voice reads the sampler’s reel instead. The loop comparator, the write strobe and the refresh that keeps the memory sit here too.',
     ],
     [
       'envelope',
       OPENS.envelope,
-      'The four buttons down the side of the case, the capacitor that sets how long a note takes to die, and how long a strike nobody holds keeps the key down.',
+      'The four buttons down the side of the case, the capacitors that slow a note’s swell and its fall, what ends a strike nobody holds, and how many voices the part has.',
     ],
     [
       'tone',
       OPENS.tone,
-      'The four voices take turns on the eight-bit DAC, so fast they sound together, and a two-pole filter follows it.',
+      'The voices take turns on the eight-bit DAC, so fast they sound together, and a two-pole filter follows it.',
     ],
   ]
   const box = boxMaker(r.touched)

@@ -70,6 +70,7 @@ export const BEND_ENDS: Partial<
   fmStrobe: [null, -3.5],
   fmDacSlip: [null, 1],
   pcmLevel: [0, 6],
+  pcmAttack: [null, null],
   pcmRelease: [null, null],
   pcmLength: [-1, null],
   pcmTone: [0, null],

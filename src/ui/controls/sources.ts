@@ -36,6 +36,8 @@ import {
   PCM_DATA_LINES,
   PCM_ENV_NAMES,
   PCM_VIBRATO_NAMES,
+  PCM_ENDS_NAMES,
+  PCM_POLY_NAMES,
   PCM_VOICE_NAMES,
   SAMPLE_SECS,
 } from '../../dsp/stages/pcmRom.ts'
@@ -80,7 +82,7 @@ import {
   TURN_NAMES,
 } from '../../dsp/stages/toyDrum.ts'
 import { SFX_PICKS, SFX_WIRES } from '../../dsp/stages/toySfx.ts'
-import { GATE_CHOICES } from '../../dsp/trigbus.ts'
+import { CHORD_GATE_CHOICES, GATE_CHOICES } from '../../dsp/trigbus.ts'
 import { NOTE_NAMES } from '../../notes.ts'
 import { SCALE_NAMES } from '../../scale.ts'
 import { TUNE_ALL_STEP_KEYS } from '../../tune.ts'
@@ -2996,8 +2998,11 @@ export const SOURCE_GROUPS: Group[] = [
     handled: [
       'pcmVoice',
       'pcmEnv',
+      'pcmAttack',
       'pcmRelease',
       'pcmLength',
+      'pcmEnds',
+      'pcmPoly',
       'pcmTone',
       'pcmVibrato',
       'pcmChord',
@@ -3054,7 +3059,7 @@ export const SOURCE_GROUPS: Group[] = [
         step: 1,
         unit: '',
         choices: PCM_VOICE_NAMES,
-        help: 'Which recording in the ROM the address counter walks. None of them is a sample of anything: each is a handful of partials and an attack shape cut into eight-bit words when the chip was built, an attack segment and then a loop the counter drops back into and stays in. *sampled* is the exception — it walks whatever you dropped on the sampler instead.',
+        help: 'Which recording in the ROM the address counter walks. None of them is a sample of anything: each is a handful of partials and an attack shape cut into eight-bit words when the chip was built, an attack segment and then a loop the counter drops back into and stays in. *piano* and *felt piano* sit on a memory chip of their own, cut once an octave; the felt one has cloth between the hammers and the strings, so it is duller and you hear the action knock. *sampled* walks whatever you dropped on the sampler.',
       },
       {
         key: 'pcmEnv',
@@ -3065,6 +3070,22 @@ export const SOURCE_GROUPS: Group[] = [
         unit: '',
         choices: PCM_ENV_NAMES,
         help: 'The four buttons down the side of the case. *piano* decays to nothing whether or not you are still holding the key, so the loop is only ever heard under a fall already on its way out; *organ* holds while a key is down; *pad* swells in and out; *chime* starts at once and rings for a long time. Every rate here counts off the divider the pitch does, so a starving rail stretches all four.',
+      },
+      {
+        key: 'pcmAttack',
+        label: 'Attack',
+        min: 0,
+        max: 8,
+        step: 0.01,
+        unit: 's',
+        knots: [
+          [0, 0],
+          [0.1, 0.15],
+          [1, 0.5],
+          [8, 1],
+        ],
+        reads: v => (v === 0 ? 'the button’s' : `${v.toFixed(2)} s`),
+        help: 'A second capacitor across the one each envelope button picks, and the slower of the two wins. At rest the button sets the attack; turned up, a pad swells in over seconds and a piano loses its hammer.',
       },
       {
         key: 'pcmRelease',
@@ -3090,6 +3111,26 @@ export const SOURCE_GROUPS: Group[] = [
         ],
         reads: v => (v === 0 ? 'edge' : `${v.toFixed(2)} s`),
         help: 'How long the key stays down for a strike nobody is holding, such as the demo song, the melody memory or a kit hit. At *edge* the strike lets go at once, so *organ* and *pad* fall straight into Release and *piano* and *chime* ring out their whole fall. Turn it up and *organ* and *pad* hold for that long; *piano* and *chime* are cut short when the key comes up. Your own hands hold the key until you let go.',
+      },
+      {
+        key: 'pcmEnds',
+        label: 'Notes end',
+        min: 0,
+        max: PCM_ENDS_NAMES.length - 1,
+        step: 1,
+        unit: '',
+        choices: PCM_ENDS_NAMES,
+        help: 'What lets go of a note a melody memory struck. *note length* is the knob above. *as written* holds the note until the memory moves off it, ties included, so a chord tied across the whole loop sounds across the whole loop; Note length still sets the shortest a note can be.',
+      },
+      {
+        key: 'pcmPoly',
+        label: 'Voices',
+        min: 0,
+        max: PCM_POLY_NAMES.length - 1,
+        step: 1,
+        unit: '',
+        choices: PCM_POLY_NAMES,
+        help: 'How many notes sound at once. On *4*, as shipped, a new chord cuts the last one off and a note struck again starts over from silence. On *8* the old chord rings out under the new one, so a pad changes chord without a gap.',
       },
       {
         key: 'pcmTone',
@@ -3119,7 +3160,7 @@ export const SOURCE_GROUPS: Group[] = [
         step: 1,
         unit: '',
         choices: PCM_CHORD_NAMES,
-        help: 'Puts a whole voicing under one key. The chip has four voices, so a four-note chord uses the entire instrument — press a second key and the first one is stolen, as on a home keyboard with a chord button. It reaches whatever strikes the key input, so the toy’s demo song comes out harmonised.',
+        help: 'Puts a whole voicing under one key. On *4* voices a four-note chord uses the entire instrument: press a second key and the first one is stolen, as on a home keyboard with a chord button. It reaches whatever strikes the key input, so the toy’s demo song comes out harmonised.',
       },
       {
         key: 'pcmClockX',
@@ -3148,11 +3189,11 @@ export const SOURCE_GROUPS: Group[] = [
         label: 'Plays Plinky’s notes',
         part: 'clock and wires',
         min: 0,
-        max: GATE_CHOICES.length - 1,
+        max: CHORD_GATE_CHOICES.length - 1,
         step: 1,
         unit: '',
-        choices: GATE_CHOICES,
-        help: 'The same jumper Glint has, off the toy’s gate line onto this keyboard’s key input. Out of the box the demo song and the arpeggio play the strings. Cut it and the keyboard answers only its own bed, the kit’s trigger lines and a controller. Its own keybed plays either way. Lane 1, 2 or 3 lifts one memory lane’s gate off the loom and follows only that lane.',
+        choices: CHORD_GATE_CHOICES,
+        help: 'The same jumper Glint has, off the toy’s gate line onto this keyboard’s key input. Out of the box the demo song and the arpeggio play the strings. Cut it and the keyboard answers only its own bed, the kit’s trigger lines and a controller. Its own keybed plays either way. Lane 1, 2 or 3 lifts one memory lane’s gate off the loom and follows only that lane. The gate line carries one note at a time, so a chord in the memory reaches this keyboard whole only on *all lanes*.',
       },
       {
         key: 'pcmAddrLine',

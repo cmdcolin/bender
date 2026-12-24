@@ -1672,6 +1672,9 @@ export class ToyChip implements Stage {
         this.strikeStacks(addr)
         if (isNote(step)) this.land(step)
         else if (step === REST) this.note = REST
+        if (step !== HOLD) ctx.trig.laneEnded(i, 0)
+        for (let lane = 1; lane <= this.stacks.length; lane++)
+          if (this.stacks[lane - 1]![addr] !== HOLD) ctx.trig.laneEnded(i, lane)
 
         this.oomPah()
       }

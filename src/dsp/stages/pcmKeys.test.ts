@@ -2,12 +2,15 @@ import { expect, test } from 'vitest'
 
 import { DEFAULT_CONTROLS, type Controls } from '../../controls.ts'
 import { packParams } from '../../engine/params.ts'
+import { tune } from '../../ui/presets/write.ts'
 import { buildBender, type BuiltChain } from '../build.ts'
 import { FAULT } from '../bus.ts'
 import { DEST } from '../modbus.ts'
 import { spectrum } from '../spectrum.ts'
 import { BLOCK } from '../stage.ts'
 import { bin, makeIo, rms, sine, SR, tail } from '../testRender.ts'
+import { CHORD_GATE_CHOICES } from '../trigbus.ts'
+import { FELT_BANK, PIANO_BANK } from './pcmPiano.ts'
 import {
   PCM_ROM,
   noteHz,
@@ -606,4 +609,131 @@ test('refresh rots the sampled voice too', () => {
       },
     ).out
   expect(rms(tail(run(1), 1))).toBeLessThan(rms(tail(run(0), 1)) / 10)
+})
+
+const PAD: Partial<Controls> = {
+  ...ALONE,
+  pcmVoice: voice('strings'),
+  pcmEnv: 2,
+  pcmRelease: 4,
+  pcmKeyGate: 1,
+}
+
+/** One chord held into the next, and how far the level fell at the change. */
+function dipAtChange(over: Partial<Controls>) {
+  const built = buildBender(SR)
+  const p = packParams({ ...DEFAULT_CONTROLS, ...PAD, ...over })
+  const io = makeIo()
+  const swap = Math.round((2 * SR) / BLOCK)
+  const out = new Float32Array(swap * 2 * BLOCK)
+  const chord = (notes: number[], down: boolean) => {
+    for (const n of notes)
+      if (down) built.pcmKeys.noteOn(n)
+      else built.pcmKeys.noteOff(n)
+  }
+  chord([3, 6, 10, 13], true)
+  for (let b = 0; b < swap * 2; b++) {
+    if (b === swap) {
+      chord([3, 6, 10, 13], false)
+      chord([-1, 3, 6, 10], true)
+    }
+    built.chain.process(io, p)
+    out.set(io.l.subarray(0, BLOCK), b * BLOCK)
+  }
+  const at = swap * BLOCK
+  const after = rms(out.subarray(at, at + 0.05 * SR))
+  return after / rms(out.subarray(at - 0.5 * SR, at))
+}
+
+test('eight voices carry a pad across a chord change that four drop out on', () => {
+  expect(dipAtChange({ pcmPoly: 0 })).toBeLessThan(0.2)
+  expect(dipAtChange({ pcmPoly: 1 })).toBeGreaterThan(0.8)
+})
+
+test('going back to four voices lets the other four ring out', () => {
+  const out = new Int16Array(8)
+  const { built } = play({ ...PAD, pcmPoly: 1 }, 0.1, b => {
+    for (const n of [0, 2, 4, 5, 7, 9]) b.pcmKeys.noteOn(n)
+  })
+  const count = () => built.pcmKeys.soundingNotes(out)
+  expect(count()).toBe(4)
+  const p = packParams({ ...DEFAULT_CONTROLS, ...PAD, pcmPoly: 1 })
+  const io = makeIo()
+  for (const n of [11, 12]) built.pcmKeys.noteOn(n)
+  built.chain.process(io, p)
+  expect(count()).toBe(6)
+  p.set(packParams({ ...DEFAULT_CONTROLS, ...PAD, pcmRelease: 0.05 }))
+  for (const n of [4, 5, 7, 9, 11, 12]) built.pcmKeys.noteOff(n)
+  for (let b = 0; b < SR / BLOCK; b++) built.chain.process(io, p)
+  expect(count()).toBe(0)
+})
+
+const TIED: Partial<Controls> = {
+  ...PAD,
+  ...tune(
+    'C4' + ' ~'.repeat(15),
+    'D#4' + ' ~'.repeat(15),
+    'G4' + ' ~'.repeat(7) + ' .'.repeat(8),
+  ),
+  pcmRelease: 0.05,
+  pcmKeyGate: CHORD_GATE_CHOICES.indexOf('all lanes'),
+  drumBpm: 60,
+}
+const notesAt = (over: Partial<Controls>, seconds: number) => {
+  const out = new Int16Array(8)
+  const { built } = play({ ...TIED, ...over }, seconds, b =>
+    b.runTransport(true, true),
+  )
+  return built.pcmKeys.soundingNotes(out)
+}
+
+test('all lanes brings a chord in the memory across whole', () => {
+  expect(notesAt({ pcmEnds: 1 }, 1)).toBe(3)
+  expect(notesAt({ pcmEnds: 1, pcmKeyGate: 0 }, 1)).toBe(1)
+})
+
+test('a note that ends as written lasts as long as its ties', () => {
+  expect(notesAt({}, 3.2)).toBe(0)
+  expect(notesAt({ pcmEnds: 1 }, 3.2)).toBe(2)
+})
+
+test('attack swells a note slower than its button does', () => {
+  const early = (pcmAttack: number) =>
+    rms(held({ ...PAD, pcmAttack }, 12, 0.6).subarray(0.3 * SR))
+  expect(early(3)).toBeLessThan(early(0) / 2)
+  expect(held({ ...PAD, pcmAttack: 0.2 })).toEqual(held(PAD))
+})
+
+test('every piano zone loops without a step in it', () => {
+  for (const { data, zones } of [PIANO_BANK, FELT_BANK])
+    for (const z of zones) {
+      const at = (n: number) => data[z.base + n]!
+      let inside = 0
+      for (let n = z.loopStart + 1; n < z.loopEnd; n++)
+        inside = Math.max(inside, Math.abs(at(n) - at(n - 1)))
+      expect(
+        Math.abs(at(z.loopStart) - at(z.loopEnd - 1)),
+        `${z.rootHz} Hz`,
+      ).toBeLessThanOrEqual(inside)
+      expect(z.length).toBeLessThanOrEqual(1 << 14)
+    }
+})
+
+test('the piano plays in tune across the notes where it changes recording', () => {
+  for (const name of ['piano', 'felt piano'])
+    for (const note of [-12, -7, -5, 3, 5, 7, 12, 17, 19]) {
+      const want = noteHz(note)
+      const x = tail(held({ pcmVoice: voice(name) }, note, 0.8), 0.5)
+      expect(Math.abs(1200 * Math.log2(peakNear(x, want) / want))).toBeLessThan(
+        15,
+      )
+    }
+})
+
+test('the felt takes the top off the piano', () => {
+  const top = (name: string) => {
+    const x = held({ pcmVoice: voice(name), pcmTone: 8000 }, 3, 0.3)
+    return bin(x, noteHz(3) * 6) / bin(x, noteHz(3))
+  }
+  expect(top('felt piano')).toBeLessThan(top('piano') / 2)
 })
