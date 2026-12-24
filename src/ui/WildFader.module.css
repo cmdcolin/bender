@@ -1,0 +1,31 @@
+.wild {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.end {
+  color: var(--fg3);
+  font-size: var(--fs-xs);
+}
+
+.fader {
+  composes: track from './range.module.css';
+  width: 110px;
+  height: var(--ctl-h);
+}
+
+.icon {
+  composes: solidIcon from './button.module.css';
+}
+
+.keep {
+  composes: solid from './button.module.css';
+}
+
+/* Output still has the arc's own Crazy slider. */
+@media (max-width: 760px) {
+  .wild {
+    display: none;
+  }
+}

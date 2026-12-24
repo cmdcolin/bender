@@ -113,6 +113,15 @@ test('Put my board back returns the board, the moves and the stage', () => {
   expect(screen.queryByRole('button', { name: /board back/ })).toBeNull()
 })
 
+test('the calm-to-wild fader stays put from board to board', () => {
+  engine.patch({ arcDepth: 0.5, arcShape: 0 })
+  openEntry(eats)
+  expect(board()).toMatchObject({ arcDepth: 0.5, arcShape: 0 })
+  engine.patch({ arcDepth: 0.2 })
+  labApi.back()
+  expect(board()).toEqual({ ...reader, arcDepth: 0.2, arcShape: 0 })
+})
+
 test('Put my board back keeps the volume as it is now', () => {
   engine.patch({ outGain: -6 })
   openEntry(eats)

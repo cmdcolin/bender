@@ -320,12 +320,30 @@ export const keptIsPlain = (up: WildUp) =>
 
 /** The combination's board as it opens, at the level the reader listens at and
     with the stages they are carrying. */
+// The volume and the calm-to-wild fader are a hand's place on the mixer rather
+// than part of any board, so they stay where they are from one to the next.
+const inHand = ({
+  outGain,
+  arcDepth,
+  arcShape,
+  arcBars,
+  arcMoves,
+  arcSeed,
+}: Controls): Partial<Controls> => ({
+  outGain,
+  arcDepth,
+  arcShape,
+  arcBars,
+  arcMoves,
+  arcSeed,
+})
+
 export function wildStart(w: Wild, c: Controls): Controls {
   const board = boardFrom(wildBoard(w), c)
   // On the steps a link keeps, so a reload finds it unmoved.
   for (const [key] of [...w.across.moves, ...w.up.moves])
     board[key] = coerceControl(key, board[key])
-  return withCarried({ ...board, outGain: c.outGain }, c)
+  return withCarried({ ...board, ...inHand(c) }, c)
 }
 
 const barMs = (bpm: number) => (4 * 60_000) / Math.max(bpm, 1)
@@ -368,7 +386,7 @@ export function pageOf(w: Wild): Side {
   if (was)
     return {
       ...was,
-      board: withCarried({ ...was.board, outGain: c.outGain }, c),
+      board: withCarried({ ...was.board, ...inHand(c) }, c),
     }
   const board = wildStart(w, c)
   return { e: w, board, loops: movesOf(w, board) }
@@ -496,7 +514,7 @@ export function putBack() {
         yours: true,
         board: {
           ...boardFrom(boardFromUrl('', up.kept) ?? {}, now),
-          outGain: now.outGain,
+          ...inHand(now),
         },
         loops: loopsFrom(movesFromHash(up.kept)),
       },

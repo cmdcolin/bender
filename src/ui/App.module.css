@@ -86,17 +86,18 @@
   padding: var(--space-md) var(--space-md) 0;
 }
 
-/* Play gives the pad the width: the header runs along the top, and the side
-   panel holds only its dialogs. */
+/* Play gives the pad the width: the header runs along under the transport,
+   which stays where the bench has it, and the side panel holds only its
+   dialogs. */
 .body[data-view='play'] {
   grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr);
 }
 
 .body[data-view='play'] .side {
-  grid-area: 1 / 1;
+  grid-area: 2 / 1;
   width: auto;
   border-left: none;
-  border-bottom: 1px solid var(--border-quiet);
+  background: none;
 }
 
 @media (min-width: 761px) {

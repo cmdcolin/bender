@@ -27,7 +27,7 @@ import {
 } from './keyboard.ts'
 import { keyHeld, keymap, noteKeys, octaveKeys, remapOpen } from './keymap.ts'
 import { claimPress, claimRelease } from './keyPress.ts'
-import { letterKeys } from './letters.ts'
+import { letterKeys, takeLetters } from './letters.ts'
 import { useCoarse, useWidth } from './measure.ts'
 import { menuCheck, menuItem } from './menuItems.ts'
 import { MiniRoll } from './MiniRoll.tsx'
@@ -401,6 +401,7 @@ export function Keybed({
         onBlur={() => isDown(note) && release(note)}
         onPointerDown={e => {
           if (black) e.stopPropagation()
+          takeLetters(dest)
           grab(note)(e)
         }}
         onPointerEnter={slideInto(note)}

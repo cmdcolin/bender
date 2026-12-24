@@ -9,6 +9,7 @@ import { useControlValue, useStoreValue } from './ControlsContext.ts'
 import { ShuffleMark } from './ShuffleMark.tsx'
 import { Tip } from './Tip.tsx'
 import row from './TopRow.module.css'
+import { HELD } from './wildRide.ts'
 
 import type { MorphSeconds } from './morph.ts'
 import type { VoiceFlash } from './useSavedVoices.ts'
@@ -132,7 +133,9 @@ export function ArcReadout(props: { onPress: (from: HTMLElement) => void }) {
   const at = useSyncExternalStore(engine.meter.subscribe, () =>
     Math.round(engine.meter.get().arc * 100),
   )
-  if (depth <= 0) return null
+  const held = Math.round(useControlValue('arcShape')) === HELD
+  // Held still it is the fader's, which shows it.
+  if (depth <= 0 || held) return null
   return (
     <Tip text={ARC_HELP}>
       <button

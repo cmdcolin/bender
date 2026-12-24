@@ -1,6 +1,7 @@
 # User guide
 
-Open the app and press keys. Type the letters printed on them, or click.
+Open the app and press keys. Type the letters printed on them, or click. The
+letters move to the keyboard you click.
 
 ![The whole app: keyboards, a drum box and pedals on the bench, the header and the signal path map.](../public/guide/guide-app.jpg)
 
@@ -147,12 +148,20 @@ Amber cables carry notes, purple cables carry drum hits.
 
 **+ mod** beside any knob wires an LFO to it.
 
-## The arc
+## From calm to wild
 
 [![The arc's controls: Crazy, the arc's shape, its length in bars, glide or jump, and a wild roll.](../public/guide/guide-arc.jpg)](https://cmdcolin.github.io/bender/app/#p=1AaMAQ&v=3 'open this in the app')
 
-**arc**, under **more ways to randomize**, swings the board toward a wild twin
-of itself and back, in time with the kit.
+The **calm** to **wild** slider beside **rec** pushes the board toward a wild
+twin of itself. Hold **=** to go out and **-** to come back, or add **Shift** to
+go all the way. The shuffle button picks another twin. **keep** makes what you
+hear the new calm board.
+
+**arc**, under **more ways to randomize**, does it by itself, in time with the
+kit.
+
+To ride between two boards of your own, pick **arc ends here** in the same menu,
+then set up or load the board to start from.
 
 ## On a phone
 

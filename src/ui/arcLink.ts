@@ -5,6 +5,7 @@ import { added, shownOn } from './fitted.ts'
 import { throttle } from './throttle.ts'
 import { farPack, wildBoard } from './wild.ts'
 
+import type { Controls } from '../controls.ts'
 import type { WildPack } from '../dsp/arc.ts'
 
 const same = (a: WildPack | null, b: WildPack | null) =>
@@ -18,19 +19,19 @@ const same = (a: WildPack | null, b: WildPack | null) =>
 
 const ROLL_MS = 120
 
+/** What the arc bends `c` toward: the board somebody picked, or a wild twin. */
+export function arcPack(c: Controls): WildPack {
+  const far = farBoard.get()
+  return far ? farPack(c, far) : wildBoard(c, Math.round(c.arcSeed), shownOn(c))
+}
+
 /** Keeps the worklet's wild board rolled off the board as it stands, while the
     arc has any depth. A drag or a morph rerolls it at most every ROLL_MS. */
 export function linkArc(): () => void {
   let sent: WildPack | null = null
   const update = () => {
     const c = engine.controls.get()
-    const far = farBoard.get()
-    const wild =
-      c.arcDepth <= 0
-        ? null
-        : far
-          ? farPack(c, far)
-          : wildBoard(c, Math.round(c.arcSeed), shownOn(c))
+    const wild = c.arcDepth <= 0 ? null : arcPack(c)
     if (same(wild, sent)) return
     sent = wild
     engine.setWild(wild)

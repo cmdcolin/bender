@@ -19,6 +19,7 @@ import { FourTrack } from './FourTrack.tsx'
 import { GateBench, ModPlate } from './GateCables.tsx'
 import styles from './Instruments.module.css'
 import { Keys } from './Keys.tsx'
+import { keepLettersOn } from './letters.ts'
 import { MicFace } from './MicFace.tsx'
 import { MicMenu } from './MicJacks.tsx'
 import { wireOn } from './micWiring.ts'
@@ -165,6 +166,17 @@ export function Instruments({
       ))
 
   const keyboards = faces(KEYBOARDS)
+  const bedsOut = KEYBOARDS.map(([stage]) => stage)
+    .filter(face)
+    .join('|')
+  useEffect(() => {
+    const beds = bedsOut.split('|')
+    keepLettersOn(
+      BENCH_MACHINES.flatMap(m =>
+        'keybed' in m && beds.includes(m.name) ? [m.keybed] : [],
+      ),
+    )
+  }, [bedsOut])
   useStoreValue(added)
   const mic = useBoardValue(c => shownOn(c).has('Mic'))
   const benched = useStoreValue(bench)

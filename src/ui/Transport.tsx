@@ -10,6 +10,7 @@ import { SpeakerMark } from './SpeakerMark.tsx'
 import { Tip } from './Tip.tsx'
 import { useTouchHold } from './touchHold.ts'
 import styles from './Transport.module.css'
+import { WildFader } from './WildFader.tsx'
 
 import type { CSSProperties, ReactNode } from 'react'
 
@@ -157,7 +158,8 @@ function Volume() {
   )
 }
 
-/** Run, record, the scope and the volume, over whatever view is up. A view with
+/** Run, record, calm to wild, the volume and the scope, over whatever view is up,
+    each in the same place in both. A view with
     a scope of its own leaves this one out. `notice` lies over it. */
 export function Transport({
   onRun,
@@ -177,11 +179,12 @@ export function Transport({
       {children}
       <Run onRun={onRun} />
       <Rec />
+      <WildFader />
+      <Volume />
       <div className={styles.screen}>
         {scope && <Scope className={styles.scope} />}
         {notice}
       </div>
-      <Volume />
       {recError && (
         <p className={styles.error} role="alert">
           the take was not saved: {recError}

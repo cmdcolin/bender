@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type DragEvent } from 'react'
 
+import { DEFAULT_CONTROLS } from '../controls.ts'
 import { engine } from '../engine/engine.ts'
 import { FromThePad } from '../lab/KeptBoard.tsx'
 import { play } from '../lab/open.ts'
@@ -57,6 +58,7 @@ import { useSyncedPrefs } from './useSyncedPrefs.ts'
 import { view } from './view.ts'
 import { suggestVoiceName, type SavedVoice } from './voiceModel.ts'
 import { WhySignInDialog } from './WhySignInDialog.tsx'
+import { HELD } from './wildRide.ts'
 
 import type { CloudUser } from './cloud.ts'
 
@@ -332,8 +334,14 @@ export function App(props: { openedFromLink?: boolean }) {
     // stands in for.
     toBench()
     setShowMidi(false)
-    if (engine.controls.get().arcDepth <= 0)
-      engine.set('arcDepth', farBoard.get() ? 1 : 0.7)
+    const { arcDepth, arcShape } = engine.controls.get()
+    engine.armStep()
+    engine.patch({
+      ...(arcDepth <= 0 && { arcDepth: farBoard.get() ? 1 : 0.7 }),
+      ...(Math.round(arcShape) === HELD && {
+        arcShape: DEFAULT_CONTROLS.arcShape,
+      }),
+    })
     openStage.set('Output')
     aimAt('arcDepth', from)
   }
