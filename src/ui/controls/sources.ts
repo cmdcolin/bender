@@ -3079,12 +3079,6 @@ export const SOURCE_GROUPS: Group[] = [
         normal: [0, 1],
         step: 0.01,
         unit: 's',
-        knots: [
-          [0, 0],
-          [0.1, 0.15],
-          [1, 0.5],
-          [8, 1],
-        ],
         reads: v => (v === 0 ? 'the button’s' : `${v.toFixed(2)} s`),
         help: 'A second capacitor across the one each envelope button picks, and the slower of the two wins. At rest the button sets the attack; turned up, a pad swells in over seconds and a piano loses its hammer.',
       },
