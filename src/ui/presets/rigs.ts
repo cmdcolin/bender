@@ -335,6 +335,39 @@ export const RIGS: RigDef[] = [
     patch: RAVE_STAB,
   },
   {
+    group: 'Parlor',
+    name: 'pad that overlaps',
+    blurb:
+      'A synth pad on eight voices that swells in slowly, holds each note through its ties and rings on under the next one. Write a chord across the three lanes of Plinky’s memory to hear it whole',
+    patch: {
+      pcmLevel: 1.3,
+      pcmVoice: choiceValue('pcmVoice', 'synth pad'),
+      pcmEnv: choiceValue('pcmEnv', 'pad'),
+      pcmAttack: 0.7,
+      pcmRelease: 2.6,
+      pcmTone: 2400,
+      pcmPoly: choiceValue('pcmPoly', '8'),
+      pcmEnds: choiceValue('pcmEnds', 'as written'),
+      pcmKeyGate: choiceValue('pcmKeyGate', 'all lanes'),
+    },
+  },
+  {
+    group: 'Parlor',
+    name: 'felt piano that rings on',
+    blurb:
+      'The felt piano on eight voices, with every note left to fade under the ones after it',
+    patch: {
+      pcmLevel: 1.3,
+      pcmVoice: choiceValue('pcmVoice', 'felt piano'),
+      pcmEnv: choiceValue('pcmEnv', 'piano'),
+      pcmRelease: 2.4,
+      pcmTone: 3800,
+      pcmPoly: choiceValue('pcmPoly', '8'),
+      pcmEnds: choiceValue('pcmEnds', 'as written'),
+      pcmKeyGate: choiceValue('pcmKeyGate', 'all lanes'),
+    },
+  },
+  {
     group: 'Layercake',
     name: 'no-input mixer',
     blurb:

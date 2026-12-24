@@ -4,7 +4,7 @@
 
 A virtual toy keyboard and drum machine on a supply rail you can ruin. It has
 924 knobs and switches in 43 groups, eleven bends for six slots, 18 ROM tunes,
-220 presets, 24 stage settings and 147 named cuts. The generator reads
+220 presets, 26 stage settings and 147 named cuts. The generator reads
 everything below from the control tables, so the list stays in step with the
 instrument.
 
@@ -623,6 +623,16 @@ folds the bottom half of every wave up onto the top of it. _Chord memory_ puts a
 voicing under one key and fills all four voices with it. _sampled_ plays
 whatever you dropped on the sampler across the keyboard, from a second and a
 half of memory, with the reel’s loop markers as its loop.
+
+Named settings, one press each at the head of the panel. A press resets the
+stage to stock and writes the setting over it, and the rows underneath show the
+result:
+
+- **pad that overlaps**: A synth pad on eight voices that swells in slowly,
+  holds each note through its ties and rings on under the next one. Write a
+  chord across the three lanes of Plinky’s memory to hear it whole
+- **felt piano that rings on**: The felt piano on eight voices, with every note
+  left to fade under the ones after it
 
 Named cuts, one press each under _fault on the bus_, as in the panel. A press
 puts the fault on, and the rows under it show the controls it set:
