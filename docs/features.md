@@ -3,7 +3,7 @@
 # What is in the box
 
 A virtual toy keyboard and drum machine on a supply rail you can ruin. It has
-923 knobs and switches in 43 groups, eleven bends for six slots, 18 ROM tunes,
+924 knobs and switches in 43 groups, eleven bends for six slots, 18 ROM tunes,
 218 presets, 24 stage settings and 147 named cuts. The generator reads
 everything below from the control tables, so the list stays in step with the
 instrument.
@@ -2108,7 +2108,7 @@ Speed moves gap loss, head bump, hiss, wow rate and print-through together,
 because on a real machine they all depend on tape speed.
 
 <details>
-<summary>17 controls</summary>
+<summary>18 controls</summary>
 
 | control       | range                                     | what it does                                                                                          |
 | ------------- | ----------------------------------------- | ----------------------------------------------------------------------------------------------------- |
@@ -2123,6 +2123,7 @@ because on a real machine they all depend on tape speed.
 | Dropouts      | off to full                               | Shed oxide                                                                                            |
 | Print-through | off to full                               | The layer wound underneath bleeding into this one — a dull ghost of the signal, one spool wrap behind |
 | Squeal        | off to full                               | Sticky shed: the tape grabs the head, slips and grabs again, and the stick-slip grows into a squeal   |
+| Dirty head    | off to full                               | Oxide caked on the replay head, holding the tape off the gap                                          |
 | Bias          | 1.00 under to 1.00 over                   | Underbiased is bright and crunchy; overbiased is dull and squashed                                    |
 | Hysteresis    | off to full                               | Tape reaches the gap already magnetised, so a wave’s two halves saturate differently                  |
 | Head bump     | 0 to 1.5, normal 0 to 1                   | The lift where the wavelength past the replay head is the size of the head                            |

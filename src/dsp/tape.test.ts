@@ -5,7 +5,7 @@ import { IDX, packParams } from '../engine/params.ts'
 import { buildChain, type BuiltChain } from './build.ts'
 import { DEST, SRC } from './modbus.ts'
 import { BLOCK, type StereoBlock } from './stage.ts'
-import { bin, renderBender, sine } from './testRender.ts'
+import { bin, pitchHz, renderBender, sine } from './testRender.ts'
 
 const SR = 48000
 
@@ -1170,4 +1170,61 @@ test.each([
   const high = jump(take(() => 1))
   const stepped = jump(take(secs => (secs >= 0.5 && secs < 1 ? 1 : 0)))
   expect(stepped / Math.max(low, high)).toBeLessThan(1.1)
+})
+
+test('the hiss floor stays put under a note, whose own edges roughen', () => {
+  const take = (over: Partial<Controls>, tapeHiss: number) =>
+    render(
+      {
+        ...SILENT,
+        ...over,
+        tapeMix: 1,
+        tapeHiss,
+        tapeWow: 0,
+        tapeFlutter: 0,
+        tapeSpeed: 0,
+        tapeFormat: 1,
+      },
+      2,
+    ).l.subarray(SR)
+  // Low enough to stay out of the board's own output clipper.
+  const tone = { oscLevel: 0.25, oscAHz: 110, oscXmod: 0 }
+  // Bins between the oscillator's harmonics, up where only the hiss is.
+  const top = (x: Float32Array) =>
+    Math.sqrt(
+      Array.from({ length: 60 }, (_, i) => bin(x, 4015 + i * 110) ** 2).reduce(
+        (a, v) => a + v,
+      ),
+    )
+  expect(Math.abs(db(top(take(tone, 1)) / top(take({}, 1))))).toBeLessThan(1)
+  const skirt = (x: Float32Array) => bin(x, 157) + bin(x, 173) + bin(x, 181)
+  expect(skirt(take(tone, 1))).toBeGreaterThan(2 * skirt(take({}, 1)))
+})
+
+test('a dirty head loses the top and lets it back, and leaves the pitch', () => {
+  const at = (tapeDirt: number) =>
+    render(
+      {
+        ...TONE,
+        ...STEADY,
+        oscAHz: 3000,
+        tapeMix: 1,
+        tapeFormat: 1,
+        tapeSpeed: -1,
+        tapeDirt,
+      },
+      16,
+    ).l
+  const clean = at(0)
+  const dirty = at(1)
+  const secs = Array.from({ length: 14 }, (_, i) =>
+    db(
+      rms(dirty.subarray((i + 1) * SR, (i + 2) * SR)) /
+        rms(clean.subarray((i + 1) * SR, (i + 2) * SR)),
+    ),
+  )
+  expect(Math.min(...secs)).toBeLessThan(-4)
+  expect(Math.max(...secs) - Math.min(...secs)).toBeGreaterThan(3)
+  const cycles = (x: Float32Array) => pitchHz(x.subarray(SR, 5 * SR))
+  expect(Math.abs(cycles(dirty) - cycles(clean))).toBeLessThan(3)
 })

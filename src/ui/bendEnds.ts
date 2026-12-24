@@ -290,6 +290,7 @@ export const BEND_ENDS: Partial<
   tapeDrop: [null, null],
   tapePrint: [null, null],
   tapeSqueal: [0, 1],
+  tapeDirt: [null, null],
   tapeBias: [1.5, -2],
   tapeHyst: [null, -2],
   tapeBump: [null, null],

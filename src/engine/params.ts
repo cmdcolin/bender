@@ -1313,6 +1313,7 @@ export const PARAM_DEFS = [
   ['tapeHyst', 'slew'],
   ['tapeBump', 'slew'],
   ['tapeSqueal', 'slew'],
+  ['tapeDirt', 'slew'],
 
   ['heatAmt', 'slew'],
   ['faultCluster', 'slew'],

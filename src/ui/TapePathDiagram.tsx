@@ -38,6 +38,7 @@ const KEYS = [
   'tapeHyst',
   'tapeBump',
   'tapeSqueal',
+  'tapeDirt',
   'tapeHiss',
   'tapeWow',
   'tapeFlutter',
@@ -180,7 +181,7 @@ export function TapePathDiagram() {
       PLAY_W,
       'replay head',
       'Head bump and azimuth: what the playback head adds and misaligns.',
-      ['tapeBump', 'tapeAzimuth'],
+      ['tapeBump', 'tapeAzimuth', 'tapeDirt'],
     ),
     box(
       NR_OUT_X,
@@ -286,7 +287,7 @@ export function TapePathDiagram() {
                 x={PLAY_MID}
                 y={TAPE_Y - 5}
                 h={10}
-                on={lit('tapeBump', 'tapeAzimuth')}
+                on={lit('tapeBump', 'tapeAzimuth', 'tapeDirt')}
               />
               <Wire arrow={arrow} d={playWire} look={taped} />
             </Bend>

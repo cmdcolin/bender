@@ -63,10 +63,11 @@ export function spacingPoles(um: number, umPerS: number, sr: number) {
   return [lowPole(f3, sr), highPole(f3, sr)] as const
 }
 
-const spacingHz = (um: number, umPerS: number) => (3 * umPerS) / (54.6 * um)
-const lowPole = (f3: number, sr: number) =>
+export const spacingHz = (um: number, umPerS: number) =>
+  (3 * umPerS) / (54.6 * um)
+export const lowPole = (f3: number, sr: number) =>
   lpCoef(Math.min(1.1 * f3, 0.45 * sr), sr)
-const highPole = (f3: number, sr: number) =>
+export const highPole = (f3: number, sr: number) =>
   lpCoef(Math.min(5 * f3, 0.45 * sr), sr)
 
 // The replay head's bump and the inverted ripple above it, as the tape machine

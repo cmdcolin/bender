@@ -1343,6 +1343,7 @@ export const DEFAULT_CONTROLS = {
   tapeHyst: 0.3,
   tapeBump: 0.5,
   tapeSqueal: 0,
+  tapeDirt: 0,
 
   heatAmt: 0,
   faultCluster: 0,

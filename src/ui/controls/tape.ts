@@ -16,6 +16,7 @@ export const TAPE_GROUPS: Group[] = [
       'tapeBump',
       'tapeAzimuth',
       'tapeSqueal',
+      'tapeDirt',
       'tapeHiss',
       'tapeWow',
       'tapeFlutter',
@@ -128,6 +129,15 @@ export const TAPE_GROUPS: Group[] = [
         step: 0.01,
         unit: '',
         help: 'Sticky shed: the tape grabs the head, slips and grabs again, and the stick-slip grows into a squeal. Speed sets the note, tension how hard. You hear it twice — the scream, and everything on the tape wobbling with it.',
+      },
+      {
+        key: 'tapeDirt',
+        label: 'Dirty head',
+        min: 0,
+        max: 1,
+        step: 0.01,
+        unit: '',
+        help: 'Oxide caked on the replay head, holding the tape off the gap. The top end closes over and opens up again across several seconds, each side on its own, and the pitch stays put. A slower tape loses more.',
       },
       {
         key: 'tapeBias',
