@@ -212,18 +212,15 @@ test('the chip you are standing on survives the fold', () => {
     fireEvent.click(toggle(), { detail: 1 })
   })
   act(() => {
-    fireEvent.click(
-      screen.getByRole('button', { name: new RegExp(past.name) }),
-      {
-        detail: 0,
-      },
-    )
+    fireEvent.click(screen.getByRole('button', { name: past.name }), {
+      detail: 0,
+    })
   })
   act(() => {
     fireEvent.click(toggle(), { detail: 1 })
   })
 
-  screen.getByRole('button', { name: new RegExp(past.name) })
+  screen.getByRole('button', { name: past.name })
   expect(chips()).toBe(COLLAPSED + 1)
   expect(toggle().textContent).toBe(
     `show ${PRESETS.length - COLLAPSED - 1} more`,
