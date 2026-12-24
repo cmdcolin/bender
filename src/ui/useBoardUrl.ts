@@ -1,7 +1,8 @@
 import { useEffect } from 'react'
 
 import { engine } from '../engine/engine.ts'
-import { boardFrom, boardFromLocation, boardUrl } from './share.ts'
+import { farBoard } from './farBoard.ts'
+import { boardFrom, boardFromLocation, boardUrl, farFromHash } from './share.ts'
 import { viewOf } from './view.ts'
 
 // The address bar as a mirror of the board: every control that is off stock is
@@ -27,6 +28,10 @@ import { viewOf } from './view.ts'
 export function useBoardUrl(on = true) {
   useEffect(() => {
     if (!on) return undefined
+    const readFar = () =>
+      farBoard.set(farFromHash(window.location.hash, engine.controls.get()))
+    // Coming back from the pad, whose address never says, keeps the one in hand.
+    if (farFromHash(window.location.hash, engine.controls.get())) readFar()
     let id: ReturnType<typeof setTimeout>
     // What the bar already says, so a load only writes when the board does not
     // already encode to it — a link that arrived in the old query form still
@@ -36,7 +41,7 @@ export function useBoardUrl(on = true) {
       clearTimeout(id)
       // A board that encodes to what the bar already says is not a write: the
       // pad is off the link, so moving it must not touch the history.
-      const url = boardUrl(engine.controls.get())
+      const url = boardUrl(engine.controls.get(), farBoard.get())
       if (url !== last) {
         last = url
         history.replaceState(null, '', url)
@@ -63,6 +68,7 @@ export function useBoardUrl(on = true) {
       // on a bare url — and that url loaded fresh opens stock. Reading it as
       // "leave the board alone" made the same address mean two boards.
       engine.patch(boardFrom(boardFromLocation() ?? {}, engine.controls.get()))
+      readFar()
     }
 
     const onHide = () => {
@@ -71,11 +77,13 @@ export function useBoardUrl(on = true) {
 
     write()
     const off = engine.controls.subscribe(write)
+    const offFar = farBoard.subscribe(write)
     window.addEventListener('hashchange', read)
     window.addEventListener('pagehide', flush)
     document.addEventListener('visibilitychange', onHide)
     return () => {
       off()
+      offFar()
       clearTimeout(id)
       window.removeEventListener('hashchange', read)
       window.removeEventListener('pagehide', flush)

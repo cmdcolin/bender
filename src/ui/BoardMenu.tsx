@@ -13,6 +13,7 @@ import {
   type Roll,
 } from './boardRolls.ts'
 import { useControlValue, useStoreValue } from './ControlsContext.ts'
+import { farBoard } from './farBoard.ts'
 import { Menu } from './Menu.tsx'
 import { menuItem, menuSection } from './menuItems.ts'
 import {
@@ -35,6 +36,12 @@ const SAVE_SIGNED_OUT_HELP =
 
 const ARC_HELP =
   'Swing the board between the board you set and a wild twin of it, over bars. Turns Crazy up and opens its controls under Output; the top row then shows how far into the wild twin the board stands.'
+
+const FAR_HELP =
+  'Keeps the board you are on as the far end of the arc. Then set up or load the board to start from, and the arc travels between the two: at 64 bpm, 256 bars take sixteen minutes. The link and a saved voice carry both.'
+
+const NO_FAR_HELP =
+  'Forgets the board the arc travels to, so it heads for a wild twin again.'
 
 export interface BoardMenuProps {
   seconds: MorphSeconds
@@ -174,6 +181,7 @@ function Front(
 function Rolls(props: BoardMenuProps & { onClose: () => void }) {
   const drifting = useStoreValue(engine.drifting)
   const arcing = useControlValue('arcDepth') > 0
+  const far = useStoreValue(farBoard) !== null
   const row = (roll: Roll, closes?: boolean) => (
     <Tip key={roll.name} text={roll.blurb}>
       <button
@@ -228,6 +236,14 @@ function Rolls(props: BoardMenuProps & { onClose: () => void }) {
           }}
         >
           arc
+        </button>
+      </Tip>
+      <Tip text={far ? NO_FAR_HELP : FAR_HELP}>
+        <button
+          className={menuItem(far)}
+          onClick={() => farBoard.set(far ? null : engine.controls.get())}
+        >
+          {far ? 'arc ends on your board' : 'arc ends here'}
         </button>
       </Tip>
     </>

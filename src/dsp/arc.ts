@@ -11,7 +11,7 @@ export const ARC_SHAPES = [
   'spikes',
   'weather',
 ] as const
-export const ARC_BARS = [4, 8, 16, 32, 64, 128] as const
+export const ARC_BARS = [4, 8, 16, 32, 64, 128, 256] as const
 export const ARC_MOVES = ['glide', 'jump'] as const
 
 export const BLEND_LINEAR = 0

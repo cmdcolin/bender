@@ -128,7 +128,7 @@ export const MASTER_GROUPS: Group[] = [
         max: 1,
         step: 0.01,
         unit: '',
-        help: 'How far the arc carries the board toward its wild twin. The wild twin is this board with about half the knobs on the stages you can hear driven toward an end, a fifth of the switches flipped and the kit’s Wander up. Each knob starts moving at its own point on the way, so the board comes apart a few parts at a time. The panel keeps showing the board you set.',
+        help: 'How far the arc carries the board toward its wild twin. The wild twin is this board with about half the knobs on the stages you can hear driven toward an end, a fifth of the switches flipped and the kit’s Wander up. Each knob starts moving at its own point on the way, so the board comes apart a few parts at a time. With *arc ends here* picked in the board menu it travels to the board you picked instead, everything at once. The panel keeps showing the board you set.',
       },
       {
         key: 'arcShape',
@@ -176,7 +176,7 @@ export const MASTER_GROUPS: Group[] = [
         max: 999,
         step: 1,
         unit: '',
-        help: 'Which wild twin the arc heads for. Every number rolls a different one off the same board.',
+        help: 'Which wild twin the arc heads for. Every number rolls a different one off the same board. It does nothing while the arc ends on a board you picked.',
       },
     ],
   },

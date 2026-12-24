@@ -1,10 +1,10 @@
 import { expect, test } from 'vitest'
 
-import { DEFAULT_CONTROLS } from '../controls.ts'
+import { CONTROL_KEYS, DEFAULT_CONTROLS } from '../controls.ts'
 import { onBoard } from './chain-map.ts'
 import { OWNER_BY_KEY, sliderFor } from './controls/index.ts'
 import { CLOCK_KEYS, YOURS } from './presets/yours.ts'
-import { wildBoard, wildControls } from './wild.ts'
+import { farPack, wildBoard, wildControls } from './wild.ts'
 
 import type { Controls } from '../controls.ts'
 
@@ -62,4 +62,19 @@ test('every wild value sits on its control’s travel and step', () => {
       expect(wild[key]).toBeLessThanOrEqual(def.max)
     }
   }
+})
+
+test('an arc to a chosen board arrives on it, but for your hand and the arc', () => {
+  const to: Controls = {
+    ...DEFAULT_CONTROLS,
+    pcmLevel: 1.2,
+    pcmVoice: 12,
+    filtHz: 4000,
+    tuneStep0: 5,
+    arcDepth: 0.3,
+    outGain: -20,
+  }
+  const there = wildControls(calm, farPack(calm, to))
+  const want = { ...to, arcDepth: calm.arcDepth, outGain: calm.outGain }
+  for (const k of CONTROL_KEYS) expect(there[k], k).toBeCloseTo(want[k], 3)
 })

@@ -5,6 +5,7 @@ import { expect, test, vi } from 'vitest'
 import { engine } from '../engine/engine.ts'
 import { App } from './App.tsx'
 import { linkArc } from './arcLink.ts'
+import { farBoard } from './farBoard.ts'
 import { openStage } from './openStage.ts'
 import './testDom.ts'
 import * as wild from './wild.ts'
@@ -47,4 +48,26 @@ test('a drag under the arc rerolls the wild board once, not on every write', () 
   act(() => engine.set('arcDepth', 0))
   roll.mockRestore()
   vi.useRealTimers()
+})
+
+test('an arc that ends on your board heads there, and back to a twin without it', () => {
+  const twin = vi.spyOn(wild, 'wildBoard')
+  const far = vi.spyOn(wild, 'farPack')
+  const off = linkArc()
+  render(<App />)
+  fireEvent.click(screen.getByRole('button', { name: 'board' }))
+  fireEvent.click(screen.getByRole('button', { name: /^more ways/ }))
+  fireEvent.click(screen.getByRole('button', { name: 'arc ends here' }))
+  expect(farBoard.get()).toEqual(engine.controls.get())
+  act(() => engine.patch({ filtHz: 900, arcDepth: 1 }))
+  expect(far).toHaveBeenCalled()
+  expect(twin).not.toHaveBeenCalled()
+  fireEvent.click(
+    screen.getByRole('button', { name: 'arc ends on your board' }),
+  )
+  expect(farBoard.get()).toBeNull()
+  off()
+  act(() => engine.set('arcDepth', 0))
+  twin.mockRestore()
+  far.mockRestore()
 })

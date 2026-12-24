@@ -1,3 +1,4 @@
+import { CONTROL_KEYS } from '../controls.ts'
 import {
   BLEND_LINEAR,
   BLEND_LOG,
@@ -7,7 +8,14 @@ import {
 } from '../dsp/arc.ts'
 import { PARAM_DEFS } from '../engine/params.ts'
 import { JACK_KEYS } from '../jacks.ts'
-import { ALL_SLIDERS, OWNER_BY_KEY, snapToStep } from './controls/index.ts'
+import {
+  ALL_SLIDERS,
+  CUT_KEYS,
+  HOLD_KEYS,
+  OWNER_BY_KEY,
+  SLIDER_BY_KEY,
+  snapToStep,
+} from './controls/index.ts'
 import { CLOCK_KEYS, PART_KEYS, YOURS } from './presets/yours.ts'
 import { fromPos, toPos } from './slider-scale.ts'
 
@@ -120,6 +128,28 @@ export function wildBoard(
     to: Float32Array.from(moves, m => m.to),
     start: Float32Array.from(moves, m => m.start),
     blend: Uint8Array.from(moves, m => m.blend),
+  }
+}
+
+// Your hand's own knobs, and the arc itself, which cannot bend its own bends.
+const staysPut = (key: ControlKey) =>
+  HOLD_KEYS.has(key) || key.startsWith('arc')
+
+/** The way from one board to another that somebody chose. Every control that
+    differs sets off at once: knobs travel the whole arc, and switches, notes
+    and patterns change over half way. */
+export function farPack(from: Controls, to: Controls): WildPack {
+  const moves = CONTROL_KEYS.filter(
+    k => from[k] !== to[k] && !staysPut(k) && PARAM_AT.has(k),
+  )
+  return {
+    idx: Int16Array.from(moves, k => PARAM_AT.get(k) ?? 0),
+    to: Float32Array.from(moves, k => to[k]),
+    start: new Float32Array(moves.length),
+    blend: Uint8Array.from(moves, k => {
+      const def = SLIDER_BY_KEY.get(k)
+      return def && !CUT_KEYS.has(k) ? blendFor(def) : BLEND_STEP
+    }),
   }
 }
 

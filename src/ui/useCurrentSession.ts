@@ -10,6 +10,7 @@ import {
 import { engine } from '../engine/engine.ts'
 import { wildUp } from '../lab/open.ts'
 import { putSession } from './cloud.ts'
+import { farBoard } from './farBoard.ts'
 import { boardHash } from './share.ts'
 import { newVoiceId } from './voiceModel.ts'
 
@@ -34,7 +35,7 @@ export function useCurrentSession(uid: string | null) {
   // Bender.tsx patches a linked board into the engine before the first render,
   // so the board at the first render is the one the page opened on.
   const [start] = useState(() =>
-    boardHash(window.location.hash, engine.controls.get()),
+    boardHash(window.location.hash, engine.controls.get(), farBoard.get()),
   )
   const opened = useRef<Opened>({ query: start, moved: false })
 
@@ -61,7 +62,11 @@ export function useCurrentSession(uid: string | null) {
       if (wildUp.get()) return
       dirty = false
       clearTimeout(timer)
-      const query = boardHash(window.location.hash, engine.controls.get())
+      const query = boardHash(
+        window.location.hash,
+        engine.controls.get(),
+        farBoard.get(),
+      )
       opened.current = observe(opened.current, query)
       if (opened.current.moved && query !== gate.current.query) send(query)
     }

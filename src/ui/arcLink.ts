@@ -1,8 +1,9 @@
 import { engine } from '../engine/engine.ts'
 import { bench } from './bench.ts'
+import { farBoard } from './farBoard.ts'
 import { added, shownOn } from './fitted.ts'
 import { throttle } from './throttle.ts'
-import { wildBoard } from './wild.ts'
+import { farPack, wildBoard } from './wild.ts'
 
 import type { WildPack } from '../dsp/arc.ts'
 
@@ -23,8 +24,13 @@ export function linkArc(): () => void {
   let sent: WildPack | null = null
   const update = () => {
     const c = engine.controls.get()
+    const far = farBoard.get()
     const wild =
-      c.arcDepth > 0 ? wildBoard(c, Math.round(c.arcSeed), shownOn(c)) : null
+      c.arcDepth <= 0
+        ? null
+        : far
+          ? farPack(c, far)
+          : wildBoard(c, Math.round(c.arcSeed), shownOn(c))
     if (same(wild, sent)) return
     sent = wild
     engine.setWild(wild)
@@ -42,6 +48,7 @@ export function linkArc(): () => void {
     engine.controls.subscribe(soon),
     bench.subscribe(soon),
     added.subscribe(soon),
+    farBoard.subscribe(soon),
   ]
   return () => {
     roll.cancel()

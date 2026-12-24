@@ -16,6 +16,7 @@ import { ChainMap } from './ChainMap.tsx'
 import { GROUPS } from './controls/index.ts'
 import { useStoreValue } from './ControlsContext.ts'
 import { useDrumKeys } from './drumKeys.ts'
+import { farBoard } from './farBoard.ts'
 import { add, clearAdded } from './fitted.ts'
 import { HuntDialog } from './HuntDialog.tsx'
 import { Instruments } from './Instruments.tsx'
@@ -39,7 +40,7 @@ import { aimAt } from './reveal.ts'
 import { watchRinging } from './ringing.ts'
 import { SavedVoices } from './SavedVoices.tsx'
 import { OpenGroup } from './Section.tsx'
-import { boardFrom, boardFromUrl, boardHash } from './share.ts'
+import { boardFrom, boardFromUrl, boardHash, farFromHash } from './share.ts'
 import { PathHint } from './Shelf.tsx'
 import { StageList } from './StageList.tsx'
 import { resetBoard } from './starterBoard.ts'
@@ -147,7 +148,8 @@ function AppMenu({
   )
 }
 
-const boardQuery = () => boardHash(window.location.hash, engine.controls.get())
+const boardQuery = () =>
+  boardHash(window.location.hash, engine.controls.get(), farBoard.get())
 
 const copyLink = (query: string) => {
   const { origin, pathname } = window.location
@@ -230,8 +232,11 @@ export function App(props: { openedFromLink?: boolean }) {
 
   const morphToQuery = (query: string) => {
     const patch = boardFromUrl('', `#${query}`)
-    if (patch !== null)
-      pickBoard(boardFrom(patch, engine.controls.get()), morphSeconds)
+    if (patch !== null) {
+      const now = engine.controls.get()
+      pickBoard(boardFrom(patch, now), morphSeconds)
+      farBoard.set(farFromHash(query, now))
+    }
   }
   const recall = (voice: SavedVoice) => {
     morphToQuery(voice.query)
@@ -327,7 +332,8 @@ export function App(props: { openedFromLink?: boolean }) {
     // stands in for.
     toBench()
     setShowMidi(false)
-    if (engine.controls.get().arcDepth <= 0) engine.set('arcDepth', 0.7)
+    if (engine.controls.get().arcDepth <= 0)
+      engine.set('arcDepth', farBoard.get() ? 1 : 0.7)
     openStage.set('Output')
     aimAt('arcDepth', from)
   }

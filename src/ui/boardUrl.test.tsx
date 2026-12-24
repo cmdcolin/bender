@@ -4,6 +4,7 @@ import { expect, test, vi } from 'vitest'
 
 import { DEFAULT_CONTROLS } from '../controls.ts'
 import { engine } from '../engine/engine.ts'
+import { farBoard } from './farBoard.ts'
 import { boardUrl } from './share.ts'
 import { useBoardUrl } from './useBoardUrl.ts'
 import './testDom.ts'
@@ -67,4 +68,23 @@ test('the last turn is in the url once the tab goes to the background', () => {
   fireEvent(document, new Event('visibilitychange'))
   hidden.mockRestore()
   expect(window.location.href).toBe(leaving)
+})
+
+test('the board the arc travels to rides in the link, and leaves with it', () => {
+  render(<Bar />)
+  act(() => {
+    engine.set('dlyFb', 1.1)
+    farBoard.set({ ...DEFAULT_CONTROLS, combFb: 0.8 })
+  })
+  fireEvent(window, new Event('pagehide'))
+  const { hash } = window.location
+  expect(hash).toContain('far=')
+
+  arrive('')
+  expect(farBoard.get()).toBeNull()
+  arrive(hash)
+  expect(farBoard.get()?.combFb).toBe(0.8)
+  expect(engine.controls.get().dlyFb).toBe(1.1)
+  arrive('#set=combFb:0.9')
+  expect(farBoard.get()).toBeNull()
 })

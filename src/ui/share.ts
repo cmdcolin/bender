@@ -36,6 +36,7 @@ const PARAM = 'set'
 const PACKED = 'p'
 const SHELF = 'shelf'
 const SCENE = 'scene'
+const FAR = 'far'
 
 // Where a board rode before the hash: for a while in the query string under the
 // same name, and before that in the hash under a shorter one. Read, never
@@ -110,7 +111,14 @@ const wantsLong = (q: URLSearchParams) => q.has(PARAM) || q.has(LEGACY_HASH_KEY)
 // which keeps its empty `set=` — that marker is the only thing saying which
 // form to write, and dropping it would snap the next control you move back to
 // bytes under your cursor.
-export function boardHash(hash: string, c: Controls): string {
+//
+// `far` is the board the arc travels to. Left out, whatever the bar says of it
+// stands; null takes it off.
+export function boardHash(
+  hash: string,
+  c: Controls,
+  far?: Controls | null,
+): string {
   const q = new URLSearchParams(hash.replace(/^#/, ''))
   const long = wantsLong(q)
   // The board is written under one name, so no other form rides along beside
@@ -125,6 +133,8 @@ export function boardHash(hash: string, c: Controls): string {
   if (set === '' && !long) q.delete(key)
   else q.set(key, set)
   if (set !== '' && !long) q.set(VERSION, ARP_TUNE)
+  if (far === null) q.delete(FAR)
+  else if (far) q.set(FAR, packControls(far, isPrivate))
   // A fragment may carry ':' and ',' as themselves, and this one is read off
   // the address bar by people, so the separators go back to being one
   // character each. The reader takes them either way.
@@ -179,8 +189,16 @@ export function boardFrom(
   return next
 }
 
-export function boardUrl(c: Controls): string {
-  const hash = boardHash(window.location.hash, c)
+/** The board a link says the arc travels to, or null. */
+export function farFromHash(hash: string, current: Controls): Controls | null {
+  const packed = new URLSearchParams(hash.replace(/^#/, '')).get(FAR)
+  return packed === null
+    ? null
+    : boardFrom(unpackControls(packed, isPrivate), current)
+}
+
+export function boardUrl(c: Controls, far?: Controls | null): string {
+  const hash = boardHash(window.location.hash, c, far)
   const { origin, pathname, search } = window.location
   // Assembled from the parts rather than edited in place, so a link read out of
   // the old query comes back as a hash and the query goes with it.

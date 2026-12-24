@@ -2167,7 +2167,7 @@ Gain, ahead of a dc block, soft clip and limiter that always run.
 | Motor weight | 0 to 3 s                                                       | How much weight the deck’s motor has                           |
 | Crazy        | off to full                                                    | How far the arc carries the board toward its wild twin         |
 | Arc          | hold, rise, snap back, snap, fall back, swell, spikes, weather | How Crazy moves over the arc’s length                          |
-| Arc length   | 4 bars, 8 bars, 16 bars, 32 bars, 64 bars, 128 bars            | How many bars one arc lasts, at the kit’s tempo                |
+| Arc length   | 4 bars, 8 bars, 16 bars, 32 bars, 64 bars, 128 bars, 256 bars  | How many bars one arc lasts, at the kit’s tempo                |
 | Moves        | glide or jump                                                  | Glide moves the board smoothly along the arc                   |
 | Wild roll    | 0 to 999                                                       | Which wild twin the arc heads for                              |
 
