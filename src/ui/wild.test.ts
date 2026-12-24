@@ -73,6 +73,8 @@ test('an arc to a chosen board arrives on it, but for your hand and the arc', ()
     tuneStep0: 5,
     arcDepth: 0.3,
     outGain: -20,
+    revMute: 1 - calm.revMute,
+    pcmMute: 1 - calm.pcmMute,
   }
   const there = wildControls(calm, farPack(calm, to))
   const want = { ...to, arcDepth: calm.arcDepth, outGain: calm.outGain }

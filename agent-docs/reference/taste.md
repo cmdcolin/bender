@@ -34,6 +34,9 @@ which bends get built: for the bends themselves "anything can go".
 - The jazzy lofi sound (minor 9th and major 7th e-piano, clarinet lead) now and
   then, but not as the default: "not all the time". Vary the vibe from piece to
   piece.
+- The three Worn tape pieces in the lab (`src/lab/wild/worntape.ts`): "these are
+  great". A felt piano that is "woozy" and "fading into the background", from
+  the 5 dB lean its unison strings put on every note.
 - Editing while the music plays, with each change landing on the bar and named
   on screen.
 - Melancholy as "textured piano and small synth melancholies", "sad listening":
@@ -125,6 +128,8 @@ which bends get built: for the bends themselves "anything can go".
   tune").
 - Glitch-buffer stutters and drum retriggers ("not my fav setting").
 - Contact crackle and noise layers.
+- A piano whose notes fall in a straight line: "abruptly ending", "just sounds
+  like a synthesizer". Realism for its own sake is not wanted there.
 - Hiss that swells and fades with the music.
 - A kick pitched up: `drumSweep: 2.2` with `drumTankCouple: 0.35` was
   "interesting for a little but not better".

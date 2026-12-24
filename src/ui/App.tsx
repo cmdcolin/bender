@@ -41,7 +41,13 @@ import { aimAt } from './reveal.ts'
 import { watchRinging } from './ringing.ts'
 import { SavedVoices } from './SavedVoices.tsx'
 import { OpenGroup } from './Section.tsx'
-import { boardFrom, boardFromUrl, boardHash, farFromHash } from './share.ts'
+import {
+  boardFrom,
+  boardFromUrl,
+  boardHash,
+  carryFar,
+  farFromHash,
+} from './share.ts'
 import { PathHint } from './Shelf.tsx'
 import { StageList } from './StageList.tsx'
 import { resetBoard } from './starterBoard.ts'
@@ -237,7 +243,9 @@ export function App(props: { openedFromLink?: boolean }) {
     if (patch !== null) {
       const now = engine.controls.get()
       pickBoard(boardFrom(patch, now), morphSeconds)
-      farBoard.set(farFromHash(query, now))
+      // A voice with no end of its own is a place to start the arc from.
+      const far = farFromHash(query, now)
+      if (far) farBoard.set(far)
     }
   }
   const recall = (voice: SavedVoice) => {
@@ -245,7 +253,7 @@ export function App(props: { openedFromLink?: boolean }) {
     lib.markRecalled(voice.name)
   }
   const openVoice = (voice: SavedVoice) => {
-    window.location.hash = voice.query
+    window.location.hash = carryFar(voice.query, farBoard.get())
     lib.markRecalled(voice.name)
   }
 

@@ -3,6 +3,7 @@ import { engine } from '../engine/engine.ts'
 import { createStore } from '../listeners.ts'
 import { coerceControl } from '../ui/coerce.ts'
 import { BEND_SLOT_KEYS, groupKeys } from '../ui/controls/index.ts'
+import { farBoard } from '../ui/farBoard.ts'
 import { readSession, writeSession } from '../ui/persist.ts'
 import { layBench, sounding } from '../ui/quiet.ts'
 import { boardFrom, boardFromUrl, boardHash } from '../ui/share.ts'
@@ -60,7 +61,7 @@ export function labHash(id: string) {
   const q = new URLSearchParams({ [HASH_KEY]: id })
   const moves = movesText()
   if (moves !== '') q.set(MOVES_KEY, moves)
-  return `#${boardHash(q.toString(), engine.controls.get())}`
+  return `#${boardHash(q.toString(), engine.controls.get(), farBoard.get())}`
 }
 
 /** The moves an address carries, as `movesText` wrote them. */

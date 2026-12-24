@@ -666,7 +666,7 @@ puts the fault on, and the rows under it show the controls it set:
 | Supply                             | shared cells, second cells, bench supply                                     | Which supply Parlor runs off                                                                                                                                                |
 | Voice                              | 14 of them, strings through felt piano                                       | Which recording in the ROM the address counter walks                                                                                                                        |
 | Envelope                           | piano, organ, pad, chime                                                     | The four buttons down the side of the case                                                                                                                                  |
-| Attack                             | the button’s to 8.00 s                                                       | A second capacitor across the one each envelope button picks, and the slower of the two wins                                                                                |
+| Attack                             | the button’s to 8.00 s, normal the button’s to 1.00 s                        | A second capacitor across the one each envelope button picks, and the slower of the two wins                                                                                |
 | Release                            | 0.02 to 8 s                                                                  | The one capacitor the envelope generator has that the buttons do not pick: how long a note takes to die once the key comes up                                               |
 | Note length                        | edge to 4.00 s                                                               | How long the key stays down for a strike nobody is holding, such as the demo song, the melody memory or a kit hit                                                           |
 | Notes end                          | note length or as written                                                    | What lets go of a note a melody memory struck                                                                                                                               |
@@ -2327,7 +2327,8 @@ the board waits until you press play.
   with a dirty head takes the top off it and gives it back
 - [**chords that overlap**](https://cmdcolin.github.io/bender/app/#set=chipLevel:0,drumLevel:0,pcmLevel:1,pcmVoice:10,pcmEnv:2,pcmAttack:1,pcmRelease:3,pcmEnds:1,pcmPoly:1,pcmTone:2400,pcmKeyGate:5,revDecayS:5,revMix:0.35,ensMode:1,ensRate:0.2,ensDepth:0.25,ensMix:0.4,tapeMix:1,tapeSpeed:-1,tapeFormat:1,tapeHiss:0.4,tapeWow:0.02,tapeFlutter:0.08,tapeDirt:0.3)
   — Parlor’s pad on eight voices swells in over a second and hangs on for three,
-  so each chord fades out under the next one
+  so each chord you write in Plinky’s memory fades out under the next one. The
+  demo songs have no chords to hold
 - [**plaza chimes**](https://cmdcolin.github.io/bender/app/#set=chipLevel:0.3,keyScale:5,keyRoot:3,pcmLevel:0.85,pcmVoice:7,pcmEnv:3,pcmRelease:4,pcmTone:6000,pcmChord:5,echoMs:420,echoFb:0.45,echoLevel:0.55,revMix:0.3)
   — Tube bells play off the eight-bit ROM, locked to a pentatonic and hung in
   the delay pedal

@@ -197,6 +197,13 @@ export function farFromHash(hash: string, current: Controls): Controls | null {
     : boardFrom(unpackControls(packed, isPrivate), current)
 }
 
+/** A saved board's link, still heading for `far` when it names no end of its
+    own. */
+export const carryFar = (query: string, far: Controls | null) =>
+  far === null || new URLSearchParams(query).has(FAR)
+    ? query
+    : `${query}&${FAR}=${packControls(far, isPrivate)}`
+
 export function boardUrl(c: Controls, far?: Controls | null): string {
   const hash = boardHash(window.location.hash, c, far)
   const { origin, pathname, search } = window.location

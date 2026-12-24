@@ -37,6 +37,9 @@ const SAVE_SIGNED_OUT_HELP =
 const ARC_HELP =
   'Swing the board between the board you set and a wild twin of it, over bars. Turns Crazy up and opens its controls under Output; the top row then shows how far into the wild twin the board stands.'
 
+const ARC_FAR_HELP =
+  'Swing the board between the board you set and the one you picked for the arc to end on, over bars. Turns Crazy up and opens its controls under Output; the top row then shows how far along the board stands.'
+
 const FAR_HELP =
   'Keeps the board you are on as the far end of the arc. Then set up or load the board to start from, and the arc travels between the two: at 64 bpm, 256 bars take sixteen minutes. The link and a saved voice carry both.'
 
@@ -226,7 +229,7 @@ function Rolls(props: BoardMenuProps & { onClose: () => void }) {
           drift
         </button>
       </Tip>
-      <Tip text={ARC_HELP}>
+      <Tip text={far ? ARC_FAR_HELP : ARC_HELP}>
         <button
           className={menuItem(arcing)}
           onClick={e => {
@@ -243,7 +246,7 @@ function Rolls(props: BoardMenuProps & { onClose: () => void }) {
           className={menuItem(far)}
           onClick={() => farBoard.set(far ? null : engine.controls.get())}
         >
-          {far ? 'arc ends on your board' : 'arc ends here'}
+          {far ? 'forget where the arc ends' : 'arc ends here'}
         </button>
       </Tip>
     </>

@@ -63,7 +63,7 @@ test('an arc that ends on your board heads there, and back to a twin without it'
   expect(far).toHaveBeenCalled()
   expect(twin).not.toHaveBeenCalled()
   fireEvent.click(
-    screen.getByRole('button', { name: 'arc ends on your board' }),
+    screen.getByRole('button', { name: 'forget where the arc ends' }),
   )
   expect(farBoard.get()).toBeNull()
   off()

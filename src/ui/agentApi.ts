@@ -91,6 +91,7 @@ import {
   type SliderDef,
 } from './controls/index.ts'
 import { linesText, parseLines } from './controls/jacks.ts'
+import { farBoard } from './farBoard.ts'
 import { BandTally, MASK_DB } from './masking.ts'
 import { applyPreset, PRESETS, presetNameFor } from './presets/index.ts'
 import { layBench } from './quiet.ts'
@@ -992,7 +993,7 @@ const decibels = (x: number) =>
 
 function link() {
   const { origin, pathname } = window.location
-  return `${origin}${pathname}#${boardHash('#set=', engine.controls.get())}`
+  return `${origin}${pathname}#${boardHash('#set=', engine.controls.get(), farBoard.get())}`
 }
 
 function summary() {

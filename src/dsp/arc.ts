@@ -109,6 +109,8 @@ export class Arc {
     this.lastTick = kitTick
     const wild = this.wild
     if (!wild || depth <= 0) {
+      // So an arc switched on sets off from its beginning.
+      this.bars = 0
       this.pos = 0
       return board
     }

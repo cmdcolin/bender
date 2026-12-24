@@ -182,3 +182,12 @@ test('the arc counts bars at the rate the kit actually steps', () => {
   for (let t = 0; t < 2 * BAR_S * SR; t += 128) arc.step(p, 128, SR, 3, 4)
   expect(arc.pos).toBeCloseTo(0.25, 2)
 })
+
+test('an arc switched on late still sets off from its beginning', () => {
+  const arc = new Arc()
+  arc.setWild(wild([{ key: 'filtRes', to: 1 }]))
+  const on = { arcShape: shape('rise, snap back'), arcBars: bars(4) }
+  run(arc, board({ ...on, arcDepth: 0 }), BAR_S * 2.5)
+  run(arc, board({ ...on, arcDepth: 1 }), BAR_S * 0.1)
+  expect(arc.pos).toBeLessThan(0.05)
+})

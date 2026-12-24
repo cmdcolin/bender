@@ -5,12 +5,18 @@ import { landOnPad } from './lab/visit.ts'
 import { exposeBenderApi } from './ui/agentApi.ts'
 import { App } from './ui/App.tsx'
 import { followWalk } from './ui/cardStep.ts'
+import { farBoard } from './ui/farBoard.ts'
 import { benchForScene } from './ui/fitted.ts'
 import { loadPhraseLock } from './ui/morph.ts'
 import { stampLocal } from './ui/prefs.ts'
 import { layBench } from './ui/quiet.ts'
 import { keepRunState } from './ui/runState.ts'
-import { boardFromLocation, isSceneHash, shelfFromHash } from './ui/share.ts'
+import {
+  boardFromLocation,
+  isSceneHash,
+  shelfFromHash,
+  farFromHash,
+} from './ui/share.ts'
 import { STARTER_BOARD, startFresh } from './ui/starterBoard.ts'
 import { view } from './ui/view.ts'
 import './theme.css'
@@ -23,6 +29,8 @@ const shared = boardFromLocation()
 const onPad = view.get() === 'play'
 if (onPad) landOnPad(window.location.hash)
 else if (shared) engine.patch(shared)
+// Before the first render, so a link opened and left alone reads as untouched.
+farBoard.set(farFromHash(window.location.hash, engine.controls.get()))
 
 const linkShelf = shelfFromHash(window.location.hash)
 if (linkShelf) void engine.fillFromShelf(linkShelf)

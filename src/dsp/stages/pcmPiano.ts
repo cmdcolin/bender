@@ -141,8 +141,10 @@ function cut(touch: Touch, rootHz: number, seed: number) {
     // chirp a few milliseconds long and not one word at full scale.
     const phase = -Math.PI * n * n * FAN
     add(hz, amp, phase, life, touch.after)
-    // The other strings of the unison, one loop cycle sharp, which beats once a
-    // lap: slow enough to be a piano and not a chorus.
+    // The other strings of the unison, one loop cycle sharp and all in step, so
+    // the whole note leans in and out about 5 dB once a lap. Fanning their
+    // phases out as well evens the fall to a line, and Colin heard that as notes
+    // ending abruptly, and as a synthesizer: the lean is what sounds woozy.
     add(hz + loopHz, amp * 0.35, phase + 1, life, touch.after)
   }
 

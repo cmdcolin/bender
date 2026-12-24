@@ -737,3 +737,37 @@ test('the felt takes the top off the piano', () => {
   }
   expect(top('felt piano')).toBeLessThan(top('piano') / 2)
 })
+
+test('a tied note is let go of when the board stops asking for ties', () => {
+  const built = buildBender(SR)
+  built.runTransport(true, true)
+  const io = makeIo()
+  const go = (over: Partial<Controls>, seconds: number) => {
+    const p = packParams({ ...DEFAULT_CONTROLS, ...TIED, ...over })
+    for (let b = 0; b < (seconds * SR) / BLOCK; b++) built.chain.process(io, p)
+    return built.pcmKeys.soundingNotes(new Int16Array(8))
+  }
+  expect(go({ pcmEnds: 1 }, 1)).toBe(3)
+  expect(go({ pcmEnds: 0, pcmKeyGate: 1 }, 5)).toBe(0)
+})
+
+test('a key tapped on a note the memory holds leaves it held', () => {
+  const built = buildBender(SR)
+  built.runTransport(true, true)
+  const io = makeIo()
+  const p = packParams({ ...DEFAULT_CONTROLS, ...TIED, pcmEnds: 1, pcmPoly: 1 })
+  const go = (seconds: number) => {
+    for (let b = 0; b < (seconds * SR) / BLOCK; b++) built.chain.process(io, p)
+    return built.pcmKeys.soundingNotes(new Int16Array(8))
+  }
+  expect(go(0.5)).toBe(3)
+  for (const tap of [built.toyChip, built.pcmKeys]) {
+    tap.noteOn(3)
+    expect(go(0.2)).toBe(4)
+    built.noteOff(3)
+    built.pcmKeys.noteOff(3)
+    expect(go(0.5)).toBe(3)
+  }
+  built.runTransport(false, false)
+  expect(go(1)).toBe(0)
+})

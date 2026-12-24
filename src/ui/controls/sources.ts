@@ -3076,6 +3076,7 @@ export const SOURCE_GROUPS: Group[] = [
         label: 'Attack',
         min: 0,
         max: 8,
+        normal: [0, 1],
         step: 0.01,
         unit: 's',
         knots: [
@@ -3193,7 +3194,7 @@ export const SOURCE_GROUPS: Group[] = [
         step: 1,
         unit: '',
         choices: CHORD_GATE_CHOICES,
-        help: 'The same jumper Glint has, off the toy’s gate line onto this keyboard’s key input. Out of the box the demo song and the arpeggio play the strings. Cut it and the keyboard answers only its own bed, the kit’s trigger lines and a controller. Its own keybed plays either way. Lane 1, 2 or 3 lifts one memory lane’s gate off the loom and follows only that lane. The gate line carries one note at a time, so a chord in the memory reaches this keyboard whole only on *all lanes*.',
+        help: 'The same jumper Glint has, off the toy’s gate line onto this keyboard’s key input. Out of the box the demo song and the arpeggio play the strings. Cut it and the keyboard answers only its own bed, the kit’s trigger lines and a controller. Its own keybed plays either way. Lane 1, 2 or 3 lifts one memory lane’s gate off the loom and follows only that lane. The gate line carries one note at a time, so a chord you wrote in the memory reaches this keyboard whole only on *all lanes*. The demo songs play one lane.',
       },
       {
         key: 'pcmAddrLine',

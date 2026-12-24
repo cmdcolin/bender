@@ -11,7 +11,6 @@ import { JACK_KEYS } from '../jacks.ts'
 import {
   ALL_SLIDERS,
   CUT_KEYS,
-  HOLD_KEYS,
   OWNER_BY_KEY,
   SLIDER_BY_KEY,
   snapToStep,
@@ -132,8 +131,10 @@ export function wildBoard(
 }
 
 // Your hand's own knobs, and the arc itself, which cannot bend its own bends.
-const staysPut = (key: ControlKey) =>
-  HOLD_KEYS.has(key) || key.startsWith('arc')
+// A morph also holds every mute and bypass; an arc turns them over half way, or
+// a pedal that is on at the far end would never be heard.
+const HANDS = new Set<ControlKey>(['outGain', 'micLevel', 'bodyX', 'bodyY'])
+const staysPut = (key: ControlKey) => HANDS.has(key) || key.startsWith('arc')
 
 /** The way from one board to another that somebody chose. Every control that
     differs sets off at once: knobs travel the whole arc, and switches, notes

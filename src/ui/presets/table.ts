@@ -209,7 +209,7 @@ export const PRESETS: PresetDef[] = [
   {
     name: 'chords that overlap',
     blurb:
-      'Parlor’s pad on eight voices swells in over a second and hangs on for three, so each chord fades out under the next one',
+      'Parlor’s pad on eight voices swells in over a second and hangs on for three, so each chord you write in Plinky’s memory fades out under the next one. The demo songs have no chords to hold',
     patch: {
       pcmLevel: 1,
       pcmVoice: choiceValue('pcmVoice', 'synth pad'),

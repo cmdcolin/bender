@@ -5,7 +5,7 @@ import { expect, test, vi } from 'vitest'
 import { DEFAULT_CONTROLS } from '../controls.ts'
 import { engine } from '../engine/engine.ts'
 import { farBoard } from './farBoard.ts'
-import { boardUrl } from './share.ts'
+import { boardUrl, carryFar, farFromHash } from './share.ts'
 import { useBoardUrl } from './useBoardUrl.ts'
 import './testDom.ts'
 
@@ -87,4 +87,12 @@ test('the board the arc travels to rides in the link, and leaves with it', () =>
   expect(engine.controls.get().dlyFb).toBe(1.1)
   arrive('#set=combFb:0.9')
   expect(farBoard.get()).toBeNull()
+})
+
+test('a saved board with no end of its own keeps the one in hand', () => {
+  const far = { ...DEFAULT_CONTROLS, combFb: 0.8 }
+  expect(carryFar('p=abc&v=3', null)).toBe('p=abc&v=3')
+  expect(carryFar('p=abc&far=xyz', far)).toBe('p=abc&far=xyz')
+  const kept = farFromHash(carryFar('p=abc&v=3', far), DEFAULT_CONTROLS)
+  expect(kept?.combFb).toBe(0.8)
 })

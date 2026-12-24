@@ -283,12 +283,13 @@ export class PcmKeys implements Stage {
 
   /** The toy's song stopping, which lets go of every key its gate struck. */
   releaseGated() {
-    for (const v of this.voices)
-      if (v.gated && v.stage !== IDLE) v.stage = RELEASE
+    for (const v of this.voices) if (v.gated && v.stage !== IDLE) this.let(v)
   }
 
   private release(note: number, gated: boolean) {
     for (const v of this.voices) {
+      // A tied note is the memory's to end, not a hand's on the same key.
+      if (v.lane >= 0) continue
       if (v.root === note && v.gated === gated && v.stage !== IDLE)
         v.stage = RELEASE
     }
@@ -301,8 +302,8 @@ export class PcmKeys implements Stage {
     return n
   }
 
-  private pick(note: number): Voice {
-    if (this.poly > N_VOICES) return this.pickOfEight(note)
+  private pick(note: number, hand: boolean): Voice {
+    if (this.poly > N_VOICES) return this.pickOfEight(note, hand)
     for (let k = 0; k < N_VOICES; k++) {
       const v = this.voices[k]!
       if (v.note === note && v.stage !== IDLE) return v
@@ -319,7 +320,7 @@ export class PcmKeys implements Stage {
   // With voices to spare a note struck again leaves the old one to its release
   // and swells on a fresh voice, so a chord change overlaps. On four voices the
   // same strike starts the note over from silence.
-  private pickOfEight(note: number): Voice {
+  private pickOfEight(note: number, hand: boolean): Voice {
     let quiet: Voice | null = null
     let oldest = this.voices[0]!
     let idle: Voice | null = null
@@ -328,7 +329,7 @@ export class PcmKeys implements Stage {
         idle ??= v
         continue
       }
-      if (v.note === note) this.let(v)
+      if (v.note === note && !(hand && v.lane >= 0)) this.let(v)
       if (v.stage === RELEASE && (!quiet || v.env < quiet.env)) quiet = v
       if (v.started < oldest.started) oldest = v
     }
@@ -374,7 +375,7 @@ export class PcmKeys implements Stage {
     left: number,
     lane: number,
   ) {
-    const v = this.pick(note)
+    const v = this.pick(note, held)
     v.note = note
     v.root = root
     v.gain = gain
@@ -660,7 +661,9 @@ export class PcmKeys implements Stage {
       while (this.vibPhase >= VIB_STEPS) this.vibPhase -= VIB_STEPS
       this.vibFactor = vibrato > 0 ? VIB_FACTOR[this.vibPhase | 0]! : 1
 
-      if (written) this.endLanes(ctx, i)
+      // Whatever the switch says now: a note tied while it said *as written*
+      // has nothing else to let go of it.
+      this.endLanes(ctx, i)
       const struck = lineKeys && !chordGate ? lineKeys[i]! : 0
       if (struck !== 0) {
         const hand = lineHeld[i]! > 0
