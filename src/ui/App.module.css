@@ -157,6 +157,14 @@
   pointer-events: none;
 }
 
+/* Before the power is on there is no trace, only a line through the words. */
+@media (min-width: 761px) {
+  .notice:not([role]) {
+    inset: 1px;
+    background: var(--screen);
+  }
+}
+
 .side {
   grid-area: 1 / 2 / span 2;
   width: clamp(470px, 30vw, 600px);
