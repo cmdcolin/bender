@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "astro dev",
     "blog:draft": "node scripts/blogdraft.mjs",
-    "build": "astro sync && tsrs -b && astro build",
+    "build": "tsrs -b && astro build",
     "ab": "node scripts/ab.ts",
     "agent": "node scripts/agent.ts",
     "agent:eval": "node scripts/agent-eval.ts",
@@ -46,7 +46,7 @@
     "check": "pnpm lint && pnpm typecheck && pnpm test:changed",
     "contract": "CONTRACT=1 scripts/heavy-run-slot.sh vitest run src/dsp/destLaw.test.ts",
     "denormal": "DENORMAL=1 scripts/heavy-run-slot.sh vitest run src/dsp/denormal",
-    "typecheck": "astro sync && scripts/heavy-run-slot.sh tsrs -b",
+    "typecheck": "scripts/heavy-run-slot.sh tsrs -b",
     "sync:check": "node scripts/sync-check.mjs",
     "pat": "node scripts/push.mjs patch",
     "min": "node scripts/push.mjs minor",
@@ -54,7 +54,7 @@
     "format": "oxfmt && prettier --write \"src/**/*.astro\"",
     "prepare": "husky",
     "format:check": "oxfmt --check && prettier --check \"src/**/*.astro\"",
-    "lint": "astro sync && oxlint",
+    "lint": "oxlint",
     "lint:fix": "oxlint --fix",
     "version": "git-cliff --tag v$npm_package_version -o CHANGELOG.md && git add CHANGELOG.md"
   },

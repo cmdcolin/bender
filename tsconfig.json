@@ -16,7 +16,7 @@
     "skipLibCheck": true,
     "isolatedModules": true,
     "verbatimModuleSyntax": true,
-    "types": ["vite/client", "@types/react", "node"]
+    "types": ["astro/client", "@types/react", "node"]
   },
   "include": [
     "src",
