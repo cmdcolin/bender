@@ -34,6 +34,11 @@ const SLOW = [
   'src/dsp/stages/tapeDelay.test.ts',
   'src/dsp/stages/fmStrobe.test.ts',
   'src/lab/wild/sound.test.ts',
+  'src/dsp/shelfScenes.test.ts',
+  'src/dsp/stages/pcmKeys.test.ts',
+  'src/lab/turn.sound.test.ts',
+  'src/dsp/contain.test.ts',
+  'src/lab/blend.test.ts',
 ]
 const full =
   !!process.env.BENDER_FULL ||

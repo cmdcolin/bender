@@ -28,7 +28,7 @@ rules for composing them.
 
 ## Testing
 
-- `pnpm test` skips the sixteen files that take fifteen seconds or more of audio
+- `pnpm test` skips the files that take fifteen seconds or more of audio
   rendering (`SLOW` in `vitest.config.ts`). Naming one, as in
   `pnpm test src/dsp/tape.test.ts`, runs it.
 - `pnpm test:full` runs all of them, as CI does. `pnpm test:changed` runs the
