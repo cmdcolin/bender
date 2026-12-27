@@ -10,6 +10,7 @@ import {
 import { engine } from '../engine/engine.ts'
 import { NOTE_NAMES, semitoneName } from '../notes.ts'
 import { SCALE_NAMES, snap } from '../scale.ts'
+import { BendSwitches } from './BendSwitches.tsx'
 import { useControlValue, useStoreValue } from './ControlsContext.ts'
 import { DeviceVerbs } from './DeviceVerbs.tsx'
 import { FaceBadge } from './FaceBadge.tsx'
@@ -476,6 +477,7 @@ export function Keybed({
         </div>
       </div>
       {pads?.(hold)}
+      {stage !== undefined && <BendSwitches stage={stage} />}
       <div className={styles.keys} ref={setBed}>
         {below && <span className={styles.offLow}>◂</span>}
         {above && <span className={styles.offHigh}>▸</span>}

@@ -1,4 +1,5 @@
 import { MACHINES } from '../machines.ts'
+import { BendSwitches } from './BendSwitches.tsx'
 import { useMeterValue } from './ControlsContext.ts'
 import { Faceplate } from './Faceplate.tsx'
 import { position } from './meterScale.ts'
@@ -55,6 +56,7 @@ export function PrattleFace({
         <Grille />
         <PhraseBox />
       </div>
+      <BendSwitches stage="Prattle" />
     </Faceplate>
   )
 }

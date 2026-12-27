@@ -10,6 +10,7 @@ import {
 } from '../drums.ts'
 import { engine } from '../engine/engine.ts'
 import { bench, stageKit } from './bench.ts'
+import { BendSwitches } from './BendSwitches.tsx'
 import {
   useControlValue,
   useMeterValue,
@@ -147,6 +148,7 @@ export function DrumKit({
       ) : (
         <Pattern playing={playing} />
       )}
+      <BendSwitches stage="Clatter" />
       <Pads />
     </div>
   )

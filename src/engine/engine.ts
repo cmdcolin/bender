@@ -51,6 +51,7 @@ import {
   TUNE_STEPS,
   laneForNote,
 } from '../tune.ts'
+import { HOLD_KEYS } from '../ui/controls/index.ts'
 import {
   LOAD_SECONDS,
   detailsUrl,
@@ -1308,6 +1309,23 @@ export class Engine {
       this.controls.set({ ...this.controls.get(), ...patch })
       this.flushSoon()
     }
+  }
+
+  /** A change made at once to the board as it will stand, as one whole step.
+      Over a morph it is worked out from where the morph lands, and the rest
+      goes on travelling, so what it reads is a board and never a frame on the
+      way to one. Mutes and bypasses do not travel, so those it reads as they
+      are. Hands back the snapshot the step returns to. */
+  press(change: (c: Controls) => Controls): Controls {
+    return this.stepWith(() => {
+      const from = { ...this.toBank() }
+      const live = this.controls.get()
+      for (const k of HOLD_KEYS) from[k] = live[k]
+      const to = change(from)
+      const patch: Partial<Controls> = {}
+      for (const k of CONTROL_KEYS) if (from[k] !== to[k]) patch[k] = to[k]
+      this.landPattern(patch)
+    })
   }
 
   /** Lands `patch` when the kit's counter reaches tick `at`, resolved in the

@@ -6,6 +6,7 @@ import { AddMenu } from './AddMenu.tsx'
 import { bench, BENCH_MACHINES, INSTRUMENTS } from './bench.ts'
 import { useBenchFaces } from './benchFaces.ts'
 import { BendKeys, BendKeysSwitch } from './BendKeys.tsx'
+import { MixSwitches } from './BendSwitches.tsx'
 import { BottleFace } from './BottleFace.tsx'
 import { cardStep } from './cardStep.ts'
 import { onBoard } from './chain-map.ts'
@@ -226,6 +227,7 @@ export function Instruments({
         <SourceMetersSwitch />
         <PatchSwitch />
       </div>
+      <MixSwitches />
       <QuietRow stages={quiet} />
       <SourceMeters />
       <BendKeys morphSeconds={seconds} />

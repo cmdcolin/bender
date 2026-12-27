@@ -113,6 +113,14 @@ Drop an audio file on the page, or press **load** for a tape off archive.org.
 
 ## Bend it
 
+![Clatter's bend switches, two of them on.](../public/guide/guide-switches.jpg)
+
+Every machine has **bends** on its case. Press one to switch it on, press it
+again to take it off. They stack.
+
+The row over the bench bends the whole mix. **throw three** switches on three at
+random, and **all off** clears every switch.
+
 ![Bend keys: letter keys, each switching on a bend.](../public/guide/guide-bend-keys.jpg)
 
 **bend keys** puts a bend on each letter. Hold one down.

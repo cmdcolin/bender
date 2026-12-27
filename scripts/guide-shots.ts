@@ -80,6 +80,15 @@ const SHOTS: Shot[] = [
     pad: 6,
   },
   {
+    file: 'guide-switches.jpg',
+    act: async page => {
+      await clickText(page, 'folded blat')
+      await clickText(page, 'the kit mirrored')
+    },
+    select: ['main [role="group"][aria-label="clatter"]'],
+    pad: 6,
+  },
+  {
     file: 'guide-bend-keys.jpg',
     act: async page => {
       await clickText(page, 'bend keys')

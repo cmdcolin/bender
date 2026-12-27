@@ -1,0 +1,31 @@
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gap-ctl-sm);
+}
+
+.label {
+  color: var(--fg3);
+  font-size: var(--fs-xs);
+}
+
+.switch {
+  composes: cap from './button.module.css';
+}
+
+.switchOn {
+  composes: capOn from './button.module.css';
+}
+
+.more {
+  composes: quietDotted from './button.module.css';
+}
+
+.verb {
+  composes: solid from './button.module.css';
+}
+
+.off {
+  composes: solidOn from './button.module.css';
+}
