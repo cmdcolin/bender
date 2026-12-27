@@ -701,7 +701,7 @@ export class Engine {
         if (lit !== this.sounding.get()) this.sounding.set(lit)
       } else if (msg.kind === 'rec') this.onRecChunk(msg)
       else if (msg.kind === 'retro') this.onRetro(msg)
-      else {
+      else if (msg.kind === 'probed') {
         this.probes.get(msg.id)?.(msg)
         this.probes.delete(msg.id)
       }

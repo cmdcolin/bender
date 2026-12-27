@@ -14,6 +14,7 @@ import { BLOCK, METER_EVERY, type StereoBlock } from './stage.ts'
 import type { MeterMsg, ToWorklet } from '../engine/messages.ts'
 
 const REC_CHUNK = 1 << 15 // frames per posted slab (~0.7 s at 48 k)
+const HEARD_CHUNK = 1024 // 21 ms, about a frame of a screen
 
 class BenderProcessor extends AudioWorkletProcessor {
   private target = new Float32Array(N_PARAMS)
@@ -41,6 +42,12 @@ class BenderProcessor extends AudioWorkletProcessor {
   private retro = slab(REC_CHUNK)
   private readonly takeFull = () => this.flushRec(false)
   private readonly retroFull = () => this.postRetro(false)
+  private listening = false
+  private heard = slab(HEARD_CHUNK)
+  private readonly heardFull = () => {
+    this.heard.fill = 0
+    this.port.postMessage({ kind: 'heard', l: this.heard.l, r: this.heard.r })
+  }
   private recStems = false
   // The source tapes, one mono slab each, standing whether anybody ever
   // records stems or not. 1 MB of the worklet's heap sitting idle is the
@@ -233,6 +240,19 @@ class BenderProcessor extends AudioWorkletProcessor {
           this.built.chain.bands.on = msg.on
           if (!msg.on) this.built.chain.bands.reset()
           break
+        case 'film': {
+          const last = this.built.chain.film.thread(msg.loop)
+          if (last !== null)
+            this.port.postMessage({ kind: 'filmBack', loop: last }, [
+              last.l.buffer,
+              last.r.buffer,
+            ])
+          break
+        }
+        case 'listen':
+          this.listening = msg.on
+          this.heard.fill = 0
+          break
         case 'probe':
           this.port.postMessage({
             kind: 'probed',
@@ -361,6 +381,7 @@ class BenderProcessor extends AudioWorkletProcessor {
         this.takeFull,
       )
     pour(this.retro, l, r, n, null, this.retroFull)
+    if (this.listening) pour(this.heard, l, r, n, null, this.heardFull)
 
     this.duck = Math.max(this.duck, this.built.chain.duck)
     if (--this.meterCountdown <= 0) {

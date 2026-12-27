@@ -1,4 +1,4 @@
-import { DEFAULT_CONTROLS, type Controls } from '../controls.ts'
+import { DEFAULT_CONTROLS, isControlKey, type Controls } from '../controls.ts'
 import { asMask, DRUM_VOICES } from '../drums.ts'
 import { packParams } from '../engine/params.ts'
 import { WILDS } from '../lab/wild/index.ts'
@@ -7,6 +7,7 @@ import { isNote, MONO_SEQ_STEP_KEYS } from '../tune.ts'
 import { boardHash } from '../ui/share.ts'
 import { THROWS } from '../ui/throws.ts'
 
+import type { FilmLoop } from '../dsp/film.ts'
 import type { FromWorklet, MeterMsg, ToWorklet } from '../engine/messages.ts'
 
 // The instrument without its panel, for another page to play in an audio graph
@@ -54,6 +55,21 @@ export interface Player {
   load: (id: string, x: number, y: number) => void
   /** Moves the pad of the combination on the board. */
   move: (x: number, y: number) => void
+  /** Puts `patch` on a board with no tune, in place of a combination. What is
+      ringing rings on, so a page can turn a knob with it. */
+  put: (patch: Partial<Controls>) => void
+  /** Plays a stereo loop of `length` samples onto the mix bus, which goes
+      through the board as a machine does. `fill` writes every sample of both
+      sides. A loop the length of the one playing carries on from its place. */
+  film: (
+    length: number,
+    fill: (l: Float32Array, r: Float32Array) => void,
+  ) => void
+  noFilm: () => void
+  /** Calls `take` with what comes out of the board as it plays, a thousand or
+      so samples of each side at a time, until the function it hands back is
+      called. */
+  listen: (take: (l: Float32Array, r: Float32Array) => void) => () => void
   run: (on: boolean) => void
   strike: (voice: Voice) => void
   /** Holds one of bender's throws in, and hands back the way to let it go. */
@@ -102,7 +118,10 @@ export function createPlayer(
   let wild: Wild | null = null
   let board: Controls = DEFAULT_CONTROLS
   const held = new Map<string, Partial<Controls>>()
-  const post = (msg: ToWorklet) => node.port.postMessage(msg, [])
+  let spare: FilmLoop[] = []
+  let take: ((l: Float32Array, r: Float32Array) => void) | null = null
+  const post = (msg: ToWorklet, transfer: Transferable[] = []) =>
+    node.port.postMessage(msg, transfer)
   const live = () =>
     [...held.values()].reduce<Controls>((c, push) => ({ ...c, ...push }), board)
   const send = () => post({ kind: 'params', pack: packParams(live()) })
@@ -121,6 +140,8 @@ export function createPlayer(
   // oxlint-disable-next-line unicorn/prefer-add-event-listener -- assigning onmessage starts the port; a listener would need its own start()
   node.port.onmessage = (e: MessageEvent<FromWorklet>) => {
     if (e.data.kind === 'meter') report(e.data)
+    else if (e.data.kind === 'filmBack') spare.push(e.data.loop)
+    else if (e.data.kind === 'heard') take?.(e.data.l, e.data.r)
   }
 
   return {
@@ -136,6 +157,36 @@ export function createPlayer(
       if (wild === null) return
       board = { ...board, ...wildPatch(wild, x, y) }
       send()
+    },
+    put(patch) {
+      const odd = Object.keys(patch).find(key => !isControlKey(key))
+      if (odd !== undefined) throw new Error(`bender has no control "${odd}"`)
+      wild = null
+      board = { ...DEFAULT_CONTROLS, chipLevel: 0, ...patch }
+      send()
+    },
+    film(length, fill) {
+      const used = spare.findIndex(s => s.l.length === length)
+      const loop = spare[used] ?? {
+        l: new Float32Array(length),
+        r: new Float32Array(length),
+      }
+      // Loops of another length are for a picture that has gone.
+      spare = spare.filter((s, i) => i !== used && s.l.length === length)
+      fill(loop.l, loop.r)
+      post({ kind: 'film', loop }, [loop.l.buffer, loop.r.buffer])
+    },
+    noFilm() {
+      post({ kind: 'film', loop: null })
+    },
+    listen(hearing) {
+      take = hearing
+      post({ kind: 'listen', on: true })
+      return () => {
+        if (take !== hearing) return
+        take = null
+        post({ kind: 'listen', on: false })
+      }
     },
     run(on) {
       post({ kind: 'transport', tune: on, drums: on })

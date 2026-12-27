@@ -10,7 +10,7 @@ import { MONO_SEQ_STEP_KEYS, REST, TUNE_STEPS } from '../tune.ts'
 import { boardFromUrl } from '../ui/share.ts'
 import { createPlayer, noteNow, tuneOf, voicesIn } from './index.ts'
 
-import type { ParamsMsg, ToWorklet } from '../engine/messages.ts'
+import type { FilmMsg, ParamsMsg, ToWorklet } from '../engine/messages.ts'
 
 let posted: ToWorklet[] = []
 const port = {
@@ -30,6 +30,7 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals())
 
 const isParams = (m: ToWorklet): m is ParamsMsg => m.kind === 'params'
+const isFilm = (m: ToWorklet): m is FilmMsg => m.kind === 'film'
 const sent = () => posted.filter(isParams).at(-1)!.pack
 
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the player only hands it to the node
@@ -70,6 +71,57 @@ describe('the player another page runs', () => {
     expect(player.kicks()).toBe(false)
     player.load('tornacid', 0, 0)
     expect(player.kicks()).toBe(true)
+  })
+
+  test('puts settings of its own on a board with no tune', () => {
+    const player = createPlayer(CTX, () => {})
+    player.load('tornacid', 0.1, 0.2)
+    posted = []
+    player.put({ revMix: 0.5 })
+    expect(sent()).toEqual(
+      packParams({ ...DEFAULT_CONTROLS, chipLevel: 0, revMix: 0.5 }),
+    )
+    expect(posted.map(m => m.kind)).toEqual(['params'])
+    player.move(0.9, 0.9)
+    expect(posted.map(m => m.kind)).toEqual(['params'])
+    const misspelt = { revMx: 0.5 }
+    expect(() => player.put(misspelt)).toThrow('no control "revMx"')
+  })
+
+  test('sends a loop, and fills one the worklet is done with again', () => {
+    const player = createPlayer(CTX, () => {})
+    const loops = () => posted.filter(isFilm).map(m => m.loop)
+    player.film(4, (l, r) => {
+      l.fill(0.25)
+      r.fill(-0.25)
+    })
+    const [first] = loops()
+    expect(first).toEqual({
+      l: Float32Array.of(0.25, 0.25, 0.25, 0.25),
+      r: Float32Array.of(-0.25, -0.25, -0.25, -0.25),
+    })
+    port.onmessage?.({ data: { kind: 'filmBack', loop: first } })
+    player.film(4, l => l.fill(1))
+    expect(loops()[1]).toBe(first)
+    player.film(4, () => {})
+    expect(loops()[2]).not.toBe(first)
+    player.noFilm()
+    expect(loops()[3]).toBe(null)
+  })
+
+  test('hands over the output while a page listens', () => {
+    const player = createPlayer(CTX, () => {})
+    const took: number[] = []
+    const stop = player.listen(l => took.push(l.length))
+    const slab = { l: new Float32Array(8), r: new Float32Array(8) }
+    port.onmessage?.({ data: { kind: 'heard', ...slab } })
+    stop()
+    port.onmessage?.({ data: { kind: 'heard', ...slab } })
+    expect(took).toEqual([8])
+    expect(posted).toEqual([
+      { kind: 'listen', on: true },
+      { kind: 'listen', on: false },
+    ])
   })
 
   test('names a combination and its pad', () => {

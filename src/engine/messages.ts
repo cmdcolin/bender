@@ -1,4 +1,5 @@
 import type { WildPack } from '../dsp/arc.ts'
+import type { FilmLoop } from '../dsp/film.ts'
 import type { UndoTape } from '../dsp/stages/sampler.ts'
 import type { NoteDest } from '../machines.ts'
 
@@ -163,6 +164,19 @@ export interface BandsMsg {
   on: boolean
 }
 
+/** A loop from another page to play onto the mix bus, or null to stop. */
+export interface FilmMsg {
+  kind: 'film'
+  loop: FilmLoop | null
+}
+
+/** Whether to post the output back as it plays, in slabs short enough to draw
+    a picture from. */
+export interface ListenMsg {
+  kind: 'listen'
+  on: boolean
+}
+
 export type ToWorklet =
   | ParamsMsg
   | CueMsg
@@ -185,6 +199,8 @@ export type ToWorklet =
   | WildMsg
   | BandsMsg
   | ProbeMsg
+  | FilmMsg
+  | ListenMsg
 
 export interface MeterMsg {
   kind: 'meter'
@@ -336,6 +352,20 @@ export interface RetroMsg {
   done: boolean
 }
 
+/** The last loop's buffers, transferred back so the page can fill them again and
+    the audio thread is left no garbage. */
+export interface FilmBackMsg {
+  kind: 'filmBack'
+  loop: FilmLoop
+}
+
+/** A slab of the output, as `rec` posts one. */
+export interface HeardMsg {
+  kind: 'heard'
+  l: Float32Array
+  r: Float32Array
+}
+
 export interface ProbedMsg {
   kind: 'probed'
   id: number
@@ -343,4 +373,10 @@ export interface ProbedMsg {
   wires: Float32Array
 }
 
-export type FromWorklet = MeterMsg | RecMsg | RetroMsg | ProbedMsg
+export type FromWorklet =
+  | MeterMsg
+  | RecMsg
+  | RetroMsg
+  | ProbedMsg
+  | FilmBackMsg
+  | HeardMsg

@@ -10,6 +10,7 @@ import {
 import { BEND_LINE_KEYS, tapMaskOf } from '../jacks.ts'
 import { MACHINES } from '../machines.ts'
 import { PEDALS, pedalOrderAt } from '../pedals.ts'
+import { Film } from './film.ts'
 import { MIC, micInto } from './micJacks.ts'
 import { DELAY_ON_FIRST, DELAY_ON_SECOND, MicLine } from './micLine.ts'
 import { DEST, ModBus, SOURCE_LEVEL_DEST } from './modbus.ts'
@@ -297,6 +298,8 @@ export class Chain {
   keyGate(semitone: number, down: boolean) {
     this.ctx.trig.keyGate(semitone, down)
   }
+  /** A loop from another page. It is an input, so a panic leaves it playing. */
+  readonly film = new Film()
   private readonly micLine: MicLine
   private readonly sleepers = new Sleep()
   private readonly micDry = new Float32Array(BLOCK)
@@ -672,6 +675,7 @@ export class Chain {
         this.inserts[TAP_MIC]!.r.set(micMix)
       }
     }
+    this.film.process(io)
 
     // Each source's own channel, taken as the difference it made to the sum
     // rather than from inside the stage: every one of them adds into the bus,
