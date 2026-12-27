@@ -14,7 +14,7 @@ import type { DEST } from './dsp/modbus.ts'
 //
 // - its stage, built in dsp/build.ts and named in `sources`, and in `keybeds`
 //   and `gateLine` when it has keys or a jumper on the gate line;
-// - its controls in DEFAULT_CONTROLS, PARAM_DEFS and URL_KEY_ORDER, appended;
+// - its controls in DEFAULT_CONTROLS, SMOOTHING and URL_KEY_ORDER, appended;
 // - its fader's lane in DEST (dsp/modbus.ts), named in the bay's dest choices
 //   (ui/controls/patch.ts), LANDINGS (ui/presets/patch.ts) and WIRE_BOX
 //   (ui/chain-map.ts);
