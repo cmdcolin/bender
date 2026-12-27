@@ -1,5 +1,6 @@
 import { ACCENT_GAIN } from '../../drums.ts'
 import { IDX } from '../../engine/params.ts'
+import { MACHINES } from '../../machines.ts'
 import { snap } from '../../scale.ts'
 import { Bus, FAULT_NAMES, Strobe } from '../bus.ts'
 import { MIC, micInto } from '../micJacks.ts'
@@ -17,6 +18,7 @@ import { clamp01 } from '../util/clamp.ts'
 import { A3_HZ, octaves } from '../util/pitch.ts'
 import { mulberry32 } from '../util/rng.ts'
 import { flushDenormal, softclip } from '../util/softclip.ts'
+import { WaveRam } from '../waveRam.ts'
 import {
   blockOf,
   type Cpu,
@@ -198,6 +200,9 @@ const sineAt = (addr: number) => {
   const s = sineMag(addr)
   return addr & SIGN ? -s : s
 }
+const SINE_WAVE = Float64Array.from({ length: SINE_STEPS }, (_, i) => sineAt(i))
+
+const KIT_TAP = MACHINES.findIndex(m => m.tap === 'toyDrum')
 
 // The part's own arithmetic, which the linear path above stands in for: the
 // table holds −log₂|sin|, every gain is added to it as attenuation in 256ths
@@ -712,6 +717,7 @@ export class FmChip implements Stage {
   private keyLifted = false
   private readonly keyDrain: number
   private readonly groundLp: number
+  private readonly ram: WaveRam
   private temp = 0
   private tripped = false
   private tripAt = TRIP_LOW + TRIP_SPAN / 2
@@ -723,6 +729,7 @@ export class FmChip implements Stage {
   constructor(sr: number, supplies: Supplies) {
     this.sr = sr
     this.power = new SupplyTap(supplies)
+    this.ram = new WaveRam(sr, SINE_WAVE)
     this.groundLp = 1 - Math.exp((-2 * Math.PI * BOUNCE_HZ) / sr)
     this.keyDrain = Math.exp(-1 / (KEY_CAP_SECS * sr))
   }
@@ -735,6 +742,14 @@ export class FmChip implements Stage {
 
   when(p: Float32Array) {
     return p[IDX.fmLevel]! > 0
+  }
+
+  sleep() {
+    this.ram.clear()
+  }
+
+  cords(p: Float32Array) {
+    return p[IDX.fmLevel]! > 0 && p[IDX.fmWaveRam]! > 0 ? 1 << KIT_TAP : 0
   }
 
   // The only way anything reaches the register file. Both buses are in the path,
@@ -1416,6 +1431,7 @@ export class FmChip implements Stage {
     const neg = this.signNeg < 0 ? addr & SIGN : this.signNeg
     this.lastHalf = addr & SIGN
     if (half && neg) this.waveOut = 0
+    else if (this.ram.bent) this.waveOut = this.fromRam(addr)
     else if (this.waveDataLine < 0 && this.blob <= 0)
       this.waveOut =
         this.signNeg < 0 ? sineAt(addr) : neg ? -sineMag(addr) : sineMag(addr)
@@ -1435,6 +1451,27 @@ export class FmChip implements Stage {
       const s = word / WAVE_DATA_FULL
       this.waveOut = neg ? -s : s
     }
+  }
+
+  // The same pins with a RAM in the socket. Its words carry their own sign,
+  // which a rewired sign line overrules.
+  private fromRam(addr: number) {
+    const cell = this.ram.table[addr]!
+    const neg = this.signNeg < 0 ? cell < 0 : this.signNeg > 0
+    let mag = Math.abs(cell)
+    if (this.waveDataLine >= 0 || this.blob > 0) {
+      let word = Math.round(mag * WAVE_DATA_FULL)
+      if (this.blob > 0) word = this.solder(word)
+      if (this.waveDataLine >= 0)
+        word = this.waveDataBus.read(
+          word,
+          this.waveDataLine,
+          this.waveDataFault,
+          this.busCut,
+        )
+      mag = word / WAVE_DATA_FULL
+    }
+    return neg ? -mag : mag
   }
 
   // The blob, on one word. It sits on the pins from the least significant up,
@@ -1986,6 +2023,13 @@ export class FmChip implements Stage {
       this.keyOn(q.note, q.held ? 0 : lengthSamples, q.vol)
     this.queued.length = 0
     const { drive, makeup } = dacGains(p[IDX.fmDrive]!)
+    const ramKnob = p[IDX.fmWaveRam]!
+    // The kit runs ahead of this chip, so its output and its hits are both this
+    // block's.
+    const hits = ctx.trig.bitsNow
+    const drums = ramKnob > 0 ? ctx.trig.outs[KIT_TAP]! : null
+    if (drums) this.ram.leak(ramKnob, io.n)
+    else this.ram.clear()
     let load = 0
 
     for (let i = 0; i < io.n; i++) {
@@ -1993,6 +2037,7 @@ export class FmChip implements Stage {
       const cpu = modCpuX ? cpuX * laneOctaves(modCpuX[i]!) : cpuX
       this.dieClock = rail.clockFactor * xtal
       this.stepLfo()
+      if (drums) this.ram.write(drums[i]!, hits[i]! !== 0)
       if (this.toyBits > 0) this.toyOnBus(toy[i]!)
       if (micOnBus) this.micOnBus(micOnBus[i]!)
       if (this.selfBits > 0) this.selfOnBus(this.held)
@@ -2414,6 +2459,7 @@ export class FmChip implements Stage {
     this.wireStuck = false
     this.temp = 0
     this.tripped = false
+    this.ram.clear()
     this.tripAt = TRIP_LOW + TRIP_SPAN / 2
     this.restartAt = RESTART_LOW
     this.faultRng = mulberry32(FAULT_SEED)

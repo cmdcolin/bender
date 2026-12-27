@@ -180,6 +180,13 @@ test('memory faults show on a mono synth only while its memory plays', () => {
   expect(named('Growler: folds up').reaches).toBeUndefined()
 })
 
+test('the drums in Glint’s wave table need the drums', () => {
+  const wave = named('Glint: every hit becomes the wave')
+  expect(wave.reaches!(starter())).toBe(true)
+  expect(wave.reaches!({ ...starter(), drumLevel: 0 })).toBe(false)
+  expect(wave.reaches!({ ...starter(), drumMute: 1 })).toBe(false)
+})
+
 test('the switches up front all exist, and the rest follow', () => {
   for (const stage of new Set(BEND_SWITCHES.map(s => s.stage))) {
     const { all, front } = switchesFor([stage])

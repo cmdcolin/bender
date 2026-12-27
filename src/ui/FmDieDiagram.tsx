@@ -41,6 +41,7 @@ const KEYS = [
   'fmPitchWire',
   'fmSign',
   'fmGroundLoop',
+  'fmWaveRam',
   'fmLatch',
   'fmBlockShort',
   'fmKeyLoop',
@@ -57,6 +58,7 @@ const OPENS: Record<string, readonly ControlKey[]> = {
     'fmPitchWire',
     'fmSign',
     'fmGroundLoop',
+    'fmWaveRam',
     'fmBlockShort',
     'fmEnvChain',
   ],
@@ -114,6 +116,7 @@ export function FmDieDiagram() {
     r.value('fmPitchWire') > 0 ||
     r.value('fmSign') > 0 ||
     r.value('fmGroundLoop') > 0 ||
+    r.value('fmWaveRam') > 0 ||
     r.value('fmBlockShort') > 0 ||
     r.value('fmEnvChain') > 0
   const latched = r.value('fmLatch') > 0 || r.value('fmKeyLoop') > 0

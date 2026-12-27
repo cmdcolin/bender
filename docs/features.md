@@ -3,8 +3,8 @@
 # What is in the box
 
 A virtual toy keyboard and drum machine on a supply rail you can ruin. It has
-924 knobs and switches in 43 groups, eleven bends for six slots, 18 ROM tunes,
-220 presets, 26 stage settings and 147 named cuts. The generator reads
+925 knobs and switches in 43 groups, eleven bends for six slots, 18 ROM tunes,
+220 presets, 26 stage settings and 148 named cuts. The generator reads
 everything below from the control tables, so the list stays in step with the
 instrument.
 
@@ -85,7 +85,7 @@ control, so you can check whether something exists and what it is called.
 
 A **†** marks a shy control: one a roll brings on rarely and low, so no single
 effect buries the board. Your hand can still set it anywhere, and a preset that
-names it still sets it. 144 controls are shy, mostly the ones that act on the
+names it still sets it. 145 controls are shy, mostly the ones that act on the
 whole board.
 
 ## Sources
@@ -518,6 +518,10 @@ puts the fault on, and the rows under it show the controls it set:
   table, so the output under 80 Hz lifts every operator’s phase. The loop
   oscillates below 120 Hz as soon as a note sounds, and every note of the tune
   bends around the rumble
+- **every hit becomes the wave**: The sine table is a RAM that the drum
+  machine’s trigger line writes. While Clatter plays, each hit loads itself in
+  as the wave, so the tune plays on a kick or a snare, and it heals back to a
+  sine
 - **every chord on its difference tones**: The output latch is clocked off the
   first channel’s carrier, so the chip’s output updates once per cycle of that
   voice. The other notes alias against it, and every chord folds down into a
@@ -538,7 +542,7 @@ puts the fault on, and the rows under it show the controls it set:
   ring plays in whichever octave bits its four notes share
 
 <details>
-<summary>62 controls</summary>
+<summary>63 controls</summary>
 
 | control                        | range                                                                                    | what it does                                                                                                                                                                             |
 | ------------------------------ | ---------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -598,6 +602,7 @@ puts the fault on, and the rows under it show the controls it set:
 | Mod into pitch †               | off to full                                                                              | A wire from each modulator’s output onto the carrier’s step, so the modulator moves the carrier’s frequency rather than its phase, up to 16 kHz either way at the modulator’s full swing |
 | Sign line †                    | phase, ÷2, ÷4, ÷8, ÷16, ÷32, slot before                                                 | Moves the wave table’s sign wire off the phase                                                                                                                                           |
 | Ground loop †                  | off to full                                                                              | The output stage’s return current shares a ground with the wave table                                                                                                                    |
+| Drums in the wave table †      | off to full                                                                              | Swaps the sine ROM for a RAM with its write strobe on Clatter’s trigger line                                                                                                             |
 | Latch clock †                  | sample clock, voice 1, voice 2, voice 3, voice 4                                         | Clocks the output latch off one channel’s carrier, once a cycle, so the chip’s output updates at that voice’s pitch                                                                      |
 | Octave short †                 | apart, low wins, high wins                                                               | Shorts the three octave wires of the four channels into one set                                                                                                                          |
 | Output on key line †           | off to full                                                                              | Wires the rectified output onto the key line through a capacitor                                                                                                                         |

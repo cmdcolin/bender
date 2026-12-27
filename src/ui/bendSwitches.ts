@@ -142,6 +142,9 @@ export const BEND_SWITCHES: readonly BendSwitch[] = [
       blurb,
       patch,
       ...(memory && { reaches: (c: Controls) => c[memory] === 1 }),
+      ...('fmWaveRam' in patch && {
+        reaches: (c: Controls) => c.drumLevel > 0 && c.drumMute < 0.5,
+      }),
     }
   }),
 ]
@@ -167,10 +170,10 @@ const FRONT: Record<string, readonly string[]> = {
     'kick on every step',
   ],
   Glint: [
+    'every hit becomes the wave',
     'a sine in shreds',
     'sines folded to grit',
     'drops into the bass',
-    'the note never ends',
   ],
   Parlor: [
     'folded over',

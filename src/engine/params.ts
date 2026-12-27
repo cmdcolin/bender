@@ -609,6 +609,7 @@ export const PARAM_DEFS = [
   ['fmBlockShort', 'step'],
   ['fmKeyLoop', 'slew'],
   ['fmEnvChain', 'slew'],
+  ['fmWaveRam', 'slew'],
 
   ['pcmLevel', 'slew'],
   ['pcmMute', 'ramp'],

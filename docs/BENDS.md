@@ -430,6 +430,10 @@ write touches that register again.
     drums, one voice left for the tune. The tom is a bare sine. The cymbal is
     phase bits gated together, some off the hi-hat channel's phase generator, so
     whatever retunes the hat retunes the cymbal.
+- **Drums in the wave table:** the sine ROM's socket holds a RAM, with its write
+  strobe on Clatter's trigger line. Each hit writes its first 21 ms over the
+  sine, so every note plays with that drum as its wave, and the cells leak back
+  over 0.04 to 1 second. Clatter has to be up and playing.
 - **Vibrato:** the flag bits that wire an operator to the die's single LFO,
   tremolo at the top bit and vibrato below it. The button takes a patch write to
   apply, so a fault can leave it down with nothing wobbling. Tremolo is hard to

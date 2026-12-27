@@ -897,6 +897,14 @@ export const CUTS: CutDef[] = [
   {
     group: 'Glint',
     part: DIE,
+    name: 'every hit becomes the wave',
+    blurb:
+      'The sine table is a RAM that the drum machine’s trigger line writes. While Clatter plays, each hit loads itself in as the wave, so the tune plays on a kick or a snare, and it heals back to a sine',
+    patch: { fmWaveRam: 0.4 },
+  },
+  {
+    group: 'Glint',
+    part: DIE,
     name: 'every chord on its difference tones',
     blurb:
       'The output latch is clocked off the first channel’s carrier, so the chip’s output updates once per cycle of that voice. The other notes alias against it, and every chord folds down into a growl under 120 Hz',

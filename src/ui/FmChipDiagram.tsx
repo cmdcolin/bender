@@ -58,6 +58,7 @@ const DIE = [
   'fmPitchWire',
   'fmSign',
   'fmGroundLoop',
+  'fmWaveRam',
   'fmLatch',
   'fmBlockShort',
   'fmKeyLoop',

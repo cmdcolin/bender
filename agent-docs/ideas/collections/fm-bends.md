@@ -725,3 +725,22 @@ octave into the level, so a fault on the frequency's top bits moves pitch,
 whether the note happens _and_ how loud it is — three things off one wire.
 `pnpm faults fm` will find the good ones; some of them probably deserve names in
 the cuts row.
+
+## Drums in the wave table (built)
+
+`fmWaveRam`, in `src/dsp/waveRam.ts`. Glint's stem on the stock board with the
+rock kit, against the same stem unbent; brightness is the rms frequency.
+
+| knob | change | level   | brightness     |
+| ---- | ------ | ------- | -------------- |
+| 0.1  | 0.79   | −1.0 dB | 1369 → 3413 Hz |
+| 0.4  | 1.05   | −3.3 dB | 1369 → 5917 Hz |
+| 0.7  | 1.17   | −3.7 dB | 1369 → 7481 Hz |
+| 1    | 1.21   | −2.7 dB | 1369 → 7498 Hz |
+
+- The write follows the drum's own peak, so Clatter at 0.1 bends the chip as far
+  as Clatter at 0.7. With Clatter at 0 nothing is written.
+- Named cut: `every hit becomes the wave`. It has no bay lane yet.
+- The kit's step word on Glint's registers was tried in the same round: two
+  different beats measured the same, 959 and 957 Hz.
+- Nobody has listened to it.

@@ -356,6 +356,7 @@ export const BEND_ENDS: Partial<
   glitchDamage: [null, -2],
   glitchSpindle: [0, 0],
   glitchSmear: [-0.5, -0.5],
+  fmWaveRam: [-0.5, -2.5],
 }
 
 /** How much louder the board gets when a key brings a silent stage up. */
