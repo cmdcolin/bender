@@ -3,8 +3,8 @@
 # What is in the box
 
 A virtual toy keyboard and drum machine on a supply rail you can ruin. It has
-925 knobs and switches in 43 groups, eleven bends for six slots, 18 ROM tunes,
-220 presets, 26 stage settings and 148 named cuts. The generator reads
+926 knobs and switches in 43 groups, eleven bends for six slots, 18 ROM tunes,
+220 presets, 26 stage settings and 150 named cuts. The generator reads
 everything below from the control tables, so the list stays in step with the
 instrument.
 
@@ -85,7 +85,7 @@ control, so you can check whether something exists and what it is called.
 
 A **†** marks a shy control: one a roll brings on rarely and low, so no single
 effect buries the board. Your hand can still set it anywhere, and a preset that
-names it still sets it. 145 controls are shy, mostly the ones that act on the
+names it still sets it. 146 controls are shy, mostly the ones that act on the
 whole board.
 
 ## Sources
@@ -1714,29 +1714,40 @@ tail like tape speed. Refresh fail leaks bits out of the memory, a short word
 turns each tail into hash, and a fault on the address bus pulls audio from
 seconds ago into the room. Freeze holds the tank indefinitely.
 
-<details>
-<summary>18 controls</summary>
+Named cuts, one press each under _shared RAM_, as in the panel. A press puts the
+fault on, and the rows under it show the controls it set:
 
-| control        | range                                                                        | what it does                                                                                                             |
-| -------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| Decay          | 0 to 1.1, normal 0 to 0.98                                                   | How much of the tank goes round again                                                                                    |
-| Size           | 0.05× to 2.9×                                                                | Scales every delay in the program                                                                                        |
-| Pre-delay      | 0 to 500 ms                                                                  | The gap before the room answers, counted in the unit’s own clock ticks, so a slow clock lengthens it                     |
-| Damping        | 0 to 0.95                                                                    | A low-pass inside the tank, so the top end dies first and each lap comes back darker                                     |
-| Wander         | off to full                                                                  | Two slow sines swing a read tap in each half of the tank, so the tail detunes against itself and never settles on a ring |
-| Clock          | 0.1× to 1.5×                                                                 | The sample clock, 29.8 kHz at 1×                                                                                         |
-| Supply drag    | off to full                                                                  | Runs the clock off the board’s sagging supply, so a starve or a brownout slows the clock and drags the tail’s pitch down |
-| Word           | 4 to 16 bits                                                                 | How many bits of each memory word the unit keeps, 12 as shipped                                                          |
-| Refresh fail   | off to full                                                                  | The memory chips lose charge between refreshes, and bits leak out of words at random                                     |
-| Address line † | 17 of them, off through A15                                                  | Which of the sixteen address wires to the memory the fault is on                                                         |
-| Address fault  | cut, to ground, to +V, bridged, one hole along, reversed, bounce, probe drag | What happened to the address wire                                                                                        |
-| Data line †    | 17 of them, off through D15                                                  | Which of the sixteen data wires from the memory the fault is on, D15 the sign                                            |
-| Data fault     | cut, to ground, to +V, bridged, one hole along, reversed, bounce, probe drag | What happened to the data wire                                                                                           |
-| Cut depth      | off to full                                                                  | How far through the trace the cut went, on either wire                                                                   |
-| Freeze         | off or hold                                                                  | Shuts the input and holds the tank at full decay with no damping, so the room keeps whatever it held                     |
-| Bypass         | on or bypassed                                                               | Takes Rack verb out of the path and leaves its knobs where you set them, so switching it back on brings the same sound   |
-| Mix            | off to full                                                                  | Dry/wet                                                                                                                  |
-| Patched into   | master, or any set of the 14 lines, Mic through Prattle                      | The machines and the mic Rack verb runs on                                                                               |
+- **writes Howler’s tune**: The reverb’s tail lands in Howler’s melody memory
+  every two seconds, so Howler plays the shape of its own echo, and the echo of
+  that writes the next riff
+- **writes Growler’s bass line**: The reverb’s tail lands in Growler’s melody
+  memory every two seconds, so the bass line becomes the shape of the room it is
+  played in
+
+<details>
+<summary>19 controls</summary>
+
+| control              | range                                                                        | what it does                                                                                                             |
+| -------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Decay                | 0 to 1.1, normal 0 to 0.98                                                   | How much of the tank goes round again                                                                                    |
+| Size                 | 0.05× to 2.9×                                                                | Scales every delay in the program                                                                                        |
+| Pre-delay            | 0 to 500 ms                                                                  | The gap before the room answers, counted in the unit’s own clock ticks, so a slow clock lengthens it                     |
+| Damping              | 0 to 0.95                                                                    | A low-pass inside the tank, so the top end dies first and each lap comes back darker                                     |
+| Wander               | off to full                                                                  | Two slow sines swing a read tap in each half of the tank, so the tail detunes against itself and never settles on a ring |
+| Clock                | 0.1× to 1.5×                                                                 | The sample clock, 29.8 kHz at 1×                                                                                         |
+| Supply drag          | off to full                                                                  | Runs the clock off the board’s sagging supply, so a starve or a brownout slows the clock and drags the tail’s pitch down |
+| Word                 | 4 to 16 bits                                                                 | How many bits of each memory word the unit keeps, 12 as shipped                                                          |
+| Refresh fail         | off to full                                                                  | The memory chips lose charge between refreshes, and bits leak out of words at random                                     |
+| Address line †       | 17 of them, off through A15                                                  | Which of the sixteen address wires to the memory the fault is on                                                         |
+| Address fault        | cut, to ground, to +V, bridged, one hole along, reversed, bounce, probe drag | What happened to the address wire                                                                                        |
+| Data line †          | 17 of them, off through D15                                                  | Which of the sixteen data wires from the memory the fault is on, D15 the sign                                            |
+| Data fault           | cut, to ground, to +V, bridged, one hole along, reversed, bounce, probe drag | What happened to the data wire                                                                                           |
+| Cut depth            | off to full                                                                  | How far through the trace the cut went, on either wire                                                                   |
+| Freeze               | off or hold                                                                  | Shuts the input and holds the tank at full decay with no damping, so the room keeps whatever it held                     |
+| Writes the tune of † | off, Growler, Howler                                                         | The reverb and a melody memory share one RAM, and its chip-select is dead                                                |
+| Bypass               | on or bypassed                                                               | Takes Rack verb out of the path and leaves its knobs where you set them, so switching it back on brings the same sound   |
+| Mix                  | off to full                                                                  | Dry/wet                                                                                                                  |
+| Patched into         | master, or any set of the 14 lines, Mic through Prattle                      | The machines and the mic Rack verb runs on                                                                               |
 
 </details>
 

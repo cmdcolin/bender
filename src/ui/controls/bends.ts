@@ -1662,6 +1662,18 @@ export const BEND_GROUPS: Group[] = [
         help: 'Shuts the input and holds the tank at full decay with no damping, so the room keeps whatever it held. Refresh fail, the word length and the knives keep working on it.',
       },
       {
+        key: 'rackTune',
+        part: 'shared RAM',
+        label: 'Writes the tune of',
+        min: 0,
+        max: 2,
+        step: 1,
+        unit: '',
+        choices: ['off', 'Growler', 'Howler'],
+        shy: true,
+        help: 'The reverb and a melody memory share one RAM, and its chip-select is dead. Each time the tail goes round the RAM, about every two seconds, it writes four milliseconds of itself over the tune: a loud tail writes wide leaps, a dying one settles onto a note. The new riff feeds the reverb, which writes the next. Slow the reverb’s clock and each riff plays longer. That synth’s melody memory has to be on and playing. Off, your own notes come back.',
+      },
+      {
         key: 'rackMute',
         label: 'Bypass',
         min: 0,

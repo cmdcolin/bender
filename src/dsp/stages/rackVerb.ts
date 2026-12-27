@@ -1,4 +1,5 @@
 import { IDX } from '../../engine/params.ts'
+import { TUNE_STEPS } from '../../tune.ts'
 import { Bus, FAULT } from '../bus.ts'
 import { DEST } from '../modbus.ts'
 import { BiquadState, lowpass, type Biquad } from '../util/biquad.ts'
@@ -7,6 +8,7 @@ import { octaves } from '../util/pitch.ts'
 import { mulberry32, type Rng } from '../util/rng.ts'
 import { flushDenormal } from '../util/softclip.ts'
 
+import type { MelodyMemory } from '../melodyMemory.ts'
 import type { Ctx, Stage, StereoBlock } from '../stage.ts'
 
 export const RACK_BASE_HZ = 29761
@@ -25,6 +27,14 @@ const EXCURSION = 48
 const WANDER_HZ = [0.7, 0.93] as const
 const LEAK_RATE = 0.08
 const SPARE = 64
+
+// A note memory sharing the RAM takes its step number off the address lines
+// from A2 up, so its line is four milliseconds of the tail. Off A0 the riffs
+// were flat runs, and off A4 they leapt at random.
+const TUNE_EVERY = 4
+const TUNE_SPAN = TUNE_STEPS * TUNE_EVERY
+/** A word nearer the middle than this is an empty tank, which writes nothing. */
+const TUNE_FLOOR = 48
 
 const PRE = 0
 const IN = [1, 2, 3, 4] as const
@@ -133,6 +143,10 @@ export class RackVerb implements Stage {
   private cut = 0
   private keep = 0xffff
   private readonly seed: number
+  /** The note memories a dead chip-select can leave on this RAM's buses, in
+      the order the control lists them. */
+  tunes: readonly MelodyMemory[] = []
+  private tune: MelodyMemory | undefined
 
   constructor(sr: number, seed = 0x5eb) {
     this.seed = seed
@@ -169,6 +183,11 @@ export class RackVerb implements Stage {
       Math.round(p[IDX.rackDataFault]!),
     )
     this.cut = p[IDX.rackBusCut]!
+    this.share(
+      p[IDX.rackMute]! > 0.5
+        ? undefined
+        : this.tunes[Math.round(p[IDX.rackTune]!) - 1],
+    )
     const excursion = this.layout(
       p[IDX.rackSize]!,
       p[IDX.rackPre]!,
@@ -200,6 +219,22 @@ export class RackVerb implements Stage {
       io.l[i] = l * (1 - mix) + wl * mix
       io.r[i] = r * (1 - mix) + wr * mix
     }
+  }
+
+  // The word's top six wires are the note, and the next two its accent and
+  // slide.
+  private scribble(tune: MelodyMemory, step: number, word: number) {
+    if (Math.abs(word - MID) < TUNE_FLOOR) return
+    const byte = word >> 8
+    tune.scribble(step, (byte >> 2) | ((byte & 3) << 6))
+  }
+
+  // Off the bus, the memory gets back what it held before.
+  private share(tune: MelodyMemory | undefined) {
+    if (tune === this.tune) return
+    this.tune?.takeBack()
+    tune?.lend()
+    this.tune = tune
   }
 
   private layout(size: number, preMs: number, excursion: number) {
@@ -259,7 +294,9 @@ export class RackVerb implements Stage {
     this.dampR = flushDenormal(tr + damp * (this.dampR - tr))
     tl = this.allpass(L_AP2, this.dampL * decay, g2)
     tr = this.allpass(R_AP2, this.dampR * decay, g2)
-    this.write(L_D2, tl)
+    const a2 = this.write(L_D2, tl)
+    if (this.tune && a2 < TUNE_SPAN && a2 % TUNE_EVERY === 0)
+      this.scribble(this.tune, a2 / TUNE_EVERY, this.mem[a2]!)
     this.write(R_D2, tr)
     this.tailL = this.read(L_D2, this.len[L_D2]!)
     this.tailR = this.read(R_D2, this.len[R_D2]!)
@@ -312,7 +349,9 @@ export class RackVerb implements Stage {
 
   private write(line: number, v: number) {
     const word = Math.min(Math.max(Math.round(v * MID) + MID, 0), 0xffff)
-    this.mem[this.at(line, 0)] = word & this.keep
+    const at = this.at(line, 0)
+    this.mem[at] = word & this.keep
+    return at
   }
 
   private rot(bits: number) {
@@ -322,10 +361,12 @@ export class RackVerb implements Stage {
   }
 
   sleep(p: Float32Array) {
+    this.share(undefined)
     if (Math.round(p[IDX.rackFreeze]!) !== 1) this.panic()
   }
 
   panic() {
+    this.share(undefined)
     this.mem.fill(MID)
     this.addr.reset()
     this.data.reset()

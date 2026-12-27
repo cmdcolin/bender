@@ -140,6 +140,8 @@ export class MelodyMemory {
   private readonly seen = new Float32Array(TUNE_STEPS).fill(Number.NaN)
   private readonly seenFlags = new Float32Array(4).fill(Number.NaN)
   private restoring = false
+  private readonly keptNotes = new Float32Array(TUNE_STEPS)
+  private readonly keptFlags = new Uint8Array(TUNE_STEPS)
 
   private addrLine = -1
   private addrFault = 0
@@ -200,6 +202,24 @@ export class MelodyMemory {
     this.restoring = true
   }
 
+  /** Puts the RAM on somebody else's bus as well, keeping what is in it. */
+  lend() {
+    this.keptNotes.set(this.notes)
+    this.keptFlags.set(this.flags)
+  }
+
+  /** Off that bus again, with what was in it before, rot and all, and any step
+      written on the panel since. */
+  takeBack() {
+    this.notes.set(this.keptNotes)
+    this.flags.set(this.keptFlags)
+  }
+
+  /** A word off that bus into one cell. */
+  scribble(addr: number, word: number) {
+    this.store(addr, word)
+  }
+
   private written(s: number) {
     const bit = 1 << (15 - (s & 15))
     const half = s < 16 ? 0 : 1
@@ -221,8 +241,8 @@ export class MelodyMemory {
       const v = p[k.step0 + s]!
       if (this.restoring || v !== this.seen[s]) {
         this.seen[s] = v
-        this.notes[s] = v
-        this.flags[s] = this.written(s)
+        this.keptNotes[s] = this.notes[s] = v
+        this.keptFlags[s] = this.flags[s] = this.written(s)
       }
     }
     this.restoring = false
@@ -240,6 +260,9 @@ export class MelodyMemory {
         if (fresh || on !== ((was & bit) !== 0)) {
           const s = base + b
           this.flags[s] = on ? this.flags[s]! | flag : this.flags[s]! & ~flag
+          this.keptFlags[s] = on
+            ? this.keptFlags[s]! | flag
+            : this.keptFlags[s]! & ~flag
         }
       }
     }

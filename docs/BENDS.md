@@ -1474,6 +1474,11 @@ filters either side of the converters.
 - **Freeze** shuts the input and holds the tank at full decay. Refresh fail, the
   word length and the knives keep working on what it holds.
 - The patch bay's **rack clock** and **rack decay** lanes ride Clock and Decay.
+- **Writes the tune of:** the reverb and Growler's or Howler's melody memory sit
+  on one RAM with a dead chip-select. Each time the tail goes round, about every
+  two seconds, it writes itself over the tune, and the new riff feeds the
+  reverb. A loud tail writes wide leaps and a dying one settles onto a note. The
+  synth's memory has to be on and playing; off, your own notes come back.
 
 ## The radio
 

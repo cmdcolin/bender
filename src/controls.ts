@@ -1120,6 +1120,7 @@ export const DEFAULT_CONTROLS = {
   rackDataFault: 0,
   rackBusCut: 1,
   rackFreeze: 0,
+  rackTune: 0,
   rackMix: 0,
   rackMute: 0,
 

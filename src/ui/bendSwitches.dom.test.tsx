@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -89,10 +90,12 @@ test('a switch you turned off stays under the pointer until the row folds', () =
 test('a switch pressed during a morph leaves it travelling, and off is as it lands', async () => {
   const key = () => bends('plinky').getByRole('button', { name: 'notes sink' })
   const target = { ...DEFAULT_CONTROLS, chipLfsr: 1, chipDrift: 0.5 }
-  engine.morphTo(target, 0.2)
+  engine.morphTo(target, 1)
   await waitFor(() => expect(engine.morphProgress.get()).not.toBeNull())
   fireEvent.click(key())
-  await waitFor(() => expect(engine.morphProgress.get()).toBeNull())
+  await waitFor(() => expect(engine.morphProgress.get()).toBeNull(), {
+    timeout: 4000,
+  })
   expect(engine.controls.get()).toEqual({ ...target, chipDivLeak: 1 })
   fireEvent.click(key())
   expect(engine.controls.get()).toEqual(target)
@@ -119,4 +122,13 @@ test('undo and redo carry what a switch remembers along with the board', () => {
   expect(engine.controls.get().chipLfsr).toBe(1)
   press(sinks)
   expect(engine.controls.get()).toMatchObject({ chipLfsr: 0.2, chipMute: 1 })
+})
+
+test('a switch that is on stays in reach when what it bends goes quiet', () => {
+  act(() => engine.patch({ leadSeqOn: 1, leadLevel: 0.6 }))
+  const name = 'writes Howler’s tune'
+  fireEvent.click(bends('whole mix').getByRole('button', { name }))
+  act(() => engine.patch({ leadSeqOn: 0 }))
+  fireEvent.click(bends('whole mix').getByRole('button', { name }))
+  expect(engine.controls.get().rackTune).toBe(0)
 })

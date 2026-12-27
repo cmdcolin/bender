@@ -13,10 +13,11 @@ import {
   BENDS,
   choiceValue,
   GROUPS,
+  sliderFor,
 } from './controls/index.ts'
 import { MEMORY_FAULTS } from './controls/monoCard.ts'
-import { CUTS } from './presets/cuts.ts'
-import { muteOf } from './stageLevels.ts'
+import { CUTS, type CutDef } from './presets/cuts.ts'
+import { levelOf, muteOf } from './stageLevels.ts'
 
 /** A bend on a toggle switch, the way a bent toy has them drilled into its
     case. It writes only its own wires, so switches on one machine stack, and
@@ -124,27 +125,41 @@ const pins = (stage: string, list: Pin[]): BendSwitch[] =>
     patch,
   }))
 
-const CARD_MEMORY: Partial<Record<string, ControlKey>> = {
-  Growler: 'monoSeqOn',
-  Howler: 'leadSeqOn',
+const playsMemory = (on: ControlKey) => (c: Controls) => c[on] === 1
+const audibleMachine = (c: Controls, stage: string) => {
+  const level = levelOf(stage)
+  const mute = muteOf(stage)
+  return !!level && c[level] > 0 && !(mute && c[mute] > 0.5)
+}
+/** The machine Growler's memory plays, by its Plays on choice. */
+const bassPlays = (c: Controls) =>
+  sliderFor('monoSeqTo').choices![Math.round(c.monoSeqTo)]!
+
+/** What a cut needs on the board to be heard, where that can be read off it. */
+function reachOf({ group, part, patch }: CutDef): BendSwitch['reaches'] {
+  if (part === MEMORY_FAULTS)
+    return playsMemory(group === 'Howler' ? 'leadSeqOn' : 'monoSeqOn')
+  if (patch.rackTune === choiceValue('rackTune', 'Howler'))
+    return c => c.leadSeqOn === 1 && audibleMachine(c, 'Howler')
+  if (patch.rackTune !== undefined)
+    return c => c.monoSeqOn === 1 && audibleMachine(c, bassPlays(c))
+  if (patch.fmWaveRam !== undefined) return c => audibleMachine(c, 'Clatter')
+  return undefined
 }
 
 export const BEND_SWITCHES: readonly BendSwitch[] = [
   ...pins('Plinky', PLINKY_PINS),
   ...pins('Growler', cardPins('Growler')),
   ...pins('Howler', cardPins('Howler')),
-  ...CUTS.map(({ group, part, name, blurb, patch }) => {
-    const memory = part === MEMORY_FAULTS ? CARD_MEMORY[group] : undefined
+  ...CUTS.map(cut => {
+    const reaches = reachOf(cut)
     return {
-      id: `${group}: ${name}`,
-      stage: group,
-      name,
-      blurb,
-      patch,
-      ...(memory && { reaches: (c: Controls) => c[memory] === 1 }),
-      ...('fmWaveRam' in patch && {
-        reaches: (c: Controls) => c.drumLevel > 0 && c.drumMute < 0.5,
-      }),
+      id: `${cut.group}: ${cut.name}`,
+      stage: cut.group,
+      name: cut.name,
+      blurb: cut.blurb,
+      patch: cut.patch,
+      ...(reaches && { reaches }),
     }
   }),
 ]
@@ -187,6 +202,7 @@ const FRONT: Record<string, readonly string[]> = {
   Codec: ['endless climb'],
   'Glitch buffer': ['slivers in the wrong order', 'shredded'],
   Radio: ['whistling drums'],
+  'Rack verb': ['writes Howler’s tune', 'writes Growler’s bass line'],
 }
 const FRONT_COUNT = 4
 

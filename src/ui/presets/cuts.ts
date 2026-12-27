@@ -40,6 +40,7 @@ const SPEAKER = 'the speaker'
 const CLOUD = 'the cloud'
 const PLAYER = 'the player'
 const RIVAL = 'the second station'
+const SHARED = 'shared RAM'
 
 const pick = choiceValue
 
@@ -1314,6 +1315,22 @@ export const CUTS: CutDef[] = [
       radioPower: -2,
       radioGap: 2500,
     },
+  },
+  {
+    group: 'Rack verb',
+    part: SHARED,
+    name: 'writes Howler’s tune',
+    blurb:
+      'The reverb’s tail lands in Howler’s melody memory every two seconds, so Howler plays the shape of its own echo, and the echo of that writes the next riff',
+    patch: { rackTune: pick('rackTune', 'Howler') },
+  },
+  {
+    group: 'Rack verb',
+    part: SHARED,
+    name: 'writes Growler’s bass line',
+    blurb:
+      'The reverb’s tail lands in Growler’s melody memory every two seconds, so the bass line becomes the shape of the room it is played in',
+    patch: { rackTune: pick('rackTune', 'Growler') },
   },
   ...memoryCuts('Growler'),
   ...memoryCuts('Howler'),

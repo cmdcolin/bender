@@ -18,6 +18,8 @@ import { useBoardValue } from './ControlsContext.ts'
 import { ShuffleMark } from './ShuffleMark.tsx'
 import { Tip } from './Tip.tsx'
 
+import type { Controls } from '../controls.ts'
+
 /** The machines making a sound now, off the meters. */
 const heardNow = () => {
   const lit = engine.sounding.get()
@@ -42,6 +44,10 @@ function Switch({ bend, onPress }: { bend: BendSwitch; onPress: () => void }) {
   )
 }
 
+// One that is on shows whatever it reaches, so there is a way to take it off.
+const shows = (s: BendSwitch, c: Controls) =>
+  !s.reaches || s.reaches(c) || isOn(s, c)
+
 function Row({ label, stages }: { label: string; stages: readonly string[] }) {
   const [open, setOpen] = useState(false)
   // Pressed ones stay out once they are off, until the row folds, so the button
@@ -52,16 +58,13 @@ function Row({ label, stages }: { label: string; stages: readonly string[] }) {
   const shown = useBoardValue(c =>
     all
       .flatMap((s, i) =>
-        (!s.reaches || s.reaches(c)) &&
-        (open || i < front || pressed.has(s.id) || isOn(s, c))
+        shows(s, c) && (open || i < front || pressed.has(s.id) || isOn(s, c))
           ? [i]
           : [],
       )
       .join(','),
   )
-  const reached = useBoardValue(
-    c => all.filter(s => !s.reaches || s.reaches(c)).length,
-  )
+  const reached = useBoardValue(c => all.filter(s => shows(s, c)).length)
   if (reached === 0) return null
   const list = shown.split(',').map(i => all[Number(i)]!)
   return (

@@ -180,6 +180,19 @@ test('memory faults show on a mono synth only while its memory plays', () => {
   expect(named('Growler: folds up').reaches).toBeUndefined()
 })
 
+test('the reverb writes a tune only where one is heard', () => {
+  const s = named('Rack verb: writes Howler’s tune')
+  expect(s.reaches!(starter())).toBe(false)
+  const lead = { ...starter(), leadSeqOn: 1, leadLevel: 0.6 }
+  expect(s.reaches!(lead)).toBe(true)
+  expect(s.reaches!({ ...lead, leadMute: 1 })).toBe(false)
+  const bass = named('Rack verb: writes Growler’s bass line').reaches!
+  expect(bass(lead)).toBe(false)
+  const onGlint = { ...starter(), monoSeqOn: 1, monoSeqTo: 1, monoLevel: 0 }
+  expect(bass(onGlint)).toBe(true)
+  expect(bass({ ...onGlint, fmLevel: 0 })).toBe(false)
+})
+
 test('the drums in Glint’s wave table need the drums', () => {
   const wave = named('Glint: every hit becomes the wave')
   expect(wave.reaches!(starter())).toBe(true)
@@ -195,7 +208,7 @@ test('the switches up front all exist, and the rest follow', () => {
       BEND_SWITCHES.filter(s => s.stage === stage).length,
     )
   }
-  expect(switchesFor(MIX_STAGES).front).toBe(7)
+  expect(switchesFor(MIX_STAGES).front).toBe(9)
 })
 
 test('throw three puts on three bends that can be heard, and all off clears them', () => {

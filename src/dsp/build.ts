@@ -132,6 +132,8 @@ export function buildBender(sr: number, seed = 1): BuiltChain {
   const ring = new RingMod(sr, seed ^ 0xc409)
   const crusher = new Crusher(sr, next())
   const glitchBuf = new GlitchBuf(sr, next())
+  const rackVerb = new RackVerb(sr, seed ^ 0x5eb)
+  rackVerb.tunes = [melody, leadMelody]
   chain.bendById = [
     undefined,
     ring,
@@ -143,7 +145,7 @@ export function buildBender(sr: number, seed = 1): BuiltChain {
     new Shifter(sr),
     new Octave(sr),
     new Codec(sr, seed ^ 0xc0dec),
-    new RackVerb(sr, seed ^ 0x5eb),
+    rackVerb,
     new Radio(sr, seed ^ 0x4ad10),
   ]
   chain.pedals = [

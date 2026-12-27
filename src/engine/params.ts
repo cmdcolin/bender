@@ -1090,6 +1090,7 @@ export const PARAM_DEFS = [
   ['rackDataFault', 'step'],
   ['rackBusCut', 'slew'],
   ['rackFreeze', 'step'],
+  ['rackTune', 'step'],
   ['rackMix', 'slew'],
   ['rackMute', 'ramp'],
 
