@@ -826,6 +826,10 @@ export const PARAM_DEFS = [
   ['oscXmod', 'slew'],
   ['oscShape', 'step'],
   ['oscStarve', 'slew'],
+  ['oscChase', 'step'],
+  ['oscChaseOn', 'step'],
+  ['oscChaseDry', 'slew'],
+  ['oscChaseIdle', 'step'],
 
   ['noiseLevel', 'slew'],
   ['noiseColor', 'slew'],

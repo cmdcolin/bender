@@ -850,6 +850,10 @@ export const DEFAULT_CONTROLS = {
   oscXmod: 0,
   oscShape: 0,
   oscStarve: 0,
+  oscChase: 0,
+  oscChaseOn: 3,
+  oscChaseDry: 0.15,
+  oscChaseIdle: 0,
 
   noiseLevel: 0,
   noiseColor: 0,

@@ -180,6 +180,26 @@ test('memory faults show on a mono synth only while its memory plays', () => {
   expect(named('Growler: folds up').reaches).toBeUndefined()
 })
 
+test('a machine hunted by the oscillator brings it up, and sends it away', () => {
+  const c = starter()
+  const a = named('Plinky: hunted')
+  const b = named('Glint: hunted')
+  const on = flipOn(c, a)
+  expect(on.oscLevel).toBeGreaterThan(0)
+  const over = flipOn(on, b)
+  expect(switchedOn(over).map(s => s.id)).toEqual([b.id])
+  expect(moved(flipOff(over, b), c)).toEqual([])
+  expect(named('Howler: hunted').reaches!(c)).toBe(false)
+})
+
+test('a hunt that came in on a link leaves no oscillator droning', () => {
+  const s = named('Plinky: hunted')
+  const linked = { ...starter(), ...s.patch, oscLevel: 0.35 }
+  expect(flipOff(linked, s).oscLevel).toBe(0)
+  const mine = { ...starter(), oscLevel: 0.35 }
+  expect(moved(flipOff(flipOn(mine, s), s), mine)).toEqual([])
+})
+
 test('the reverb writes a tune only where one is heard', () => {
   const s = named('Rack verb: writes Howler’s tune')
   expect(s.reaches!(starter())).toBe(false)
@@ -243,9 +263,7 @@ test('throw three finds three that fit when every slot is busy', () => {
 })
 
 // The cuts have the same test beside them.
-const PINS = BEND_SWITCHES.filter(
-  s => !CUTS.some(cut => cut.group === s.stage && cut.name === s.name),
-)
+const PINS = BEND_SWITCHES.filter(s => !CUTS.some(cut => cut.patch === s.patch))
 test.each(PINS.map(s => [s.id, s] as const))('you can hear %s', (_id, s) => {
   const quiet = { chipLevel: 0, drumLevel: 0, fmLevel: 0, pcmLevel: 0 }
   const solo: Partial<Controls> =

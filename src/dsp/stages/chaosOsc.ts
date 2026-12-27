@@ -1,6 +1,7 @@
 import { IDX } from '../../engine/params.ts'
 import { MIC, micInto } from '../micJacks.ts'
 import { DEST } from '../modbus.ts'
+import { chasedTap, PitchChaser } from '../pitchChaser.ts'
 import { clamp01 } from '../util/clamp.ts'
 import { Crossings } from '../util/crossings.ts'
 import { octaves, wrap1 } from '../util/pitch.ts'
@@ -61,10 +62,20 @@ export class ChaosOsc implements Stage {
   private stalled = false
   private micEdges = new Crossings()
 
+  /** What A last ran at, which is what the loop's counter counts. */
+  private ran = 0
+  private readonly chaser: PitchChaser
+
   private readonly sr: number
 
   constructor(sr: number) {
     this.sr = sr
+    this.chaser = new PitchChaser(sr)
+  }
+
+  cords(p: Float32Array) {
+    const tap = p[IDX.oscLevel]! > 0 ? chasedTap(p[IDX.oscChase]!) : -1
+    return tap >= 0 ? 1 << tap : 0
   }
 
   // Also runs while the feedback bus is patched into the FM input, so the
@@ -85,6 +96,13 @@ export class ChaosOsc implements Stage {
     const micFm = micInto(p, ctx, MIC.oscFm)
     const micSync = micInto(p, ctx, MIC.oscSync)
     const fbFm = ctx.fbDest === 1
+    const chase = Math.round(p[IDX.oscChase]!)
+    const tap = chasedTap(chase)
+    const prey = chase === 0 ? null : tap >= 0 ? ctx.trig.outs[tap]! : ctx.mic
+    const lands = p[IDX.oscChaseOn]!
+    const dry = p[IDX.oscChaseDry]!
+    const idles = p[IDX.oscChaseIdle]! >= 0.5
+    if (!prey) this.chaser.reset()
 
     for (let i = 0; i < io.n; i++) {
       const starve = modStarve
@@ -93,6 +111,8 @@ export class ChaosOsc implements Stage {
       const pitchF = 0.5 + 0.5 * this.rail
       this.phaseB = wrap1(this.phaseB + (bHz * pitchF) / this.sr)
       const b = shape(this.phaseB, mode)
+
+      if (prey) this.chaser.step(prey[i]!, this.ran, lands, dry)
 
       this.stalled =
         starve > 0 &&
@@ -103,11 +123,13 @@ export class ChaosOsc implements Stage {
         // The wire moves the note; the rail still sags whatever note that is.
         // Four octaves either way, which is the span the ring mod's carrier
         // gets and the same kind of thing to be turning.
-        const base = modHz ? aHz * octaves(modHz[i]! * 4) : aHz
+        const at = prey ? this.chaser.hz : aHz
+        const base = modHz ? at * octaves(modHz[i]! * 4) : at
         let hz = base * pitchF + xmod * b
         if (micFm) hz += micFm[i]! * 1500
         if (fbFm) hz += ctx.fb[i]! * 1800
         hz = Math.min(Math.max(hz, 0), this.sr * 0.45)
+        this.ran = hz
         this.phaseA = wrap1(this.phaseA + hz / this.sr)
         if (micSync && this.micEdges.rise(micSync[i]!)) this.phaseA = 0
         const amp = clamp01((this.rail - 0.12) / 0.6)
@@ -138,9 +160,15 @@ export class ChaosOsc implements Stage {
       )
 
       out *= level * 0.5
+      if (prey && !idles) out *= this.chaser.open
       io.l[i]! += out
       io.r[i]! += out
     }
+  }
+
+  sleep() {
+    this.ran = 0
+    this.chaser.reset()
   }
 
   panic() {
@@ -148,6 +176,8 @@ export class ChaosOsc implements Stage {
     this.phaseB = 0
     this.rail = 1
     this.stalled = false
+    this.ran = 0
+    this.chaser.reset()
     this.micEdges.reset()
   }
 }

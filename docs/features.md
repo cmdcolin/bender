@@ -3,8 +3,8 @@
 # What is in the box
 
 A virtual toy keyboard and drum machine on a supply rail you can ruin. It has
-936 knobs and switches in 44 groups, twelve bends for six slots, 18 ROM tunes,
-220 presets, 26 stage settings and 155 named cuts. The generator reads
+940 knobs and switches in 44 groups, twelve bends for six slots, 18 ROM tunes,
+220 presets, 26 stage settings and 162 named cuts. The generator reads
 everything below from the control tables, so the list stays in step with the
 instrument.
 
@@ -85,7 +85,7 @@ control, so you can check whether something exists and what it is called.
 
 A **†** marks a shy control: one a roll brings on rarely and low, so no single
 effect buries the board. Your hand can still set it anywhere, and a preset that
-names it still sets it. 146 controls are shy, mostly the ones that act on the
+names it still sets it. 147 controls are shy, mostly the ones that act on the
 whole board.
 
 ## Sources
@@ -1046,17 +1046,37 @@ Two oscillators share one starving supply: B modulates A’s frequency, the outp
 current drains the rail, the rail modulates pitch and amplitude, and the
 stall-and-recover cycle motorboats without any input.
 
-<details>
-<summary>6 controls</summary>
+Named cuts, one press each under _the chase_, as in the panel. A press puts the
+fault on, and the rows under it show the controls it set:
 
-| control   | range                 | what it does                                      |
-| --------- | --------------------- | ------------------------------------------------- |
-| Level     | 0 to 4, normal 0 to 1 | How loud the oscillator pair is in the source mix |
-| Osc A     | 20 Hz to 12 kHz       | The audible oscillator                            |
-| Osc B     | 0.1 Hz to 12 kHz      | The modulator                                     |
-| Cross-mod | 0 Hz to 8 kHz         | How many Hz of deviation B drags A through        |
-| Shape     | square, saw, pulse    | Waveform of both oscillators                      |
-| Starve    | off to full           | Sags the oscillator supply                        |
+- **hunts Plinky**: Every note of the tune gets an oscillator swooping up to it,
+  an octave and a fifth over, and diving in the rests
+- **hunts Clatter**: The oscillator jumps at each drum, catches the kick’s pitch
+  and falls off a cliff until the next hit
+- **hunts Glint**: A chord has no one pitch to catch, so the oscillator tears
+  about between the notes
+- **hunts Parlor**: The oscillator chases the keyboard and overshoots every note
+- **hunts Growler**: The oscillator fights its way up to each bass note and
+  drops out from under it
+- **hunts Howler**: The oscillator stumbles after the lead an octave down
+- **hunts Prattle**: The oscillator tries to say what Prattle says, and gets the
+  tune of it wrong
+
+<details>
+<summary>10 controls</summary>
+
+| control     | range                                                                  | what it does                                                                      |
+| ----------- | ---------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| Level       | 0 to 4, normal 0 to 1                                                  | How loud the oscillator pair is in the source mix                                 |
+| Osc A       | 20 Hz to 12 kHz                                                        | The audible oscillator                                                            |
+| Osc B       | 0.1 Hz to 12 kHz                                                       | The modulator                                                                     |
+| Cross-mod   | 0 Hz to 8 kHz                                                          | How many Hz of deviation B drags A through                                        |
+| Shape       | square, saw, pulse                                                     | Waveform of both oscillators                                                      |
+| Starve      | off to full                                                            | Sags the oscillator supply                                                        |
+| Chases †    | off, Plinky, Clatter, Glint, Parlor, Growler, Howler, Prattle, the mic | Puts Osc A in a loop that hunts another machine’s pitch, in place of its own knob |
+| Lands on    | ÷4, ÷2, ×1, ×2, ×3, ×5, ×7                                             | What it settles on, against the pitch it hunts                                    |
+| Loop cap    | off to full                                                            | The capacitor that steadies the loop, drying out                                  |
+| In the gaps | falls silent or keeps going                                            | What it does when the machine it hunts stops                                      |
 
 </details>
 

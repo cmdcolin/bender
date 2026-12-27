@@ -3,6 +3,7 @@ import {
   type ControlKey,
   type Controls,
 } from '../../controls.ts'
+import { CHASED } from '../../dsp/pitchChaser.ts'
 import { SUPPLY } from '../../dsp/supplies.ts'
 import { type CardSuffix } from '../../monoCard.ts'
 import { bendId, seatFor } from '../bendSlots.ts'
@@ -17,6 +18,7 @@ import {
   TALK_PITCH,
 } from '../controls/prattle.ts'
 import { formatValue } from '../slider-scale.ts'
+import { levelOf } from '../stageLevels.ts'
 
 // A fault on a bus is three controls that only mean anything together — a wire,
 // what happened to it, and how far through the trace the blade went — and most
@@ -42,6 +44,7 @@ const PLAYER = 'the player'
 const RIVAL = 'the second station'
 const SHARED = 'shared RAM'
 const PICTURE = 'the picture'
+const CHASE = 'the chase'
 
 const pick = choiceValue
 
@@ -1318,6 +1321,88 @@ export const CUTS: CutDef[] = [
     },
   },
   {
+    group: 'Chaos osc',
+    part: CHASE,
+    name: 'hunts Plinky',
+    blurb:
+      'Every note of the tune gets an oscillator swooping up to it, an octave and a fifth over, and diving in the rests',
+    patch: {
+      oscChase: pick('oscChase', 'Plinky'),
+      oscChaseOn: pick('oscChaseOn', '×3'),
+      oscChaseDry: 0.15,
+    },
+  },
+  {
+    group: 'Chaos osc',
+    part: CHASE,
+    name: 'hunts Clatter',
+    blurb:
+      'The oscillator jumps at each drum, catches the kick’s pitch and falls off a cliff until the next hit',
+    patch: {
+      oscChase: pick('oscChase', 'Clatter'),
+      oscChaseOn: pick('oscChaseOn', '×5'),
+      oscChaseDry: 0.15,
+    },
+  },
+  {
+    group: 'Chaos osc',
+    part: CHASE,
+    name: 'hunts Glint',
+    blurb:
+      'A chord has no one pitch to catch, so the oscillator tears about between the notes',
+    patch: {
+      oscChase: pick('oscChase', 'Glint'),
+      oscChaseOn: pick('oscChaseOn', '×2'),
+      oscChaseDry: 0.3,
+    },
+  },
+  {
+    group: 'Chaos osc',
+    part: CHASE,
+    name: 'hunts Parlor',
+    blurb: 'The oscillator chases the keyboard and overshoots every note',
+    patch: {
+      oscChase: pick('oscChase', 'Parlor'),
+      oscChaseOn: pick('oscChaseOn', '×3'),
+      oscChaseDry: 0.3,
+    },
+  },
+  {
+    group: 'Chaos osc',
+    part: CHASE,
+    name: 'hunts Growler',
+    blurb:
+      'The oscillator fights its way up to each bass note and drops out from under it',
+    patch: {
+      oscChase: pick('oscChase', 'Growler'),
+      oscChaseOn: pick('oscChaseOn', '×2'),
+      oscChaseDry: 0.1,
+    },
+  },
+  {
+    group: 'Chaos osc',
+    part: CHASE,
+    name: 'hunts Howler',
+    blurb: 'The oscillator stumbles after the lead an octave down',
+    patch: {
+      oscChase: pick('oscChase', 'Howler'),
+      oscChaseOn: pick('oscChaseOn', '÷2'),
+      oscChaseDry: 0.15,
+    },
+  },
+  {
+    group: 'Chaos osc',
+    part: CHASE,
+    name: 'hunts Prattle',
+    blurb:
+      'The oscillator tries to say what Prattle says, and gets the tune of it wrong',
+    patch: {
+      oscChase: pick('oscChase', 'Prattle'),
+      oscChaseOn: pick('oscChaseOn', '×2'),
+      oscChaseDry: 0.4,
+    },
+  },
+  {
     group: 'TV',
     part: PICTURE,
     name: 'drums hold a note',
@@ -1494,6 +1579,15 @@ export const cutsFor = (group: string, part: string): CutDef[] =>
 // bend has no level, so its dry/wet comes up instead, and it takes a slot when
 // it has none.
 const AUDIBLE = 0.8
+// The chaos oscillator plays at one level whatever it hunts, and at the others'
+// it was 4 dB over the whole mix.
+const AUDIBLE_OSC = 0.35
+export const audibleLevel = (group: string) =>
+  group === 'Chaos osc' ? AUDIBLE_OSC : AUDIBLE
+
+/** The machine a cut has the oscillator hunt. */
+export const chasedBy = (patch: Partial<Controls>) =>
+  patch.oscChase === undefined ? undefined : CHASED[patch.oscChase - 1]
 
 // One fault rather than two: the heading goes back where it booted and the cut
 // writes its own wires into it, so pressing a second cut is that cut and not
@@ -1504,7 +1598,11 @@ export function applyCut(cut: CutDef, current: Controls): Controls {
   const sliders = groupOf(cut.group).sliders
   const level =
     sliders.find(s => s.role === 'level') ?? sliders.find(s => s.role === 'mix')
-  if (level && next[level.key] === level.min) next[level.key] = AUDIBLE
+  if (level && next[level.key] === level.min)
+    next[level.key] = audibleLevel(cut.group)
+  const chased = chasedBy(cut.patch)
+  const prey = chased && levelOf(chased)
+  if (prey && next[prey] === 0) next[prey] = AUDIBLE
   return bendId(cut.group) > 0 ? { ...next, ...seatFor(next, cut.group) } : next
 }
 

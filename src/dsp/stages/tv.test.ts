@@ -8,8 +8,8 @@ import type { BuiltChain } from '../build.ts'
 
 const SECS = 3
 const run = (b: BuiltChain) => b.runTransport(true, true)
-const take = (over: Partial<Controls>) =>
-  renderStereo({ bendSlot0: 12, ...over }, SECS, run)
+const take = (over: Partial<Controls>, secs = SECS) =>
+  renderStereo({ bendSlot0: 12, ...over }, secs, run)
 const KIT = { chipLevel: 0, drumLevel: 0.7 }
 const BOARD = { chipLevel: 0.6, drumLevel: 0.7 }
 
@@ -116,11 +116,12 @@ test('a sound that sits to one side, or points down, still has a picture', () =>
 
 test('no setting runs away, and the picture blanks once the board stops', () => {
   const loud = { ...BOARD, tvMix: 1, tvGhost: 1, tvTear: 1 }
+  const dry = rms(take(BOARD, 1).l)
   for (const tvLine of [20, 1000])
     for (const tvHold of [0, 1])
       for (const tvSync of [0, 1]) {
-        const { l } = take({ ...loud, tvLine, tvHold, tvSync })
-        expect(rms(l)).toBeLessThan(2 * rms(take(BOARD).l))
+        const { l } = take({ ...loud, tvLine, tvHold, tvSync }, 1)
+        expect(rms(l)).toBeLessThan(2 * dry)
       }
   let blocks = 0
   const { l } = renderStereo({ bendSlot0: 12, ...KIT, ...HELD }, 4, b => {

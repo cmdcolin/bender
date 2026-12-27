@@ -1216,6 +1216,28 @@ appears once the kit is sampled.
   audible.
 - **Cut depth:** shared with the pattern bus.
 
+## The oscillator's loop
+
+**Chases**, on Chaos osc, puts Osc A in a phase-locked loop with another
+machine. A comparator squares the machine up, a detector says whether the
+oscillator is early or late, and a capacitor turns that into its pitch. It works
+with the machine muted, but not with its level at zero.
+
+- A single line it catches: it swoops into each note, overshoots and settles.
+- A chord has no one pitch, so it scrambles between the notes.
+- In a rest the detector only ever says early, so it dives. **In the gaps**
+  picks whether it fades out on the way down or sits at the bottom and clicks.
+- **Lands on** is the counter in the loop: ×3 settles an octave and a fifth over
+  the note, ÷2 an octave under.
+- **Loop cap** dries the capacitor out. A good one glides in and holds. From
+  about a third up the pitch swings round the note, and at the top it swings two
+  octaves either way.
+- **Cross-mod** and **Starve** push the oscillator off while the loop pulls it
+  back.
+- Each machine's **hunted** switch brings the oscillator in after it.
+
+The constants were set from measurements, and nobody has listened to it.
+
 ## The trigger patch's other faults
 
 See [the trigger patch](features.md#trigger-patch) for wiring.

@@ -16,7 +16,7 @@ import {
   sliderFor,
 } from './controls/index.ts'
 import { MEMORY_FAULTS } from './controls/monoCard.ts'
-import { CUTS, type CutDef } from './presets/cuts.ts'
+import { audibleLevel, chasedBy, CUTS, type CutDef } from './presets/cuts.ts'
 import { levelOf, muteOf } from './stageLevels.ts'
 
 /** A bend on a toggle switch, the way a bent toy has them drilled into its
@@ -28,6 +28,8 @@ export interface BendSwitch {
   name: string
   blurb: string
   patch: Partial<Controls>
+  /** The stage it brings up to be heard, where that is not the one it sits on. */
+  brings?: string
   /** Left off the case while the board has nothing for it to reach. */
   reaches?: (c: Controls) => boolean
 }
@@ -139,6 +141,8 @@ const bassPlays = (c: Controls) =>
 function reachOf({ group, part, patch }: CutDef): BendSwitch['reaches'] {
   if (part === MEMORY_FAULTS)
     return playsMemory(group === 'Howler' ? 'leadSeqOn' : 'monoSeqOn')
+  const chased = chasedBy(patch)
+  if (chased) return c => audibleMachine(c, chased)
   if (patch.rackTune === choiceValue('rackTune', 'Howler'))
     return c => c.leadSeqOn === 1 && audibleMachine(c, 'Howler')
   if (patch.rackTune !== undefined)
@@ -153,10 +157,15 @@ export const BEND_SWITCHES: readonly BendSwitch[] = [
   ...pins('Howler', cardPins('Howler')),
   ...CUTS.map(cut => {
     const reaches = reachOf(cut)
+    // Chaos osc has no case, so the machine it hunts wears the switch.
+    const chased = chasedBy(cut.patch)
+    const stage = chased ?? cut.group
+    const name = chased ? 'hunted' : cut.name
     return {
-      id: `${cut.group}: ${cut.name}`,
-      stage: cut.group,
-      name: cut.name,
+      id: `${stage}: ${name}`,
+      stage,
+      name,
+      ...(chased && { brings: cut.group }),
       blurb: cut.blurb,
       patch: cut.patch,
       ...(reaches && { reaches }),
@@ -172,31 +181,18 @@ export const MIX_STAGES: readonly string[] = BENDS.map(b => b.group).filter(
 // The ones on the case before anyone asks for more: the biggest change to a
 // machine playing alone, in level, brightness or noise, and unlike each other.
 const FRONT: Record<string, readonly string[]> = {
-  Plinky: [
-    'plays itself',
-    'tune in static',
-    'notes sink',
-    'speeds up and dies',
-  ],
-  Clatter: [
-    'folded blat',
-    'the kit mirrored',
-    'inside out every other bar',
-    'kick on every step',
-  ],
+  Plinky: ['hunted', 'plays itself', 'tune in static', 'notes sink'],
+  Clatter: ['hunted', 'folded blat', 'the kit mirrored', 'kick on every step'],
   Glint: [
+    'hunted',
     'every hit becomes the wave',
     'a sine in shreds',
-    'sines folded to grit',
     'drops into the bass',
   ],
-  Parlor: [
-    'folded over',
-    'grains of itself',
-    'the top bit sticks',
-    'the loop goes stale',
-  ],
-  Prattle: ['drone', 'howl', 'whisper', 'stutter'],
+  Parlor: ['hunted', 'folded over', 'grains of itself', 'the top bit sticks'],
+  Prattle: ['hunted', 'drone', 'howl', 'whisper'],
+  Growler: ['hunted', 'folds up', 'tears its own pitch', 'never lets go'],
+  Howler: ['hunted', 'folds up', 'tears its own pitch', 'never lets go'],
   Crusher: ['every word backwards'],
   Clipper: ['pin 7 screams', 'blown cone'],
   Codec: ['endless climb'],
@@ -259,8 +255,6 @@ export const anyOn = (c: Controls) => BEND_SWITCHES.some(s => wired(s, c))
 
 export const switchedOn = (c: Controls) => BEND_SWITCHES.filter(s => isOn(s, c))
 
-const HEARD = 0.8
-
 /** What it takes to hear the stage: a level or a mix off zero, its mute or
     bypass off, and for an effect a place in the chain. */
 function audible(c: Controls, stage: string): Partial<Controls> {
@@ -269,7 +263,10 @@ function audible(c: Controls, stage: string): Partial<Controls> {
   )
   const mute = muteOf(stage)
   return {
-    ...(level && c[level.key] === level.min && { [level.key]: HEARD }),
+    ...(level &&
+      c[level.key] === level.min && {
+        [level.key]: audibleLevel(stage),
+      }),
     ...(mute && { [mute]: 0 }),
     ...(bendId(stage) > 0 && seatFor(c, stage)),
   }
@@ -318,14 +315,25 @@ function without(c: Controls, s: BendSwitch): Controls {
   return back
 }
 
+const broughtUp = (s: BendSwitch) => s.brings ?? s.stage
+
+/** The switches on that keep a stage up. */
 const litOn = (c: Controls, stage: string) =>
-  BEND_SWITCHES.filter(s => s.stage === stage && isOn(s, c))
+  BEND_SWITCHES.filter(s => broughtUp(s) === stage && isOn(s, c))
 
 /** The board with a switch off. The stage goes quiet again with its last
     switch, if a switch is what brought it up. */
 export function flipOff(c: Controls, s: BendSwitch): Controls {
+  const remembered = standing(c, s.id).length > 0
   const next = without(c, s)
-  return litOn(next, s.stage).length > 0 ? next : putBack(next, s.stage)
+  const up = broughtUp(s)
+  if (litOn(next, up).length > 0) return next
+  const back = putBack(next, up)
+  // Off a link or the panel there is nothing remembered, and the stage the bend
+  // brought up would play on by itself.
+  const level = s.brings && levelOf(s.brings)
+  if (level && !remembered && back[level] === audibleLevel(up)) back[level] = 0
+  return back
 }
 
 /** With every slot in the chain busy, the bends on the effect that has to give
@@ -341,14 +349,13 @@ function madeRoom(c: Controls, stage: string): Controls {
 /** The board with a switch on, and off any other that needs the same wire. */
 export function flipOn(c: Controls, s: BendSwitch): Controls {
   const wires = new Set(WIRES.get(s.id)!.map(([k]) => k))
-  const room = madeRoom(c, s.stage)
+  const up = broughtUp(s)
+  const room = madeRoom(c, up)
   // A knob turned on a lit bend puts its light out and leaves its other wires
   // in. They are still this switch's to take back out.
   const left = standing(room, s.id)
   const raisedBefore =
-    left.length > 0 || litOn(room, s.stage).length > 0
-      ? standing(room, s.stage)
-      : []
+    left.length > 0 || litOn(room, up).length > 0 ? standing(room, up) : []
   const clear = BEND_SWITCHES.filter(
     o =>
       o.id !== s.id &&
@@ -357,8 +364,8 @@ export function flipOn(c: Controls, s: BendSwitch): Controls {
   ).reduce(without, room)
   const bent = { ...clear, ...s.patch }
   remember(s.id, clear, bent, left)
-  const heard = { ...bent, ...audible(bent, s.stage) }
-  remember(s.stage, bent, heard, raisedBefore)
+  const heard = { ...bent, ...audible(bent, up) }
+  remember(up, bent, heard, raisedBefore)
   return heard
 }
 

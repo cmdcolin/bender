@@ -16,6 +16,7 @@ import {
 } from '../../drums.ts'
 import { crossNames, FAULT, FAULT_NAMES, lineNames } from '../../dsp/bus.ts'
 import { MIC_DELAY_MAX_S, MIC_DELAY_ON } from '../../dsp/micLine.ts'
+import { CHASE_CHOICES, CHASE_NAMES } from '../../dsp/pitchChaser.ts'
 import { FM_EFFECT_NAMES, FM_SFX_PICKS } from '../../dsp/stages/fmEffects.ts'
 import {
   fallSecs,
@@ -3496,6 +3497,53 @@ export const SOURCE_GROUPS: Group[] = [
         step: 0.01,
         unit: '',
         help: 'Sags the oscillator supply. Loud output drags pitch and amplitude down until it stalls, recovers, and stalls again — motorboating for free.',
+      },
+      {
+        key: 'oscChase',
+        part: 'the chase',
+        label: 'Chases',
+        min: 0,
+        max: CHASE_CHOICES.length - 1,
+        step: 1,
+        unit: '',
+        choices: CHASE_CHOICES,
+        shy: true,
+        help: 'Puts Osc A in a loop that hunts another machine’s pitch, in place of its own knob. It swoops into each note, overshoots and settles. A chord has no one pitch, so it scrambles between them, and when the machine stops it dives. Cross-mod and Starve fight it. The machine needs its level up, and can be muted.',
+      },
+      {
+        key: 'oscChaseOn',
+        part: 'the chase',
+        label: 'Lands on',
+        min: 0,
+        max: CHASE_NAMES.length - 1,
+        step: 1,
+        unit: '',
+        choices: CHASE_NAMES,
+        needs: c => c.oscChase > 0,
+        help: 'What it settles on, against the pitch it hunts: ÷2 is an octave under, ×3 an octave and a fifth over, ×7 a sour note nearly three octaves up. It runs from 7 Hz to 7 kHz, so the far ends of that are out of its reach.',
+      },
+      {
+        key: 'oscChaseDry',
+        part: 'the chase',
+        label: 'Loop cap',
+        min: 0,
+        max: 1,
+        step: 0.01,
+        unit: '',
+        needs: c => c.oscChase > 0,
+        help: 'The capacitor that steadies the loop, drying out. Good, the pitch glides in and wavers a little. From about a third up it starts to swing round the note and never settles, and at the top it swings two octaves either way.',
+      },
+      {
+        key: 'oscChaseIdle',
+        part: 'the chase',
+        label: 'In the gaps',
+        min: 0,
+        max: 1,
+        step: 1,
+        unit: '',
+        choices: ['falls silent', 'keeps going'],
+        needs: c => c.oscChase > 0,
+        help: 'What it does when the machine it hunts stops. It dives either way: falling silent, it fades out on the way down, and otherwise it sits at the bottom and clicks.',
       },
     ],
   },

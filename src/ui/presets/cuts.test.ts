@@ -85,6 +85,15 @@ test('a cut on a silent chip brings it up, and leaves a level you set alone', ()
   expect(applyCut(cut, { ...mine(), fmLevel: 0.2 }).fmLevel).toBe(0.2)
 })
 
+test('a hunt brings up the machine it hunts, and the oscillator under it', () => {
+  const next = applyCut(
+    CUTS.find(c => c.name === 'hunts Howler')!,
+    mine(),
+  )
+  expect(next.leadLevel).toBeGreaterThan(next.oscLevel)
+  expect(next.oscLevel).toBeGreaterThan(0)
+})
+
 test('none takes the fault off and says whether there is one on', () => {
   const cut = CUTS.find(c => c.name === 'half a tune')!
   const wired = applyCut(cut, mine())
