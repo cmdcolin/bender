@@ -11,6 +11,7 @@ import {
   cutStands,
   cutWired,
   partKeys,
+  type CutDef,
 } from './cuts.ts'
 import { mine } from './testBoard.ts'
 import { lead, line } from './write.ts'
@@ -166,16 +167,24 @@ test('sine into noise comes out louder and broader than no fault at all', () => 
   expect(highEnergy(b) / rms(b)).toBeGreaterThan(2 * (highEnergy(a) / rms(a)))
 })
 
+// The reverb's tail reaches a synth's memory about every two seconds, and is only
+// heard there with the synth up, which is when the panel offers the cut.
+const heardOn = (cut: CutDef) =>
+  cut.patch.rackTune === undefined
+    ? { board: busy(), secs: 2 }
+    : { board: { ...busy(), leadLevel: 0.8, monoLevel: 0.8 }, secs: 5 }
+
 // The whole promise of the row: every chip on it is a fault you can hear. A cut
 // that came out the same as no cut is a line of the catalog pointing at a wire
 // this board never drives, which is the failure the row exists to spare you.
 test.each(CUTS.map(c => [`${c.group}: ${c.name}`, c] as const))(
   'you can hear %s',
   (_name, cut) => {
-    const faulted = applyCut(cut, busy())
+    const { board, secs } = heardOn(cut)
+    const faulted = applyCut(cut, board)
     const bare = cutOff(cut.group, cut.part, faulted)
-    const a = render(bare, 2)
-    const b = render(faulted, 2)
+    const a = render(bare, secs)
+    const b = render(faulted, secs)
     const diff = a.map((v, i) => v - b[i]!)
     expect(rms(diff)).toBeGreaterThan(0.1 * rms(a))
   },
