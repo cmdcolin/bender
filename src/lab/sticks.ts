@@ -80,6 +80,42 @@ export const STICKS: readonly Stick[] = [
     across: { name: 'scream', moves: [['chipHardSync', 0, 1, 'early']] },
     up: { name: 'stall', moves: [['chipPump', 0, 0.6]] },
   },
+  {
+    id: 'frozenpitch',
+    stage: 'growler',
+    words: {
+      name: 'Frozen mid-bend',
+      across: ['bends', 'folds up'],
+      up: ['slides', 'freezes'],
+    },
+    // The output drags its own pitch about, and the strobe holds whatever pitch
+    // it had got to. With the loop at nothing the strobe has nothing to catch.
+    across: {
+      name: 'pitch loop',
+      moves: [
+        ['monoLoopPitch', 0.3, 1],
+        ['monoFold', 0, 0.6, 'late'],
+      ],
+    },
+    up: { name: 'strobe', moves: [['monoStrobe', 0, 1]] },
+  },
+  {
+    id: 'fedtoitself',
+    stage: 'growler',
+    words: {
+      name: 'Fed to itself',
+      across: ['smooth', 'gnarls'],
+      up: ['in tune', 'howls'],
+    },
+    across: { name: 'filter loop', moves: [['monoLoopCutoff', 0, 1]] },
+    up: {
+      name: 'howl',
+      moves: [
+        ['monoLoopSync', 0, 0.6],
+        ['monoLoop', 0, 1, 'late'],
+      ],
+    },
+  },
 ]
 
 export const sticksOf = (stage: string): readonly Stick[] =>

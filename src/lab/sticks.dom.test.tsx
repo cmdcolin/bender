@@ -8,7 +8,7 @@ import { groupKeys } from '../ui/controls/index.ts'
 import '../ui/testDom.ts'
 import { toggleCarried } from './carried.ts'
 import { ENTRIES, padAt, padPatch, padsOf } from './entries.ts'
-import { EXPERIMENTS, LAB_BOARD, experimentById } from './experiments.ts'
+import { EXPERIMENTS, LAB_BOARD, experimentById, isOn } from './experiments.ts'
 import { labApi } from './labApi.ts'
 import {
   experimentHash,
@@ -102,6 +102,25 @@ test('a hand on a pad moves its knobs, starts the tune and leaves the others', (
   for (const k of plinky.pad) expect(c[k]).toBe(START[k])
 })
 
+test('a hand on Growler starts the line that plays it, and no other', () => {
+  const [stick] = STICKS.filter(s => s.stage === 'growler')
+  location.hash = experimentHash('growler')
+  openEntry(experimentById('growler'))
+  render(<PlayView />)
+  const press = () =>
+    act(() => {
+      fireEvent.keyDown(padNamed(stick!.words.name), { key: 'ArrowUp' })
+    })
+  engine.setDrumsPlaying(true)
+  press()
+  expect(engine.songPlaying.get()).toBe(true)
+  expect(isOn(experimentById('growler'), engine.controls.get())).toBe(true)
+  engine.setSongPlaying(false)
+  engine.patch({ monoSeqOn: 1, monoSeqSync: 1 })
+  press()
+  expect(engine.songPlaying.get()).toBe(false)
+})
+
 test('a pad that works on held notes swaps the stock tune, and no other', () => {
   const tune = own.needs!.chipTune!
   expect(DEFAULT_CONTROLS.chipTune).not.toBe(tune)
@@ -150,7 +169,7 @@ test('the stock tune taken back after a touch stays, and Reset takes it back too
 test('an arrow along one axis leaves what the other axis moves alone', () => {
   engine.patch({ chipCrosstalk: 1, chipPump: 1 })
   render(<PlayView />)
-  for (const s of STICKS)
+  for (const s of STICKS.filter(x => x.stage === 'plinky'))
     act(() => {
       fireEvent.keyDown(padNamed(s.words.name), { key: 'ArrowRight' })
     })

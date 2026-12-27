@@ -109,6 +109,11 @@ export const EXPERIMENTS: readonly Experiment[] = [
     blurb: 'A mono synth with a resonant filter.',
     level: 'monoLevel',
     pad: ['monoCutoff', 'monoEmph'],
+    words: {
+      name: 'Filter',
+      across: ['dark', 'bright'],
+      up: ['smooth', 'rings'],
+    },
     throws: ['dive', 'stutter', 'stop'],
     needs: { monoLevel: 0.6 },
   },

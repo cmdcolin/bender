@@ -659,14 +659,23 @@ function giveNeeds(p: Pad) {
   if (p.needsNote) say(p.needsNote)
 }
 
+// Growler plays the toy's tune, or its own memory where that is on, and the
+// memory runs with the kit once it is synced to it.
+function playLine({ group }: Experiment) {
+  const c = engine.controls.get()
+  if (group === 'Growler' && c.monoSeqOn > 0 && c.monoSeqTo === 0)
+    engine.setLinePlaying(true)
+  else if (group === 'Plinky' || group === 'Growler')
+    engine.setSongPlaying(true)
+}
+
 /** What a hand on one of a stage's small pads needs to be heard: the stage
-    switched in, and something playing it. The toy's own tune can be stopped
-    while the kit runs, so it is started by itself. */
+    switched in, and something playing it. The kit can be running with the line
+    that plays the stage stopped, so that is started by itself. */
 export function hearStage(e: Experiment, p: Pad) {
   // First, since `play` arms a step of its own, and what follows joins it.
   if (!engine.songPlaying.get() && !engine.drumsPlaying.get()) play()
-  else if (e.group === 'Plinky' && !engine.songPlaying.get())
-    engine.setSongPlaying(true)
+  else playLine(e)
   const c = engine.controls.get()
   if (!switchedOn(e, c)) bringIn(e, switchPatch(e, c, true))
   giveNeeds(p)
