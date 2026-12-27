@@ -51,12 +51,17 @@ at ES2022 plus `es2023.array` for that reason; anything newer, such as
 - After changing the toy chip's circuit behaviour, edit `hardware/toy/board.ts`
   to match, or note in the commit that the board now differs.
 
+<!-- CROSS_REPO_SYNC(heavy-run-rules) -->
+
 ## Tests and typecheck
 
-Agents run `pnpm test` and `pnpm typecheck`, never bare `vitest` or `tsrs`. Both
-queue on `BENDER_HEAVY_SLOTS` machine-wide slots (default 2,
-`scripts/heavy-run-slot.sh`), so four agents at once cannot overload the
-machine. `BENDER_HEAVY_SLOTS=0` turns the gate off.
+Agents run `pnpm test` and `pnpm typecheck`, never bare `vitest` or `tsrs`,
+through `npx` or `npm exec` included. Both queue on `BENDER_HEAVY_SLOTS`
+machine-wide slots (default 2, `scripts/heavy-run-slot.sh`), which bender and
+videoskillet share, so four agents at once cannot overload the machine.
+`BENDER_HEAVY_SLOTS=0` turns the gate off.
+
+<!-- CROSS_REPO_SYNC_END(heavy-run-rules) -->
 
 Run tests, benchmarks and experiments on this machine. ada is a lab server and
 bender is a personal project, so leave `scripts/ada.sh` alone unless Colin asks

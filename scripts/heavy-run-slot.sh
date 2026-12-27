@@ -1,8 +1,9 @@
 #!/bin/bash
+# CROSS_REPO_SYNC_FILE(heavy-run-slot)
 # Runs "$@" holding one of BENDER_HEAVY_SLOTS machine-wide slots, so agent
 # worktrees that run the suite or typecheck at the same time queue instead of
-# all running at once. A vitest run sizes its workers as though alone; four of
-# them pushed the load average to 35 on 16 cores.
+# all running at once: four suites pushed the load average to 35 on 16 cores.
+# bender and videoskillet share one set of slots.
 #
 # The slot directory is fixed under /tmp, since every worktree is a full
 # checkout and a private set of slots gates nothing.
@@ -44,6 +45,12 @@ while :; do
 done
 
 export BENDER_HEAVY_SLOT=$i
+
+# Vitest sizes its workers for an empty machine, so split the cores between the
+# slots.
+share=$(($(getconf _NPROCESSORS_ONLN) / slots))
+[ "$share" -ge 2 ] || share=2
+export VITEST_MAX_WORKERS=${VITEST_MAX_WORKERS:-${BENDER_MAX_WORKERS:-$share}}
 
 # This shell holds the lock and the command runs as its child, so the kernel
 # frees the slot however this shell dies. Backgrounded so a trap can forward
