@@ -3,9 +3,11 @@ import { sliderFor } from '../ui/controls/index.ts'
 import { fromPos, toPos } from '../ui/slider-scale.ts'
 import { isCarried } from './carried.ts'
 import { EXPERIMENTS, type Experiment } from './experiments.ts'
+import { STICKS, sticksOf, type Stick } from './sticks.ts'
 import { WILDS } from './wild/index.ts'
 import {
   axisAt,
+  axisPatch,
   wildBoard,
   wildPatch,
   type Axis,
@@ -19,14 +21,29 @@ import type { Controls } from '../controls.ts'
 
 export type Entry = Wild | Experiment
 
+/** Anything with a pad: an entry, by its own, or one of the small pads on a
+    stage's page. */
+export type Pad = Entry | Stick
+
 export const ENTRIES: readonly Entry[] = [...WILDS, ...EXPERIMENTS]
 
-export const isWild = (e: Entry): e is Wild => 'across' in e
+export const isStick = (p: Pad): p is Stick => 'stage' in p
+
+export const isWild = (p: Pad): p is Wild => 'across' in p && !isStick(p)
 
 export const nameOf = (e: Entry) => (isWild(e) ? e.name : e.group)
 
 export const findEntry = (id: string | null | undefined): Entry | undefined =>
   ENTRIES.find(e => e.id === id)
+
+export const findPad = (id: string): Pad | undefined =>
+  findEntry(id) ?? STICKS.find(s => s.id === id)
+
+/** The pads on a stage's page: its small ones, then its own. */
+export const padsOf = (e: Experiment): readonly (Stick | Experiment)[] => [
+  ...sticksOf(e.id),
+  e,
+]
 
 export const wildById = (id: string | undefined): Wild | undefined =>
   WILDS.find(w => w.id === id)
@@ -59,13 +76,30 @@ const uncarried = (patch: Partial<Controls>): Partial<Controls> =>
 
 /** What the pad writes with the puck at `at`. A combination's leaves the
     stages being carried alone. */
-export const padPatch = (e: Entry, at: PadAt): Partial<Controls> =>
-  isWild(e)
-    ? uncarried(wildPatch(e, clamp01(at.x), clamp01(at.y)))
-    : {
-        [e.pad[0]]: fromPos(sliderFor(e.pad[0]), clamp01(at.x)),
-        [e.pad[1]]: fromPos(sliderFor(e.pad[1]), clamp01(at.y)),
-      }
+export function padPatch(p: Pad, at: PadAt): Partial<Controls> {
+  const x = clamp01(at.x)
+  const y = clamp01(at.y)
+  if (isWild(p)) return uncarried(wildPatch(p, x, y))
+  if (isStick(p))
+    return { ...p.set, ...axisPatch(p.across, x), ...axisPatch(p.up, y) }
+  return {
+    [p.pad[0]]: fromPos(sliderFor(p.pad[0]), x),
+    [p.pad[1]]: fromPos(sliderFor(p.pad[1]), y),
+  }
+}
+
+/** What a hand moving the pad from one place to another writes. On a small pad
+    an axis the hand leaves alone keeps its knobs, which something else may
+    have put where the axis never does. */
+export function handPatch(p: Pad, from: PadAt, to: PadAt): Partial<Controls> {
+  const across = to.x !== from.x
+  const up = to.y !== from.y
+  if (!isStick(p) || across === up) return padPatch(p, to)
+  return {
+    ...p.set,
+    ...(across ? axisPatch(p.across, to.x) : axisPatch(p.up, to.y)),
+  }
+}
 
 // The puck reads back off the axis's first knob, or the first that is not
 // carried.
@@ -75,10 +109,11 @@ function along(axis: Axis, c: Controls) {
 }
 
 /** Where the board has the puck. */
-export const padAt = (e: Entry, c: Controls): PadAt =>
-  isWild(e)
-    ? { x: along(e.across, c), y: along(e.up, c) }
-    : {
-        x: toPos(sliderFor(e.pad[0]), c[e.pad[0]]),
-        y: toPos(sliderFor(e.pad[1]), c[e.pad[1]]),
-      }
+export function padAt(p: Pad, c: Controls): PadAt {
+  if (isWild(p)) return { x: along(p.across, c), y: along(p.up, c) }
+  if (isStick(p)) return { x: axisAt(p.across, c), y: axisAt(p.up, c) }
+  return {
+    x: toPos(sliderFor(p.pad[0]), c[p.pad[0]]),
+    y: toPos(sliderFor(p.pad[1]), c[p.pad[1]]),
+  }
+}

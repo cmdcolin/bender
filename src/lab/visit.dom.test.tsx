@@ -48,7 +48,9 @@ test('going to the pad and back changes neither the board nor what runs', () => 
   const before = board()
   act(() => engine.setDrumsPlaying(true))
   press('play')
-  expect(screen.getByRole('slider', { name: /across/ })).toBeTruthy()
+  expect(
+    screen.getAllByRole('slider', { name: /across/ }).length,
+  ).toBeGreaterThan(0)
   expect(location.hash).toMatch(/^#e=/)
   expect(board()).toEqual(before)
   press('bench')
@@ -109,7 +111,8 @@ test('pressing a silent pad starts the sound', () => {
   vi.spyOn(engine, 'start').mockResolvedValue(undefined)
   render(<App />)
   act(() => toPlay())
-  const pad = screen.getByRole('slider', { name: /across/ })
+  const [pad] = screen.getAllByRole('slider', { name: /across/ })
+  if (!pad) throw new Error('no pad')
   pad.setPointerCapture = () => {}
   fireEvent.pointerDown(pad, { pointerId: 1, clientX: 5, clientY: 5 })
   expect(run).toHaveBeenCalledTimes(1)

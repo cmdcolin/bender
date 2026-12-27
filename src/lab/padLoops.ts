@@ -9,7 +9,7 @@
 
 import { engine } from '../engine/engine.ts'
 import { createStore } from '../listeners.ts'
-import { findEntry, padPatch, type Entry, type PadAt } from './entries.ts'
+import { findPad, padPatch, type Pad, type PadAt } from './entries.ts'
 
 import type { Controls } from '../controls.ts'
 
@@ -108,7 +108,7 @@ const placesAt = (of: Loops, now: number): ReadonlyMap<string, PadAt> =>
 function patchAt(places: ReadonlyMap<string, PadAt>) {
   const patch: Partial<Controls> = {}
   for (const [id, to] of places) {
-    const e = findEntry(id)
+    const e = findPad(id)
     if (e) Object.assign(patch, padPatch(e, to))
   }
   return patch
@@ -175,7 +175,7 @@ export function stopAllLoops() {
 }
 
 /** The pad's one button: arm, then stop recording and play, then stop. */
-export function toggleLoop(e: Entry) {
+export function toggleLoop(e: Pad) {
   const l = loops.get(e.id)
   if (!l) {
     loops.set(e.id, { state: 'recording', path: [], started: 0, lap: 0 })
@@ -188,7 +188,7 @@ export function toggleLoop(e: Entry) {
     them is heard. */
 export function freeKnobs(keys: readonly string[]) {
   for (const [id, l] of [...loops, ...(far ?? [])]) {
-    const e = findEntry(id)
+    const e = findPad(id)
     if (l.state !== 'playing' || !e) continue
     const moves = padPatch(e, { x: 0, y: 0 })
     if (keys.some(k => k in moves)) stopLoop(id)
@@ -197,7 +197,7 @@ export function freeKnobs(keys: readonly string[]) {
 
 /** Every move the hand makes on the pad. A hand takes its knobs back from any
     move playing on them, this pad's or another's. */
-export function handOn(e: Entry, to: PadAt) {
+export function handOn(e: Pad, to: PadAt) {
   freeKnobs(Object.keys(padPatch(e, to)))
   const l = loops.get(e.id)
   if (!l) return
@@ -211,7 +211,7 @@ export function handOn(e: Entry, to: PadAt) {
 
 /** A move written out rather than recorded: the pad passes through each place
     in turn, evenly spaced, and comes back round to the first in `ms`. */
-export function sweep(e: Entry, places: readonly PadAt[], ms: number) {
+export function sweep(e: Pad, places: readonly PadAt[], ms: number) {
   loops.set(e.id, sweepLoop(places, ms))
   publish()
   run()
@@ -268,7 +268,8 @@ export function readMoves(
     const [id, lapText, places = ''] = part.split(':')
     const lap = Number(lapText)
     if (
-      findEntry(id) === undefined ||
+      id === undefined ||
+      findPad(id) === undefined ||
       !(lap > 0) ||
       places.length < 4 ||
       places.length % 2 !== 0
@@ -281,7 +282,7 @@ export function readMoves(
       if (x < 0 || y < 0) return []
       at.push({ x: x / STEPS, y: y / STEPS })
     }
-    return [{ id: id!, lap: Math.min(lap, 120_000), places: at }]
+    return [{ id, lap: Math.min(lap, 120_000), places: at }]
   })
 }
 
@@ -294,7 +295,7 @@ export const loopsFrom = (text: string | null): Loops =>
 /** Plays the moves `text` names, each round its own lap. */
 export function playMoves(text: string | null) {
   for (const m of readMoves(text ?? '')) {
-    const e = findEntry(m.id)
+    const e = findPad(m.id)
     if (e) sweep(e, m.places, m.lap)
   }
 }

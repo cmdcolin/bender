@@ -20,6 +20,7 @@ import {
   nameOf,
   othersOf,
   padPatch,
+  padsOf,
   stagesOf,
   wildById,
   type Entry,
@@ -40,6 +41,7 @@ import {
   allOff,
   entryFromHash,
   experimentHash,
+  hearStage,
   holdWithout,
   labHash,
   leaving,
@@ -59,6 +61,7 @@ import {
 } from './open.ts'
 import { loopAt, loopStates } from './padLoops.ts'
 import { PageStrip } from './PageStrip.tsx'
+import { sticksOf } from './sticks.ts'
 import { nearer, nearSide } from './turn.ts'
 import { WILD_SHELVES } from './wild/index.ts'
 import { XYPad } from './XYPad.tsx'
@@ -209,6 +212,37 @@ function Pad({ experiment }: { experiment: Entry }) {
       ) : (
         !running && <p className={styles.hint}>Press the pad to play</p>
       )}
+    </div>
+  )
+}
+
+// A stage's small pads, side by side under the one scope. Each keeps its job
+// and its own move, so one can play round while a hand is on another.
+function Sticks({ stage }: { stage: Experiment }) {
+  const fault = useStoreValue(engine.fault)
+  return (
+    <div className={styles.sticks}>
+      <div className={styles.scopeStrip}>
+        <Scope className={styles.scope} />
+        {fault !== '' && (
+          <p className={styles.notice} role="alert">
+            {fault}
+          </p>
+        )}
+      </div>
+      {padsOf(stage).map(p => {
+        const { words } = p
+        return (
+          words && (
+            <XYPad
+              key={p.id}
+              experiment={p}
+              among={{ stage, words }}
+              onPress={() => hearStage(stage, p)}
+            />
+          )
+        )
+      })}
     </div>
   )
 }
@@ -441,6 +475,26 @@ export function PlayView() {
     }
   }, [])
 
+  const small = stage !== undefined && sticksOf(stage.id).length > 0
+  // It comes and goes with a touch, so where the pads are small and set by
+  // their own height it stands under them, and never moves one under a hand.
+  const status = (
+    <div className={styles.status}>
+      {stage && on.size > 0 && (
+        <span className={styles.count}>
+          {on.size === 1 ? '1 stage on' : `${on.size} stages on`}
+          <button type="button" className={styles.verb} onClick={allOff}>
+            All off
+          </button>
+        </span>
+      )}
+      <Moves />
+      <span className={styles.note} role="status">
+        {note}
+      </span>
+    </div>
+  )
+
   return (
     <div className={styles.lab}>
       <nav className={styles.sidebar} aria-label="Pads">
@@ -512,7 +566,9 @@ export function PlayView() {
                         {(on.has(e.id) || up?.id === e.id) && (
                           <span className={styles.dot} aria-label="on" />
                         )}
-                        {moves.get(e.id) === 'playing' && (
+                        {(isWild(e) ? [e] : padsOf(e)).some(
+                          p => moves.get(p.id) === 'playing',
+                        ) && (
                           <span
                             className={styles.moving}
                             aria-label="move playing"
@@ -580,23 +636,15 @@ export function PlayView() {
             ))}
           </div>
         )}
-        <div className={styles.status}>
-          {stage && on.size > 0 && (
-            <span className={styles.count}>
-              {on.size === 1 ? '1 stage on' : `${on.size} stages on`}
-              <button type="button" className={styles.verb} onClick={allOff}>
-                All off
-              </button>
-            </span>
-          )}
-          <Moves />
-          <span className={styles.note} role="status">
-            {note}
-          </span>
-        </div>
-        <Pad experiment={experiment} />
+        {!small && status}
+        {stage && small ? (
+          <Sticks stage={stage} />
+        ) : (
+          <Pad experiment={experiment} />
+        )}
         <Throws experiment={experiment} />
         {stage && <Presets key={stage.id} experiment={stage} />}
+        {small && status}
         <details
           className={styles.panel}
           open={panelOpen}

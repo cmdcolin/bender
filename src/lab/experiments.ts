@@ -15,6 +15,7 @@ import { applyRig, rigStands, rigsFor } from '../ui/presets/rigs.ts'
 
 import type { ControlKey, Controls } from '../controls.ts'
 import type { Group } from '../ui/controls/index.ts'
+import type { PadWords } from './sticks.ts'
 
 // One stage of the board at a time. Every experiment works on the one engine,
 // so a bend left on in one is still on in the next, and Start over puts back
@@ -38,6 +39,8 @@ export interface Experiment {
   letterless?: true
   /** The two knobs the pad sweeps, across and up. */
   pad: readonly [ControlKey, ControlKey]
+  /** The pad's name and edges, on a page where it stands beside others. */
+  words?: PadWords
   /** The throws beside the pad, by name. */
   throws: readonly string[]
   /** What it takes to hear the stage at all, put in when the stage is still at
@@ -68,7 +71,12 @@ export const EXPERIMENTS: readonly Experiment[] = [
     blurb: 'A toy keyboard chip playing its demo tune.',
     level: 'chipLevel',
     bed: true,
-    pad: ['chipClockX', 'chipCrosstalk'],
+    pad: ['chipClockX', 'chipStepTap'],
+    words: {
+      name: 'Runaway clock',
+      across: ['slow', 'fast'],
+      up: ['even', 'high notes rush'],
+    },
     throws: ['brake', 'reboot', 'unplug'],
   },
   {

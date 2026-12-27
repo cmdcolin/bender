@@ -11,7 +11,7 @@ import { CONTROL_KEYS, isControlKey, type Controls } from '../controls.ts'
 import { engine, nextFrame } from '../engine/engine.ts'
 import { createStore } from '../listeners.ts'
 import { planBlend, type Blend } from './blend.ts'
-import { findEntry, padPatch, type Entry, type PadAt } from './entries.ts'
+import { findPad, padPatch, type Entry, type PadAt } from './entries.ts'
 import { EXPERIMENTS, isOn } from './experiments.ts'
 import {
   LOOPS,
@@ -81,7 +81,7 @@ const CORNERS: readonly PadAt[] = [
 // A pad can bring a stage up from nothing, so a stage counts as playing if it
 // does at either end of the pads the page has.
 function playing({ e, board, loops }: Side): ReadonlySet<string> {
-  const pads = [e, ...[...loops.keys()].flatMap(id => findEntry(id) ?? [])]
+  const pads = [e, ...[...loops.keys()].flatMap(id => findPad(id) ?? [])]
   const boards = [
     board,
     ...pads.flatMap(p => CORNERS.map(at => ({ ...board, ...padPatch(p, at) }))),
@@ -96,7 +96,7 @@ const movedKeys = (s: Side) =>
     k =>
       k in padPatch(s.e, CORNERS[0]!) ||
       [...s.loops.keys()].some(id => {
-        const e = findEntry(id)
+        const e = findPad(id)
         return e !== undefined && k in padPatch(e, CORNERS[0]!)
       }),
   )

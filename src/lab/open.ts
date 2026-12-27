@@ -8,8 +8,18 @@ import { readSession, writeSession } from '../ui/persist.ts'
 import { layBench, sounding } from '../ui/quiet.ts'
 import { boardFrom, boardFromUrl, boardHash } from '../ui/share.ts'
 import { view } from '../ui/view.ts'
-import { setCarried, withCarried } from './carried.ts'
-import { findEntry, isWild, stagesOf, wildById, type Entry } from './entries.ts'
+import { carried, setCarried, withCarried } from './carried.ts'
+import {
+  findEntry,
+  isStick,
+  isWild,
+  padPatch,
+  padsOf,
+  stagesOf,
+  wildById,
+  type Entry,
+  type Pad,
+} from './entries.ts'
 import {
   EXPERIMENTS,
   LAB_BOARD,
@@ -28,6 +38,7 @@ import {
   movesText,
   showLoops,
   shownLoops,
+  stopLoop,
   sweepLoop,
   type Loops,
 } from './padLoops.ts'
@@ -563,7 +574,8 @@ const inWild = (e: Experiment) => {
 
 function startPatch(e: Entry, c: Controls): Partial<Controls> {
   if (isWild(e)) return wildStart(e, c)
-  const w = inWild(e)
+  // A carried stage is the reader's, and the combination has no start for it.
+  const w = carried.get().has(e.id) ? undefined : inWild(e)
   if (!w) return startOverPatch(e)
   const board = wildStart(w, c)
   return {
@@ -577,7 +589,9 @@ export const startOverMoves = (e: Entry, c: Controls) =>
   Object.entries(startPatch(e, c)).some(
     ([k, v]) => isControlKey(k) && c[k] !== v,
   ) ||
-  (isWild(e) && e.move !== undefined && !loopStates.get().has(e.id))
+  (isWild(e)
+    ? e.move !== undefined && !loopStates.get().has(e.id)
+    : padsOf(e).some(p => loopStates.get().has(p.id)))
 
 /** A stage's knobs back where the lab started them, or where the combination
     that is up did; a combination's whole board and its move. */
@@ -587,7 +601,75 @@ export function startOver(e: Entry) {
     landFades()
     landOn(holding()?.[0].e === e ? 0 : 1)
     begin(e)
-  } else engine.patch(startPatch(e, engine.controls.get()))
+    return
+  }
+  for (const p of padsOf(e)) {
+    stopLoop(p.id)
+    given.delete(p.id)
+  }
+  engine.patch(startPatch(e, engine.controls.get()))
+}
+
+// The small pads whose needs a touch has put in, so a reader who then takes the
+// stock tune back keeps it.
+const given = new Set<string>()
+
+/** The needs a touch on the pad put in and nothing has moved since. */
+const givenKeys = (p: Pad, c: Controls) =>
+  isStick(p) && given.has(p.id)
+    ? Object.entries(p.needs ?? {}).flatMap(([k, v]) =>
+        isControlKey(k) && c[k] === v ? [k] : [],
+      )
+    : []
+
+/** The knobs of one pad on a stage's page, where Start over would put them. */
+export function padStart(
+  e: Experiment,
+  p: Pad,
+  c: Controls,
+): Partial<Controls> {
+  const start = startPatch(e, c)
+  return Object.fromEntries(
+    [...Object.keys(padPatch(p, { x: 0, y: 0 })), ...givenKeys(p, c)].flatMap(
+      k => (isControlKey(k) && start[k] !== undefined ? [[k, start[k]]] : []),
+    ),
+  )
+}
+
+/** One pad's knobs back where they started, and its move stopped. */
+export function resetPad(e: Experiment, p: Pad) {
+  const patch = padStart(e, p, engine.controls.get())
+  stopLoop(p.id)
+  // A combination's move can have hold of them too.
+  freeKnobs(Object.keys(patch))
+  given.delete(p.id)
+  engine.armStep()
+  engine.patch(patch)
+}
+
+function giveNeeds(p: Pad) {
+  if (!isStick(p) || !p.needs || given.has(p.id)) return
+  const c = engine.controls.get()
+  const lacks = Object.entries(p.needs).filter(
+    ([k, v]) => isControlKey(k) && c[k] === DEFAULT_CONTROLS[k] && c[k] !== v,
+  )
+  if (lacks.length === 0) return
+  given.add(p.id)
+  engine.patch(Object.fromEntries(lacks))
+  if (p.needsNote) say(p.needsNote)
+}
+
+/** What a hand on one of a stage's small pads needs to be heard: the stage
+    switched in, and something playing it. The toy's own tune can be stopped
+    while the kit runs, so it is started by itself. */
+export function hearStage(e: Experiment, p: Pad) {
+  // First, since `play` arms a step of its own, and what follows joins it.
+  if (!engine.songPlaying.get() && !engine.drumsPlaying.get()) play()
+  else if (e.group === 'Plinky' && !engine.songPlaying.get())
+    engine.setSongPlaying(true)
+  const c = engine.controls.get()
+  if (!switchedOn(e, c)) bringIn(e, switchPatch(e, c, true))
+  giveNeeds(p)
 }
 
 /** Whether every knob the stage owns still sits where the lab started it. */
@@ -625,6 +707,7 @@ export function openEntry(e: Entry, bring = false) {
     page has. */
 export function forgetOpened() {
   opened.clear()
+  given.clear()
   dropTurn()
   left.clear()
   setCarried([])

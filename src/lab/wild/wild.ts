@@ -100,7 +100,8 @@ function valueAt([key, from, to, curve = 'even']: Move, t: number): number {
   return def.choices ? snapToStep(def, v) : v
 }
 
-const axisPatch = (axis: Axis, t: number): Partial<Controls> =>
+/** Every knob the axis moves, `t` of the way along it. */
+export const axisPatch = (axis: Axis, t: number): Partial<Controls> =>
   Object.fromEntries(axis.moves.map(m => [m[0], valueAt(m, t)]))
 
 /** Every knob the pad moves, with the puck at `x`, `y`. */

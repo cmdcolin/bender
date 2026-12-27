@@ -11,13 +11,16 @@ import { viewOf } from '../ui/view.ts'
 import { carried, toggleCarried } from './carried.ts'
 import {
   ENTRIES,
+  isStick,
   isWild,
   nameOf,
   othersOf,
   padAt,
   padPatch,
+  padsOf,
   stagesOf,
   type Entry,
+  type Pad,
   type PadAt,
 } from './entries.ts'
 import { EXPERIMENTS, presetsFor, type Experiment } from './experiments.ts'
@@ -46,6 +49,7 @@ import {
   sweep,
 } from './padLoops.ts'
 import { bookAt, riffleTo, roam } from './pages.ts'
+import { STICKS, sticksOf } from './sticks.ts'
 import { boardOf, turn } from './turn.ts'
 import { WILDS, WILD_SHELVES } from './wild/index.ts'
 
@@ -62,6 +66,7 @@ const HELP = `window.benderLab plays the play view, beside window.bender. Verbs 
 - carry('clatter') takes a stage along to every combination; carry('clatter', false) ends it.
 - on('comb'), off('comb'), allOff() switch stages.
 - pad(0.2, 0.9, 4) moves the puck, each axis 0 to 1, over 4 s.
+- pad(x, y, s, 'lostplace') moves a small pad, of stage().pads.
 - sweep([[0.1, 0.2], [0.9, 0.8]], { bars: 2 }, 'wraith') plays a pad round those places. moves() lists them; still() stops them.
 - hold('spin', 2000) holds a throw 2 s; hold('without') takes the effects out.
 - preset('name'), startOver(), play(), link().`
@@ -112,9 +117,10 @@ const moved = (axis: Axis, c: Controls, at: number) => ({
 })
 
 /** The pad's two axes as the board has them. */
-function axes(e: Entry, c: Controls) {
+function axes(e: Pad, c: Controls) {
   const at: PadAt = padAt(e, c)
-  if (isWild(e)) return { x: moved(e.across, c, at.x), y: moved(e.up, c, at.y) }
+  if (isWild(e) || isStick(e))
+    return { x: moved(e.across, c, at.x), y: moved(e.up, c, at.y) }
   const knob = (i: 0 | 1, to: number) => {
     const def = sliderFor(e.pad[i])
     return {
@@ -149,11 +155,29 @@ function describe(e: Entry) {
       : { level: e.level }),
     // Between two pages each has a board of its own.
     pad: axes(e, boardOf(e) ?? c),
+    ...(!isWild(e) &&
+      sticksOf(e.id).length > 0 && {
+        pads: padsOf(e).map(p => ({
+          id: p.id,
+          name: p.words?.name ?? e.group,
+          ...axes(p, c),
+          move: loopStates.get().get(p.id) ?? 'idle',
+        })),
+      }),
     throws: [...e.throws, WITHOUT],
     presets: presets.map(p => p.name),
     preset: presets.find(p => p.stands(c))?.name ?? '',
     move: loopStates.get().get(e.id) ?? 'idle',
   }
+}
+
+/** A pad by its name: a stage's or a combination's own, or a small one. */
+function padNamed(name?: string): Pad {
+  const asked = squash(String(name))
+  const stick = STICKS.find(
+    s => s.id === asked || squash(s.words.name) === asked,
+  )
+  return stick ?? entryNamed(name)
 }
 
 function place(v: unknown, name: string): number {
@@ -266,8 +290,8 @@ export const labApi = {
     return labApi.stages().filter(s => s.on && s.kind !== 'combination')
   },
 
-  pad(x: number, y: number, seconds = 0) {
-    const e = onScreen()
+  pad(x: number, y: number, seconds = 0, name?: string) {
+    const e = name === undefined ? onScreen() : padNamed(name)
     const patch = padPatch(e, { x: place(x, 'x'), y: place(y, 'y') })
     // As a hand on the pad does, this takes the pad back from a move.
     freeKnobs(Object.keys(patch))
@@ -284,7 +308,7 @@ export const labApi = {
     every: number | { bars: number } = { bars: 1 },
     name?: string,
   ) {
-    const e = entryNamed(name)
+    const e = padNamed(name)
     if (!(places.length >= 2))
       throw new Error(
         'sweep takes two or more places, as sweep([[0.1, 0.2], [0.9, 0.8]], { bars: 2 })',
@@ -311,7 +335,7 @@ export const labApi = {
 
   still(name?: string) {
     if (name === undefined) stopAllLoops()
-    else stopLoop(entryNamed(name).id)
+    else stopLoop(padNamed(name).id)
     return labApi.moves()
   },
 

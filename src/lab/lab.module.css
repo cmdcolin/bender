@@ -404,6 +404,7 @@
 
 .puck {
   position: absolute;
+  z-index: 2;
   width: 26px;
   height: 26px;
   margin: 0 0 -13px -13px;
@@ -438,7 +439,13 @@
   color: var(--fg);
 }
 
-.loop::before {
+.loopSmall {
+  composes: outline from '../ui/button.module.css';
+  color: var(--fg);
+}
+
+.loop::before,
+.loopSmall::before {
   content: '';
   width: 0.55em;
   height: 0.55em;
@@ -446,16 +453,19 @@
   background: var(--fg4);
 }
 
-.loop[data-state='recording']::before {
+.loop[data-state='recording']::before,
+.loopSmall[data-state='recording']::before {
   background: var(--accent);
   animation: loopBlink 0.8s steps(2) infinite;
 }
 
-.loop[data-state='playing'] {
+.loop[data-state='playing'],
+.loopSmall[data-state='playing'] {
   border-color: var(--accent);
 }
 
-.loop[data-state='playing']::before {
+.loop[data-state='playing']::before,
+.loopSmall[data-state='playing']::before {
   background: var(--accent);
 }
 
@@ -463,6 +473,131 @@
   50% {
     opacity: 0.2;
   }
+}
+
+/* A stage's small pads: the scope across the top, then the pads side by side,
+   each a square with its knobs and its buttons under it. */
+
+.sticks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-md) var(--space-lg);
+}
+
+.scopeStrip {
+  position: relative;
+  flex: 0 0 100%;
+  height: 90px;
+}
+
+.stick {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 200px;
+  gap: var(--space-xs);
+  min-width: 0;
+  max-width: min(380px, 42vh);
+}
+
+.stickName {
+  margin: 0;
+  font-size: var(--fs-md);
+  font-weight: 600;
+}
+
+.square {
+  position: relative;
+  aspect-ratio: 1;
+  margin-bottom: var(--space-xs);
+}
+
+/* Where the puck can go. A small pad keeps the whole puck inside its border. */
+.travel,
+.travelIn {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.travelIn {
+  inset: 13px;
+}
+
+/* What each edge does. The puck passes over the words. */
+.edge {
+  position: absolute;
+  z-index: 1;
+  padding: 0 var(--space-xs);
+  background: var(--bg);
+  color: var(--fg3);
+  font-size: var(--fs-sm);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.edge[data-edge='top'] {
+  top: var(--space-xs);
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.edge[data-edge='bottom'] {
+  bottom: var(--space-xs);
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.edge[data-edge='left'] {
+  top: 50%;
+  left: var(--space-xs);
+  transform: translateY(-50%);
+}
+
+.edge[data-edge='right'] {
+  top: 50%;
+  right: var(--space-xs);
+  transform: translateY(-50%);
+}
+
+/* Where Reset puts the puck. */
+.home {
+  position: absolute;
+  width: 26px;
+  height: 26px;
+  margin: 0 0 -13px -13px;
+  border: 1.5px dashed var(--fg4);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.knobRows {
+  flex: 1;
+}
+
+.knobs {
+  display: flex;
+  gap: var(--space-sm);
+  margin: 0;
+  color: var(--fg3);
+  font-size: var(--fs-sm);
+}
+
+.knobList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-md);
+}
+
+.knobs b {
+  color: var(--fg);
+  font-weight: normal;
+  font-variant-numeric: tabular-nums;
+}
+
+.stickVerbs {
+  display: flex;
+  gap: var(--gap-ctl);
+  margin-top: var(--space-xs);
 }
 
 /* The throws: held, and let go to spring back. The app's own throw keys. */

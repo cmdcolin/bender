@@ -26,6 +26,9 @@ back.
 **play** swaps the bench for
 [one big pad](https://cmdcolin.github.io/bender/app/#e=eatsitself). Pick a
 combination or a stage and drag. **bench** goes back, on the same board.
+[Plinky](https://cmdcolin.github.io/bender/app/#e=plinky) has three small pads
+instead, each with the knobs it moves named under it. **Record** a move on one
+and play another over it.
 
 The combinations are pages. Drag the name over the pad and the sound moves from
 one to the next: a step of the beat, a note of the tune at a time. Let go
