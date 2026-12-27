@@ -181,6 +181,10 @@ reaches the lab when that script is run again.
 - **What it hears back:** the meter message, cut down to the drums that sounded,
   the bass note, the rail and the glitch buffer's laps. `at` in that message is
   the audio context's time, which the lab uses to play the picture in time.
+- **What it plays through the board:** a stereo loop of the page's own. The page
+  can record the output back onto it, turn it at any speed either way, and drag
+  it by hand as a record is scratched. Each piece of the output comes back with
+  how far the loop had travelled.
 
 ## Releases
 

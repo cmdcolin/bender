@@ -46,8 +46,15 @@ class BenderProcessor extends AudioWorkletProcessor {
   private heard = slab(HEARD_CHUNK)
   private readonly heardFull = () => {
     this.heard.fill = 0
-    this.port.postMessage({ kind: 'heard', l: this.heard.l, r: this.heard.r })
+    this.port.postMessage({
+      kind: 'heard',
+      l: this.heard.l,
+      r: this.heard.r,
+      travel: this.travel,
+    })
   }
+  // How far the page's loop had gone at each block of that slab.
+  private readonly travel = new Float64Array(HEARD_CHUNK / BLOCK + 1)
   private recStems = false
   // The source tapes, one mono slab each, standing whether anybody ever
   // records stems or not. 1 MB of the worklet's heap sitting idle is the
@@ -249,9 +256,16 @@ class BenderProcessor extends AudioWorkletProcessor {
             ])
           break
         }
+        case 'filmTurn':
+          this.built.chain.film.turn(msg.speed)
+          break
+        case 'filmHand':
+          this.built.chain.film.hand(msg.by)
+          break
         case 'listen':
           this.listening = msg.on
           this.heard.fill = 0
+          this.travel.fill(this.built.chain.film.travel)
           break
         case 'probe':
           this.port.postMessage({
@@ -381,7 +395,13 @@ class BenderProcessor extends AudioWorkletProcessor {
         this.takeFull,
       )
     pour(this.retro, l, r, n, null, this.retroFull)
-    if (this.listening) pour(this.heard, l, r, n, null, this.heardFull)
+    if (this.listening) {
+      const { travel, heard } = this
+      const block = heard.fill / BLOCK
+      if (block === 0) travel[0] = travel[travel.length - 1]!
+      travel[block + 1] = this.built.chain.film.travel
+      pour(heard, l, r, n, null, this.heardFull)
+    }
 
     this.duck = Math.max(this.duck, this.built.chain.duck)
     if (--this.meterCountdown <= 0) {

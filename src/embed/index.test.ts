@@ -111,15 +111,33 @@ describe('the player another page runs', () => {
     expect(posted.findLast(isFilm)?.print).toBe(true)
   })
 
+  test('turns the loop, and drags it by hand', () => {
+    const player = createPlayer(CTX, () => {})
+    player.turn(-1)
+    player.hand(480)
+    player.hand(null)
+    expect(posted).toEqual([
+      { kind: 'filmTurn', speed: -1 },
+      { kind: 'filmHand', by: 480 },
+      { kind: 'filmHand', by: null },
+    ])
+  })
+
   test('hands over the output while a page listens', () => {
     const player = createPlayer(CTX, () => {})
     const took: number[] = []
-    const stop = player.listen(l => took.push(l.length))
-    const slab = { l: new Float32Array(8), r: new Float32Array(8) }
+    const stop = player.listen((l, _r, travel) =>
+      took.push(l.length, travel[1]!),
+    )
+    const slab = {
+      l: new Float32Array(8),
+      r: new Float32Array(8),
+      travel: Float64Array.of(0, 8),
+    }
     port.onmessage?.({ data: { kind: 'heard', ...slab } })
     stop()
     port.onmessage?.({ data: { kind: 'heard', ...slab } })
-    expect(took).toEqual([8])
+    expect(took).toEqual([8, 8])
     expect(posted).toEqual([
       { kind: 'listen', on: true },
       { kind: 'listen', on: false },

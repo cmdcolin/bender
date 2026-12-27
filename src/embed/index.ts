@@ -49,6 +49,14 @@ export interface Report {
   lapSecs: number
 }
 
+/** A piece of the output. `travel` is how far the page's loop had gone, in
+    samples, as the piece began and after each equal part of it. */
+export type Hearing = (
+  l: Float32Array,
+  r: Float32Array,
+  travel: Float64Array,
+) => void
+
 export interface Player {
   readonly node: AudioWorkletNode
   /** Puts a combination on the board with its pad at `x`, `y`, each 0 to 1. */
@@ -69,10 +77,16 @@ export interface Player {
     print?: boolean,
   ) => void
   noFilm: () => void
+  /** Turns the loop as a record turns, at `speed`: 1 as it was recorded, under 0
+      backwards. A loop put on after `noFilm` turns at 1. */
+  turn: (speed: number) => void
+  /** Lays a hand on the loop and drags it to `by` samples past where the hand
+      went on, or lets go with null. */
+  hand: (by: number | null) => void
   /** Calls `take` with what comes out of the board as it plays, a thousand or
       so samples of each side at a time, until the function it hands back is
       called. */
-  listen: (take: (l: Float32Array, r: Float32Array) => void) => () => void
+  listen: (take: Hearing) => () => void
   run: (on: boolean) => void
   strike: (voice: Voice) => void
   /** Holds one of bender's throws in, and hands back the way to let it go. */
@@ -122,7 +136,7 @@ export function createPlayer(
   let board: Controls = DEFAULT_CONTROLS
   const held = new Map<string, Partial<Controls>>()
   let spare: FilmLoop[] = []
-  let take: ((l: Float32Array, r: Float32Array) => void) | null = null
+  let take: Hearing | null = null
   const post = (msg: ToWorklet, transfer: Transferable[] = []) =>
     node.port.postMessage(msg, transfer)
   const live = () =>
@@ -144,7 +158,7 @@ export function createPlayer(
   node.port.onmessage = (e: MessageEvent<FromWorklet>) => {
     if (e.data.kind === 'meter') report(e.data)
     else if (e.data.kind === 'filmBack') spare.push(e.data.loop)
-    else if (e.data.kind === 'heard') take?.(e.data.l, e.data.r)
+    else if (e.data.kind === 'heard') take?.(e.data.l, e.data.r, e.data.travel)
   }
 
   return {
@@ -181,6 +195,12 @@ export function createPlayer(
     },
     noFilm() {
       post({ kind: 'film', loop: null, print: false })
+    },
+    turn(speed) {
+      post({ kind: 'filmTurn', speed })
+    },
+    hand(by) {
+      post({ kind: 'filmHand', by })
     },
     listen(hearing) {
       take = hearing

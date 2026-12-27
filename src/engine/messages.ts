@@ -172,6 +172,20 @@ export interface FilmMsg {
   print: boolean
 }
 
+/** Turns the loop another page put on as a record turns: the motor's speed, 1 as
+    it was recorded and under 0 backwards. */
+export interface FilmTurnMsg {
+  kind: 'filmTurn'
+  speed: number
+}
+
+/** A hand on that loop, `by` samples past where it was laid on, or null once it
+    has let go. */
+export interface FilmHandMsg {
+  kind: 'filmHand'
+  by: number | null
+}
+
 /** Whether to post the output back as it plays, in slabs short enough to draw
     a picture from. */
 export interface ListenMsg {
@@ -202,6 +216,8 @@ export type ToWorklet =
   | BandsMsg
   | ProbeMsg
   | FilmMsg
+  | FilmTurnMsg
+  | FilmHandMsg
   | ListenMsg
 
 export interface MeterMsg {
@@ -361,11 +377,13 @@ export interface FilmBackMsg {
   loop: FilmLoop
 }
 
-/** A slab of the output, as `rec` posts one. */
+/** A slab of the output, as `rec` posts one, with how far the page's loop had
+    travelled as it began and at the end of each block in it, in samples. */
 export interface HeardMsg {
   kind: 'heard'
   l: Float32Array
   r: Float32Array
+  travel: Float64Array
 }
 
 export interface ProbedMsg {
