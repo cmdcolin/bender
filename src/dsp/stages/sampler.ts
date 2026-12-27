@@ -1,13 +1,10 @@
 import { IDX } from '../../engine/params.ts'
 import { MIC, micInto } from '../micJacks.ts'
 import { DEST } from '../modbus.ts'
+import { RecordHead } from '../recordHead.ts'
 import { N_DRUM_VOICES, voiceMask } from '../trigbus.ts'
 import { coef, Follower, Transient } from '../util/follower.ts'
-import { lpCoef, OnePoleLP } from '../util/onepole.ts'
 import { octaves } from '../util/pitch.ts'
-import { stepAt } from '../util/rate.ts'
-import { mulberry32, type Rng } from '../util/rng.ts'
-import { softclip } from '../util/softclip.ts'
 
 import type { Ctx, Stage, StereoBlock } from '../stage.ts'
 
@@ -21,24 +18,6 @@ export const MIC_CHOICE = N_DRUM_VOICES + 3
 // resolution: the panel is a few hundred pixels wide however long the tape is,
 // so a bin is one column of it and 90 seconds and 4 seconds cost the same.
 export const PEAK_BINS = 256
-
-// What the record head does to a tape on the way down. The oxide takes the top
-// off whatever passes, so Wear is a low-pass the signal goes through each time
-// it is written, sweeping from nearly open to a telephone. Hiss is noise laid
-// onto the medium, coloured by the bias lowpass; it goes down with everything
-// else, so every lap re-records the last lap's hiss under a fresh one. The
-// square keeps the bottom of the knob quiet and full is -26 dBFS.
-const WORN_TOP_HZ = 18000
-const WORN_FLOOR = 0.05
-const HISS_FULL = 0.05
-const HISS_COLOR = 0.35
-
-// Hold turns the write up by how far it fell short of what was under the head,
-// measured as two slow envelopes. It only ever turns up, so a loud new layer
-// goes on untouched, and it stops at double so a loop faded on purpose is not
-// pulled back from the floor.
-const HOLD_HZ = 10
-const HOLD_MAX = 2
 
 // The mic on the capstan motor: the tape runs at the speed knob's rate times
 // how loud you are, up to double, and stops in silence.
@@ -135,11 +114,7 @@ export class Sampler implements Stage {
   private readonly motor = new Follower()
   private readonly motorAttack: number
   private readonly motorRelease: number
-  private readonly wear = new OnePoleLP()
-  private readonly hissColor = new OnePoleLP()
-  private readonly hissCoef: number
-  private envOld = 0
-  private envLaid = 0
+  private readonly recordHead: RecordHead
   // A first take is open from the moment the head threads a blank reel until
   // somebody closes it, and the loop is as long as the take was. A take that
   // reaches the end of the reel closes itself there.
@@ -153,7 +128,6 @@ export class Sampler implements Stage {
   private kept: Uint8Array
   private undoLen = 0
   private undone = false
-  private readonly hissRng: Rng = mulberry32(0x7a9e)
   // What the tape looks like, kept out here for the panel to draw. Written as
   // the head passes rather than rescanned: the record head rewrites the reel
   // under it every lap, and a loop you cannot watch going round is the one
@@ -174,7 +148,7 @@ export class Sampler implements Stage {
 
   constructor(sr: number) {
     this.sr = sr
-    this.hissCoef = stepAt(HISS_COLOR, sr)
+    this.recordHead = new RecordHead(sr, 0x7a9e)
     this.micTrig = new Transient(sr)
     this.motorAttack = coef(0.03, sr)
     this.motorRelease = coef(0.25, sr)
@@ -392,11 +366,7 @@ export class Sampler implements Stage {
     const trig = Math.round(p[IDX.sampleTrig]!)
     const oneShot = Math.round(p[IDX.sampleMode]!) === 1
     const erase = p[IDX.loopErase]!
-    const wear = p[IDX.loopWear]!
-    const wearCoef = lpCoef(WORN_TOP_HZ * Math.pow(WORN_FLOOR, wear), this.sr)
-    const hiss = p[IDX.loopHiss]! * p[IDX.loopHiss]! * HISS_FULL
-    const hold = p[IDX.loopHold]!
-    const holdCoef = lpCoef(HOLD_HZ, this.sr)
+    this.recordHead.set(p[IDX.loopWear]!, p[IDX.loopHiss]!, p[IDX.loopHold]!)
 
     // The stretch of reel between the two markers, as fractions. Dragged past
     // each other they swap rather than collapse, which is what a pair of
@@ -454,27 +424,11 @@ export class Sampler implements Stage {
       // this lap plays what the last one left rather than what it is being
       // handed — the play head is ahead of the record head, which is the way
       // round every loop machine has them.
-      //
-      // Saturating, because the medium does. With nothing erased the laps pile
-      // up, and a tape that took them linearly would be at ten times full scale
-      // in a dozen passes; oxide instead runs out of room and the pile turns
-      // into distortion, which is what a loop left running is supposed to
-      // become.
       if (rec > 0) {
-        let laid = buf[idx]! * (1 - erase) + ctx.out[i]! * rec
-        if (wear > 0) laid = this.wear.process(laid, wearCoef)
-        if (hold > 0) {
-          this.envOld += holdCoef * (Math.abs(buf[idx]!) - this.envOld)
-          this.envLaid += holdCoef * (Math.abs(softclip(laid)) - this.envLaid)
-          const short = this.envOld / (this.envLaid + 1e-5)
-          laid *= Math.pow(Math.min(Math.max(short, 1), HOLD_MAX), hold)
-        }
-        if (hiss > 0) {
-          const white = this.hissRng() * 2 - 1
-          laid += hiss * this.hissColor.process(white, this.hissCoef)
-        }
+        const laid = buf[idx]! * (1 - erase) + ctx.out[i]! * rec
+        const kept = this.recordHead.lay(buf[idx]!, laid)
         if (this.undoLen > 0) this.keep(buf, idx)
-        buf[idx] = softclip(laid)
+        buf[idx] = kept
       }
 
       // One column of the drawing per pass under the head, committed as the
@@ -522,9 +476,6 @@ export class Sampler implements Stage {
     this.binAt = -1
     this.micTrig.reset()
     this.motor.reset()
-    this.wear.reset()
-    this.hissColor.reset()
-    this.envOld = 0
-    this.envLaid = 0
+    this.recordHead.reset()
   }
 }

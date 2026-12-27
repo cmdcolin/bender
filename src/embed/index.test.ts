@@ -84,7 +84,7 @@ describe('the player another page runs', () => {
     expect(posted.map(m => m.kind)).toEqual(['params'])
     player.move(0.9, 0.9)
     expect(posted.map(m => m.kind)).toEqual(['params'])
-    const misspelt = { revMx: 0.5 }
+    const misspelt: Record<string, number> = { revMx: 0.5 }
     expect(() => player.put(misspelt)).toThrow('no control "revMx"')
   })
 
@@ -107,6 +107,8 @@ describe('the player another page runs', () => {
     expect(loops()[2]).not.toBe(first)
     player.noFilm()
     expect(loops()[3]).toBe(null)
+    player.film(4, () => {}, true)
+    expect(posted.findLast(isFilm)?.print).toBe(true)
   })
 
   test('hands over the output while a page listens', () => {

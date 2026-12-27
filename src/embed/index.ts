@@ -60,10 +60,13 @@ export interface Player {
   put: (patch: Partial<Controls>) => void
   /** Plays a stereo loop of `length` samples onto the mix bus, which goes
       through the board as a machine does. `fill` writes every sample of both
-      sides. A loop the length of the one playing carries on from its place. */
+      sides. A loop the length of the one playing carries on from its place. With
+      `print`, what comes out of the board is recorded back onto the loop, so
+      each lap goes through the board again. */
   film: (
     length: number,
     fill: (l: Float32Array, r: Float32Array) => void,
+    print?: boolean,
   ) => void
   noFilm: () => void
   /** Calls `take` with what comes out of the board as it plays, a thousand or
@@ -165,7 +168,7 @@ export function createPlayer(
       board = { ...DEFAULT_CONTROLS, chipLevel: 0, ...patch }
       send()
     },
-    film(length, fill) {
+    film(length, fill, print = false) {
       const used = spare.findIndex(s => s.l.length === length)
       const loop = spare[used] ?? {
         l: new Float32Array(length),
@@ -174,10 +177,10 @@ export function createPlayer(
       // Loops of another length are for a picture that has gone.
       spare = spare.filter((s, i) => i !== used && s.l.length === length)
       fill(loop.l, loop.r)
-      post({ kind: 'film', loop }, [loop.l.buffer, loop.r.buffer])
+      post({ kind: 'film', loop, print }, [loop.l.buffer, loop.r.buffer])
     },
     noFilm() {
-      post({ kind: 'film', loop: null })
+      post({ kind: 'film', loop: null, print: false })
     },
     listen(hearing) {
       take = hearing

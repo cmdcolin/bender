@@ -168,6 +168,8 @@ export interface BandsMsg {
 export interface FilmMsg {
   kind: 'film'
   loop: FilmLoop | null
+  /** Whether the board records its output back onto the loop. */
+  print: boolean
 }
 
 /** Whether to post the output back as it plays, in slabs short enough to draw

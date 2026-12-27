@@ -241,7 +241,7 @@ class BenderProcessor extends AudioWorkletProcessor {
           if (!msg.on) this.built.chain.bands.reset()
           break
         case 'film': {
-          const last = this.built.chain.film.thread(msg.loop)
+          const last = this.built.chain.film.thread(msg.loop, msg.print)
           if (last !== null)
             this.port.postMessage({ kind: 'filmBack', loop: last }, [
               last.l.buffer,

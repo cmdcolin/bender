@@ -134,9 +134,9 @@ test('the worklet gives a loop back once another is on, and posts what it plays'
     posted.filter(({ msg }) => msg.kind === kind)
 
   const first = loopOf(300)
-  send({ kind: 'film', loop: first })
+  send({ kind: 'film', loop: first, print: false })
   expect(of('filmBack')).toEqual([])
-  send({ kind: 'film', loop: loopOf(300) })
+  send({ kind: 'film', loop: loopOf(300), print: false })
   expect(of('filmBack')).toEqual([
     {
       msg: { kind: 'filmBack', loop: first },
@@ -153,4 +153,37 @@ test('the worklet gives a loop back once another is on, and posts what it plays'
   play(16)
   expect(of('heard')).toHaveLength(2)
   vi.unstubAllGlobals()
+})
+
+// A loop after `n` samples through a quiet board.
+function printed(n: number, printing: boolean, over: Partial<typeof QUIET>) {
+  const built = buildBender(SR, 7)
+  const loop = loopOf(4800)
+  built.chain.film.thread(loop, printing)
+  const p = packParams({ ...QUIET, ...over })
+  const io = newIo()
+  for (let at = 0; at < n; at += BLOCK) built.chain.process(io, p)
+  return loop
+}
+const swing = (x: Float32Array) => Math.max(...x) - Math.min(...x)
+
+test('a loop is left alone until it prints', () => {
+  expect(printed(48000, false, {}).l).toEqual(loopOf(4800).l)
+})
+
+test('a printed loop goes through the board once more each lap, on its own sides', () => {
+  const gain = { outGain: -6 }
+  const once = printed(4800, true, gain)
+  const thrice = printed(3 * 4800, true, gain)
+  expect(swing(thrice.l)).toBeLessThan(swing(once.l) * 0.5)
+  expect(once.l[2400]! * once.r[2400]!).toBeLessThanOrEqual(0)
+  expect(swing(once.l.map((v, i) => v + once.r[i]!))).toBeLessThan(0.02)
+})
+
+test('Spool’s Hiss goes down on a printed loop', () => {
+  const quiet = printed(4800, true, {})
+  const hissy = printed(4800, true, { loopHiss: 1 })
+  const rough = (x: Float32Array) =>
+    x.reduce((sum, v, i) => sum + Math.abs(v - (x[i - 1] ?? v)), 0)
+  expect(rough(hissy.l)).toBeGreaterThan(5 * rough(quiet.l))
 })

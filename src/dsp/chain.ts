@@ -299,7 +299,7 @@ export class Chain {
     this.ctx.trig.keyGate(semitone, down)
   }
   /** A loop from another page. It is an input, so a panic leaves it playing. */
-  readonly film = new Film()
+  readonly film: Film
   private readonly micLine: MicLine
   private readonly sleepers = new Sleep()
   private readonly micDry = new Float32Array(BLOCK)
@@ -492,6 +492,7 @@ export class Chain {
   constructor(sr: number, seed = 1) {
     this.sr = sr
     this.bands = new BandMeter(BAND_ROWS, sr)
+    this.film = new Film(sr)
     this.ctx = {
       sr,
       mic: new Float32Array(BLOCK),
@@ -931,6 +932,7 @@ export class Chain {
     }
 
     this.tail(io, p, n)
+    this.film.print(io, p)
     this.computeFeedback(io, p)
     this.duck = this.limit(io, n)
     this.sleepers.settle(p)
