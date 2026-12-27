@@ -330,6 +330,19 @@ export const EXPERIMENTS: readonly Experiment[] = [
     letterless: true,
   },
   {
+    id: 'tv',
+    group: 'TV',
+    kind: 'horizontal hold',
+    shelf: BENDS,
+    blurb:
+      'Draws the board as lines on a television that has lost its hold, so the drums turn into a note.',
+    level: 'tvMix',
+    pad: ['tvLine', 'tvHold'],
+    throws: ['drop', 'stutter', 'cut'],
+    needs: { tvMix: 1 },
+    letterless: true,
+  },
+  {
     id: 'rackverb',
     group: 'Rack verb',
     kind: 'digital reverb',

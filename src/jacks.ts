@@ -67,6 +67,7 @@ export const BEND_LINE_KEYS = [
   'codecLines',
   'rackLines',
   'radioLines',
+  'tvLines',
 ] as const satisfies readonly ControlKey[]
 
 export const UNIT_LINE_KEYS: readonly ControlKey[] = [

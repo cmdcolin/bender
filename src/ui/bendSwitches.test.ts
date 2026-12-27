@@ -208,7 +208,7 @@ test('the switches up front all exist, and the rest follow', () => {
       BEND_SWITCHES.filter(s => s.stage === stage).length,
     )
   }
-  expect(switchesFor(MIX_STAGES).front).toBe(9)
+  expect(switchesFor(MIX_STAGES).front).toBe(11)
 })
 
 test('throw three puts on three bends that can be heard, and all off clears them', () => {

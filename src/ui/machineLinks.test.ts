@@ -39,8 +39,11 @@ function everyMachine(units = UNITS) {
   return c
 }
 
-// The units those links could name. Radio came later, ahead of the pedals.
-const OLD_UNITS = UNITS.filter(u => u.into !== 'radioLines')
+// The units those links could name. Radio and TV came later, ahead of the
+// pedals.
+const OLD_UNITS = UNITS.filter(
+  u => u.into !== 'radioLines' && u.into !== 'tvLines',
+)
 
 test('both links made before the registry and the Lines keys read back as that board', () => {
   const c = everyMachine(OLD_UNITS)

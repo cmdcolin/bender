@@ -3,8 +3,8 @@
 # What is in the box
 
 A virtual toy keyboard and drum machine on a supply rail you can ruin. It has
-926 knobs and switches in 43 groups, eleven bends for six slots, 18 ROM tunes,
-220 presets, 26 stage settings and 150 named cuts. The generator reads
+936 knobs and switches in 44 groups, twelve bends for six slots, 18 ROM tunes,
+220 presets, 26 stage settings and 155 named cuts. The generator reads
 everything below from the control tables, so the list stays in step with the
 instrument.
 
@@ -37,9 +37,9 @@ grey out. `pnpm diagram` renders it with the same layout the app uses.
   _fault on the bus_ opens on a row of named cuts: press **machine-gun** or
   **the note never ends** and the rows under it show which controls it set.
   **Random bus fault** under random ▾ draws from the same table.
-- **Eleven bends, six slots.** You pick which are on the board and in what
-  order, so five always sit out. A mix at zero takes the stage out of the path.
-- **A patch bay that modulates itself.** Four wires, 254 destinations, among
+- **Twelve bends, six slots.** You pick which are on the board and in what
+  order, so six always sit out. A mix at zero takes the stage out of the path.
+- **A patch bay that modulates itself.** Four wires, 256 destinations, among
   them the supply rail, the tape loop's capstan, and the depths of the other
   wires.
 - **Feedback tight enough to squeal.** The whole chain runs inside one worklet
@@ -1336,7 +1336,7 @@ one.
 
 ## Pedals
 
-Eleven pedals compete for six ordered sockets. Each has a mix, and a mix at zero
+Twelve pedals compete for six ordered sockets. Each has a mix, and a mix at zero
 takes the stage out of the path. The other six follow the sockets: all of them
 are always on the board, their order is one control, and a pedal at zero mix
 leaves the path.
@@ -1796,6 +1796,47 @@ puts the fault on, and the rows under it show the controls it set:
 
 </details>
 
+### TV
+
+The board as the picture on a television with a bad horizontal hold. It is cut
+into lines of one length that each start on a loud peak, so drums turn into a
+held note with the sound of the drum in it. Let the hold slip and the lines
+start late by a creeping amount, and the picture rolls and tears.
+
+Named cuts, one press each under _the picture_, as in the panel. A press puts
+the fault on, and the rows under it show the controls it set:
+
+- **drums hold a note**: The set catches only the loudest hits and draws each
+  one over and over until the next, so the beat plays as a held note at 110 Hz
+  with the drum’s own sound in it
+- **the picture rolls**: The hold is nearly gone, so every line starts a little
+  later than the last and the whole board creeps past itself, catching now and
+  then
+- **torn at the edges**: Loud sound drags the start of each line out of place,
+  so the note shreds as the board gets louder
+- **a line in each ear**: The left side gets the odd lines and the right the
+  even ones, so the two ears are never on the same piece of the board
+- **everything sings the tune**: The lines run at the pitch of Plinky’s melody,
+  so the drums and everything else play the tune
+
+<details>
+<summary>10 controls</summary>
+
+| control           | range                                                   | what it does                                                                                                    |
+| ----------------- | ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| Line rate         | 20 Hz to 1 kHz                                          | How many lines the set draws a second                                                                           |
+| Hold              | off to full                                             | How hard the peaks pull the picture into place                                                                  |
+| Sync              | off to full                                             | How tall a peak has to be to start a new line                                                                   |
+| Tear              | off to full                                             | Loud sound pulls the edge of the picture out of line, so the lines start at ragged points along a slow bow      |
+| Ghost             | off to full                                             | A second copy of the station, off a building, six milliseconds late and upside down                             |
+| Interlace         | off or a side each                                      | Gives the left side the odd lines and the right side the even ones                                              |
+| Line rate follows | off or Plinky’s tune                                    | Runs the lines off Plinky’s melody, so the whole board is redrawn at the pitch of the tune                      |
+| Bypass            | on or bypassed                                          | Takes TV out of the path and leaves its knobs where you set them, so switching it back on brings the same sound |
+| Mix               | off to full                                             | Dry/wet                                                                                                         |
+| Patched into      | master, or any set of the 14 lines, Mic through Prattle | The machines and the mic TV runs on                                                                             |
+
+</details>
+
 ### Gnash
 
 Gnash models each circuit separately: _Screamer_ clips inside the feedback loop
@@ -2030,7 +2071,7 @@ markers, or another wire’s depth, so the bay can modulate itself.
 | Release        | 5 ms to 30.0 s                                                                                                         | How long it takes to fall back to nothing once the gate closes                                      |
 | Hold           | 1 step to 16 steps                                                                                                     | How many kit steps a hit holds the gate open for, so a hit can reach its sustain before the release |
 | Wire 1–4 from  | 16 of them, off through ADSR                                                                                           | What the wire picks up                                                                              |
-| Wire 1–4 to    | 254 of them, filt cut through radio carriers apart                                                                     | Where the other end is soldered                                                                     |
+| Wire 1–4 to    | 256 of them, filt cut through tv hold                                                                                  | Where the other end is soldered                                                                     |
 | Wire 1–4 depth | 2.00 flipped to 2.00 straight, normal 1.00 flipped to 1.00 straight                                                    | How hard the wire pushes                                                                            |
 
 </details>
@@ -2255,7 +2296,7 @@ to move it, or move it with the arrow keys. To bring in a bend that is off the
 board, drag it or press it in the first section. A crusher into a filter and a
 filter into a crusher use the same two stages and sound different, and fuzz into
 a reverb gives a wall with a room behind it where a reverb into fuzz gives the
-room itself distorting. Eleven bends compete for six positions, so five always
+room itself distorting. Twelve bends compete for six positions, so six always
 sit out. All six pedals stay on the board, and a pedal leaves the path when its
 mix is at zero.
 
@@ -2299,7 +2340,7 @@ result:
 
 | control      | range                                                                                              | what it does                                                    |
 | ------------ | -------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| Position 1–6 | —, ring, crush, dist, comb, glitch, filt, shift, oct, codec, verb, radio                           | Which pedal runs in this socket                                 |
+| Position 1–6 | 13 of them, — through tv                                                                           | Which pedal runs in this socket                                 |
 | Order        | 720 of them, stomp → tape → echo → verb → ens → amp through amp → ens → verb → echo → tape → stomp | What order the signal meets the six pedals after the sockets in |
 
 </details>

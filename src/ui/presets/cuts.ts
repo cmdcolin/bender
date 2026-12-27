@@ -41,6 +41,7 @@ const CLOUD = 'the cloud'
 const PLAYER = 'the player'
 const RIVAL = 'the second station'
 const SHARED = 'shared RAM'
+const PICTURE = 'the picture'
 
 const pick = choiceValue
 
@@ -1314,6 +1315,51 @@ export const CUTS: CutDef[] = [
       radioRival: pick('radioRival', 'Plinky'),
       radioPower: -2,
       radioGap: 2500,
+    },
+  },
+  {
+    group: 'TV',
+    part: PICTURE,
+    name: 'drums hold a note',
+    blurb:
+      'The set catches only the loudest hits and draws each one over and over until the next, so the beat plays as a held note at 110 Hz with the drum’s own sound in it',
+    patch: { tvHold: 1, tvSync: 1 },
+  },
+  {
+    group: 'TV',
+    part: PICTURE,
+    name: 'the picture rolls',
+    blurb:
+      'The hold is nearly gone, so every line starts a little later than the last and the whole board creeps past itself, catching now and then',
+    patch: { tvLine: 60, tvHold: 0.3 },
+  },
+  {
+    group: 'TV',
+    part: PICTURE,
+    name: 'torn at the edges',
+    blurb:
+      'Loud sound drags the start of each line out of place, so the note shreds as the board gets louder',
+    patch: { tvLine: 160, tvHold: 1, tvTear: 1 },
+  },
+  {
+    group: 'TV',
+    part: PICTURE,
+    name: 'a line in each ear',
+    blurb:
+      'The left side gets the odd lines and the right the even ones, so the two ears are never on the same piece of the board',
+    patch: { tvLine: 90, tvHold: 1, tvInterlace: 1 },
+  },
+  {
+    group: 'TV',
+    part: PICTURE,
+    name: 'everything sings the tune',
+    blurb:
+      'The lines run at the pitch of Plinky’s melody, so the drums and everything else play the tune',
+    patch: {
+      tvLine: 220,
+      tvHold: 1,
+      tvSync: 0.9,
+      tvFollow: 1,
     },
   },
   {

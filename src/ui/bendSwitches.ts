@@ -202,6 +202,7 @@ const FRONT: Record<string, readonly string[]> = {
   Codec: ['endless climb'],
   'Glitch buffer': ['slivers in the wrong order', 'shredded'],
   Radio: ['whistling drums'],
+  TV: ['drums hold a note', 'the picture rolls'],
   'Rack verb': ['writes Howler’s tune', 'writes Growler’s bass line'],
 }
 const FRONT_COUNT = 4

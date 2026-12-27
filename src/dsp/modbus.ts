@@ -311,6 +311,8 @@ export const DEST = {
   radioDial: 251,
   radioPower: 252,
   radioGap: 253,
+  tvLine: 254,
+  tvHold: 255,
 } as const
 export const N_DEST = Math.max(...Object.values(DEST)) + 1
 

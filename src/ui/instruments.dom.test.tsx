@@ -262,6 +262,7 @@ test('add groups every pedal by sound, names it with what it is, benches the pic
     'Crusher (bit crusher)',
     'Codec (lossy codec)',
     'Radio (FM broadcast)',
+    'TV (horizontal hold)',
     'Ember (tube amp)',
     'Wraith (tape delay)',
     'Ricochet (delay pedal)',

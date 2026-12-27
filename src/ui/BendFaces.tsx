@@ -62,6 +62,11 @@ const FACE: Record<string, Face> = {
     switch: 'radioRival',
     sliders: ['radioDist', 'radioDial', 'radioMix'],
   },
+  TV: {
+    colour: '#3f4f7a',
+    switch: 'tvFollow',
+    sliders: ['tvLine', 'tvHold', 'tvMix'],
+  },
 }
 
 // A patched bend runs on its machine's line, where a socket holding it only

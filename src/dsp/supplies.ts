@@ -25,7 +25,8 @@ const SUPPLIED_LEVELS = SUPPLIED.map(m => IDX[m.levels[0]])
 // all of them down ticks no rail, as it never did.
 export function poweredUp(p: Float32Array) {
   for (const i of SUPPLIED_LEVELS) if (p[i]! > 0) return true
-  return false
+  // The TV's lines can run off the toy's tune with the toy turned down.
+  return p[IDX.tvFollow]! > 0.5 && p[IDX.tvMix]! > 0
 }
 
 const onSecond = (p: Float32Array) => {

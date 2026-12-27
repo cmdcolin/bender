@@ -271,6 +271,8 @@ export const DEST_CHOICES = [
   'radio dial',
   'radio rival power',
   'radio carriers apart',
+  'tv line rate',
+  'tv hold',
 ] as const
 
 export const ENV_KEYS = [
@@ -733,6 +735,8 @@ export const PATCH_GROUPS: Group[] = [
                 'radio dial',
                 'radio rival power',
                 'radio carriers apart',
+                'tv line rate',
+                'tv hold',
                 'stomp drive',
                 'delay time',
                 'delay filt',

@@ -283,6 +283,12 @@ const EVERYTHING: Partial<Controls> = {
   radioAerials: 0.5,
   radioRival: 1,
   radioKey: 1,
+  tvMix: 0.4,
+  tvHold: 0.4,
+  tvTear: 0.5,
+  tvGhost: 0.5,
+  tvInterlace: 1,
+  tvFollow: 1,
   sheetLevel: 0.4,
   sheetRoom: 0.5,
   bottleLevel: 0.4,
@@ -336,7 +342,7 @@ const EVERYTHING: Partial<Controls> = {
   modLaneB11: -0.9,
 }
 
-// Six slots for eleven bends, so two boards between them seat every one.
+// Six slots for twelve bends, so two boards between them seat every one.
 const FIRST_BENDS: Partial<Controls> = {
   bendSlot0: 1,
   bendSlot1: 2,
@@ -351,7 +357,7 @@ const LAST_BENDS: Partial<Controls> = {
   bendSlot2: 9,
   bendSlot3: 10,
   bendSlot4: 11,
-  bendSlot5: 6,
+  bendSlot5: 12,
 }
 
 // What the main thread sends while a board plays, in the order a hand might.

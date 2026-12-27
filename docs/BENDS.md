@@ -1540,6 +1540,43 @@ a sine to 1 for white noise.
 
 The constants were set from these measurements, and nobody has listened to it.
 
+## The TV
+
+The TV bend shows the board on a television with a bad horizontal hold. A set
+draws its picture in lines, and starts each one on a sync pulse. Here the pulses
+are the board's own loud peaks: every line starts again from the last one, so
+the sound is cut into equal pieces that all begin on a peak, and that is a note.
+
+- **Line rate:** the note. A low rate growls and a high one whistles.
+- **Hold:** at the top the note stands still. Lower, each line starts a little
+  later than the last, so the picture rolls and snaps back.
+- **Sync:** how tall a peak has to be to count. Turned up, one drum hit is drawn
+  over and over until the next.
+- **Tear:** loud sound drags the start of each line out of place.
+- **Ghost:** a second copy six milliseconds late and upside down.
+- **Interlace:** odd lines on the left, even ones on the right.
+- **Line rate follows:** runs the lines off Plinky's melody, so the drums play
+  the tune.
+- The patch bay's **tv line rate** and **tv hold** lanes ride two of the knobs.
+
+A tune and a rock beat for five seconds, fully wet. Pitched is how far the sound
+matches itself one line later, from -1 to 1. Brightness is the rms frequency.
+
+| setting                   | change | level  | brightness | pitched |
+| ------------------------- | ------ | ------ | ---------- | ------- |
+| (dry, at 110 Hz)          |        |        | 1768 Hz    | 0.12    |
+| every knob at rest        | 1.68   | 2.9 dB | 2380 Hz    | 0.72    |
+| drums hold a note         | 1.90   | 3.3 dB | 2360 Hz    | 0.91    |
+| the picture rolls         | 1.61   | 2.3 dB | 2429 Hz    | 0.11    |
+| torn at the edges         | 1.70   | 2.6 dB | 2729 Hz    | 0.16    |
+| a line in each ear        | 1.66   | 2.5 dB | 2104 Hz    | 0.10    |
+| everything sings the tune | 1.26   | 4.0 dB | 2824 Hz    |         |
+| Ghost 1                   | 1.40   | 0.3 dB | 2369 Hz    | 0.70    |
+| Sync 0                    | 1.42   | 0.7 dB | 1746 Hz    | 0.27    |
+| Line rate 1000 Hz         | 1.60   | 1.9 dB | 4556 Hz    | 0.61    |
+
+The constants were set from these measurements, and nobody has listened to it.
+
 ## The clipper's amp
 
 The Clipper's **the amp** fold rebuilds it as the toy's own LM386 on one of the

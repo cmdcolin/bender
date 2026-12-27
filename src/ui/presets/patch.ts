@@ -252,6 +252,8 @@ const LANDED = {
   'radio dial': { up: ['radioMix'], bend: 'radio' },
   'radio rival power': { up: ['radioMix', 'radioRival'], bend: 'radio' },
   'radio carriers apart': { up: ['radioMix', 'radioRival'], bend: 'radio' },
+  'tv line rate': { up: ['tvMix'], bend: 'tv' },
+  'tv hold': { up: ['tvMix'], bend: 'tv' },
   'shift drift': { up: ['shiftMix'], bend: 'shift' },
   'shift quadrature': { up: ['shiftMix'], bend: 'shift' },
   'mono out to pitch': { up: ['monoLevel'] },

@@ -34,6 +34,7 @@ import { Tape } from './stages/tape.ts'
 import { TapeDelay } from './stages/tapeDelay.ts'
 import { ToyChip } from './stages/toyChip.ts'
 import { ToyDrum } from './stages/toyDrum.ts'
+import { Tv } from './stages/tv.ts'
 import { Supplies } from './supplies.ts'
 import { ToyRail } from './toyRail.ts'
 import { Transport } from './transport.ts'
@@ -126,8 +127,8 @@ export function buildBender(sr: number, seed = 1): BuiltChain {
   const chaosOsc = new ChaosOsc(sr)
   const noise = new Noise(sr, next())
   // ids match the bendSlot choices: 1 ring, 2 crush, 3 dist, 4 comb, 5 glitch,
-  // 6 filt, 7 shift, 8 oct, 9 codec, 10 rack verb, 11 radio — six slots
-  // for eleven bends, so you pick.
+  // 6 filt, 7 shift, 8 oct, 9 codec, 10 rack verb, 11 radio, 12 tv —
+  // six slots for twelve bends, so you pick.
   // The codec seeds off the build's seed rather than drawing one.
   const ring = new RingMod(sr, seed ^ 0xc409)
   const crusher = new Crusher(sr, next())
@@ -147,6 +148,7 @@ export function buildBender(sr: number, seed = 1): BuiltChain {
     new Codec(sr, seed ^ 0xc0dec),
     rackVerb,
     new Radio(sr, seed ^ 0x4ad10),
+    new Tv(sr, seed ^ 0x7e1e),
   ]
   chain.pedals = [
     new Stompbox(sr),

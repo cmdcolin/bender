@@ -48,6 +48,7 @@ const BY_SOUND: Record<string, string>[] = [
     Crusher: 'bit crusher',
     Codec: 'lossy codec',
     Radio: 'FM broadcast',
+    TV: 'horizontal hold',
     Ember: 'tube amp',
   },
   {

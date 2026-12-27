@@ -666,6 +666,8 @@ export const DEST_LAW = {
     span: 4,
     note: 'Heard only while a second station is picked.',
   },
+  tvLine: { law: 'oct', span: 2 },
+  tvHold: { law: 'add', lo: 0, hi: 1 },
 } as const satisfies Record<LiveDest, Law>
 
 export const WIRE_IS_KNOB = new Set<LiveDest>([

@@ -1392,6 +1392,16 @@ export const URL_KEY_ORDER: readonly (ControlKey | Retired)[] = [
   'tapeDirt',
   'fmWaveRam',
   'rackTune',
+  'tvLine',
+  'tvHold',
+  'tvSync',
+  'tvTear',
+  'tvGhost',
+  'tvInterlace',
+  'tvFollow',
+  'tvMix',
+  'tvMute',
+  'tvLines',
 ]
 
 // Retired controls that old links still carry, each read into the control that
