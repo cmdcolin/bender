@@ -1786,7 +1786,7 @@ function rawBenderApi(start: Partial<Controls>) {
       if (!['both', 'song', 'drums'].includes(which))
         throw new Error(`play accepts 'both', 'song' or 'drums'`)
       // A demo song starts only when asked for by name: play() is how an agent
-      // starts a groove, and the toy's lullaby over it is never what was meant.
+      // starts a groove, and the toy's tune over it is never what was meant.
       const written = engine.controls.get().chipTune === YOURS
       if (which === 'song' || (which === 'both' && written))
         engine.setSongPlaying(true)
