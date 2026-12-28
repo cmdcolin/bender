@@ -5,7 +5,7 @@ import { coerceControl } from '../ui/coerce.ts'
 import { BEND_SLOT_KEYS, groupKeys } from '../ui/controls/index.ts'
 import { farBoard } from '../ui/farBoard.ts'
 import { readSession, writeSession } from '../ui/persist.ts'
-import { layBench, sounding } from '../ui/quiet.ts'
+import { isStarter, layBench, sounding } from '../ui/quiet.ts'
 import { boardFrom, boardFromUrl, boardHash } from '../ui/share.ts'
 import { view } from '../ui/view.ts'
 import { carried, setCarried, withCarried } from './carried.ts'
@@ -326,9 +326,23 @@ export function aimPad(open: string | null) {
 
 const PLAIN = `#${boardHash(`${HASH_KEY}=${EXPERIMENTS[0]!.id}`, START)}`
 
-/** Whether the board kept is only the one the lab starts on. */
+/** Whether the board kept is only the one the lab or a new tab starts on. */
 export const keptIsPlain = (up: WildUp) =>
-  up.kept.endsWith(boardHash('', START)) && movesFromHash(up.kept) === null
+  movesFromHash(up.kept) === null &&
+  (up.kept.endsWith(boardHash('', START)) ||
+    isStarter(
+      boardFrom(boardFromUrl('', up.kept) ?? {}, engine.controls.get()),
+    ))
+
+/** Whether going to the pad has nothing of the reader's to show there: the first
+    visit from a tab that has changed nothing and is playing nothing. */
+export const nothingYet = () =>
+  opened.size === 0 &&
+  wildUp.get() === null &&
+  loopStates.get().size === 0 &&
+  !engine.songPlaying.get() &&
+  !engine.drumsPlaying.get() &&
+  isStarter(engine.controls.get())
 
 /** The combination's board as it opens, at the level the reader listens at and
     with the stages they are carrying. */

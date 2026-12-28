@@ -18,7 +18,8 @@ with **save**, **reset**, **morph** (how long a change takes to arrive) and
 named rolls, **mutate**, **drift** and **arc**. While the board drifts,
 **randomize** becomes **stop drifting**.
 
-**sign in** is at the top of the panel, and the **☰** menu has sign out.
+**sign in** is at the top of the bench's panel, and the **☰** menu has sign
+out.
 
 Machines a board leaves silent fold to a row of names. Press one to bring it
 back.
@@ -33,9 +34,9 @@ one and play another over it.
 
 The combinations are pages. Drag the name over the pad and the sound moves from
 one to the next: a step of the beat, a note of the tune at a time. Let go
-halfway to play the board in between, or flick to turn the page. The slider runs
-through all of them, and **by themselves** keeps the pages turning. **carry**
-takes a stage along, so one beat can run under every page.
+halfway to play the board in between, or flick to turn the page. **Turn by
+itself** keeps the pages turning. **carry**, on a stage's own page, takes the
+stage along, so one beat can run under every page.
 
 [![The signal path map: power supply, the machines, mix bus, a pedal and output.](../public/guide/guide-map.jpg)](https://cmdcolin.github.io/bender/app/#p=UHgzZKQCeA&v=3 'open this in the app')
 

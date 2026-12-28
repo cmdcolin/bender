@@ -74,7 +74,8 @@ export function sounding(c: Controls, stage: string): boolean {
 const STARTER: Controls = { ...DEFAULT_CONTROLS, ...STARTER_BOARD }
 // Whatever beat the tab was dealt.
 const BEAT = new Set<string>(PATTERN_KEYS)
-const isStarter = (c: Controls) =>
+/** Whether nothing has been changed since the tab opened, its beat aside. */
+export const isStarter = (c: Controls) =>
   CONTROL_KEYS.every(k => BEAT.has(k) || c[k] === STARTER[k])
 
 /** The bench for a whole board. The board a new tab opens with shows every

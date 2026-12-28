@@ -5,9 +5,11 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { DEFAULT_CONTROLS } from '../controls.ts'
 import { engine } from '../engine/engine.ts'
 import '../ui/testDom.ts'
+import { LAB_OPENS_ON } from '../site/paths.ts'
 import { App } from '../ui/App.tsx'
 import { openStage } from '../ui/openStage.ts'
 import { boardFromLocation } from '../ui/share.ts'
+import { STARTER_BOARD, startFresh } from '../ui/starterBoard.ts'
 import { view } from '../ui/view.ts'
 import { wildById } from './entries.ts'
 import { LAB_BOARD } from './experiments.ts'
@@ -146,4 +148,40 @@ test('the pad opens on a stage the board is playing, and leaves the sound alone'
   })
   act(() => toPlay())
   expect(heading()).toContain('Glint')
+})
+
+test('a new tab goes to a combination, and back to the board it had', () => {
+  act(() => {
+    engine.patch({ ...DEFAULT_CONTROLS })
+    startFresh()
+  })
+  const before = board()
+  render(<App />)
+  act(() => toPlay())
+  expect(heading()).toBe(wildById(LAB_OPENS_ON)!.name)
+  expect(location.hash).toContain(experimentHash(LAB_OPENS_ON))
+  press('Back to the plain board')
+  expect(board()).toEqual(before)
+  act(() => toBench())
+  act(() => toPlay())
+  expect(heading()).toContain('Plinky')
+})
+
+test('a new tab that is playing, or has changed a knob, keeps its board', () => {
+  act(() => {
+    engine.patch({ ...DEFAULT_CONTROLS, ...STARTER_BOARD, bits: 5 })
+  })
+  const before = board()
+  render(<App />)
+  act(() => toPlay())
+  expect(board()).toEqual(before)
+  act(() => {
+    toBench()
+    forgetOpened()
+    engine.patch({ ...DEFAULT_CONTROLS, ...STARTER_BOARD })
+    engine.setDrumsPlaying(true)
+  })
+  act(() => toPlay())
+  expect(wildUp.get()).toBeNull()
+  act(() => engine.setDrumsPlaying(false))
 })
