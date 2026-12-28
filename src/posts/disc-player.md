@@ -14,28 +14,14 @@ draft: true
 
 <!-- TODO: upload after approval: /media/cdiesh/Beezle/videoskillet-agentreel/bender-posts/disc-cut.m4a and /media/cdiesh/Beezle/videoskillet-agentreel/bender-posts/disc-wind.m4a -->
 
-We rebuilt the glitch buffer as a portable CD player with anti-skip memory, so
-you can make your drum loop skip, stutter and eat itself! Try
-[the kit cutting itself up](/bender/app/#p=AKABL6ABEaCCBACQIADEiAEzChugAQEIA8gB7wgGAaAB&v=3).
+We rebuilt the glitch buffer as a portable CD player, so you can make your drum
+loop skip, stutter and wind up into a buzz!
+[Hear the drums cut themselves up](/bender/app/#p=AKABL6ABEaCCBACQIADEiAEzChugAQEIA8gB7wgGAaAB&v=3).
 
-In the picture, the grey rows are the kit as played and the orange rows are the
-same bars coming off the disc.
+The grey rows are the drums as we played them, and the orange rows are the same
+bars coming off the disc.
 
-## Synced stutters
-
-Set **Slice clock** to the kit's steps and every stutter starts and ends on one.
-Turn **Ratchet** up and each repeat gets shorter until it
-[winds up into a buzz](/bender/app/#p=AKABL6ABEaCCBACQIADEiAEzChtkAQgDyAHvCAgAyAE&v=3).
-**Sled skip** jumps back to older music still in memory, up to five seconds ago.
-
-## Player faults
-
-- **Damage** scratches the disc, so it smooths over, buzzes and then drops out.
-- **Weak motor** lets the repeats dive in pitch, and a sagging power supply
-  drags them lower.
-- **Smear** plays each slice as six faded, overlapping pieces.
-- **Address line** and **Address fault** miswire the memory chip, so it plays
-  stretches twice or shuffles them into hiss.
-
-If you only want the noise, press **shredded** or **slivers in the wrong order**
-in the bends over the whole mix.
+Scratch the disc with **Damage** or let the motor run down with **Weak motor**.
+Turn up **Ratchet** and
+[every repeat gets shorter](/bender/app/#p=AKABL6ABEaCCBACQIADEiAEzChtkAQgDyAHvCAgAyAE&v=3)
+until it buzzes.

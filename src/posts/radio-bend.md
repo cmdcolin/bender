@@ -14,26 +14,13 @@ draft: true
 
 <!-- TODO: upload after approval: /media/cdiesh/Beezle/videoskillet-agentreel/bender-posts/radio-jam.m4a -->
 
-We made a tiny FM station out of your board, and then we let the drum machine
-broadcast on top of it! Hear
-[the drums jam the broadcast](/bender/app/#p=AKABL6ABEaCCBACQIADEiAEzFpoJRgYCACAA0IwBAAIAyAE&v=3).
+We turned your board into a tiny FM station, and then we let the drum machine
+broadcast on top of it!
+[Hear the drums jam the tune](/bender/app/#p=AKABL6ABEaCCBACQIADEiAEzFpoJRgYCACAA0IwBAAIAyAE&v=3).
 
-In the picture above, the drum machine has the stronger transmitter, so each hit
-shoves the tune off the air, and the tune breaks back in through static.
+Each bright stripe in the picture is a drum hit shoving the tune off the air,
+and the tune breaks back in through static.
 
-## The second station
-
-Pick a machine or the mic as the **Second station**. An FM radio plays whichever
-station is stronger, so turn **Its power** to decide the winner. Set the two
-about even and the radio flips between them and tears. Move **Carriers apart**
-and you get a flutter, a growl or a whistle that sweeps with every note.
-
-## Bad reception
-
-Turn up **Distance** for hiss, then crackle, then a board buried in static.
-Twist the **Dial** off the station until it comes back upside down. **Fading**
-makes the signal swell and sink, and **Two aerials** gives each ear a different
-winner.
-
-For a whole patch built around it, play
+An FM radio plays whichever station is stronger. Set **Its power** about even
+and the two fight it out, or play
 [The drums steal the station](/bender/app/#e=station) and drag the pad.
