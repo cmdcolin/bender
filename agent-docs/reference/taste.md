@@ -142,6 +142,9 @@ which bends get built: for the bends themselves "anything can go".
   said repeatedly. A demo, preset or board sets `chipLevel: 0` or picks a tune
   on purpose, and the toy's demo songs start only when asked for. The jams in
   `src/jam/jams.json` are what a good demo sounds like.
+- New sixteenth-note riffs in A on Plinky's plain voice (acid, dub and a dark
+  half-step one), offered to replace the stock arp: "none of the starting riffs
+  are really good to me". The arp stays.
 - Granular: "so digital". Tape delays and circuit glitches over it.
 - Epic or cinematic in place of melancholy: strings and choir, long held notes,
   i–VI–III–VII, the harmonic minor's major V, a big room. A sparse arrangement
