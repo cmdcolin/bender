@@ -8,73 +8,6 @@ export const NOISE: WildShelf = {
   name: 'Noise',
   wilds: [
     {
-      id: 'scratched',
-      name: 'Scratched disc, flat cells',
-      blurb:
-        'A bass line and its beat play off a scratched disc that skips and buzzes while the cells under them go flat.',
-      stages: ['clatter', 'growler', 'glitch', 'brownout'],
-      board: {
-        ...kit({
-          kick: 'x.....x...x.....',
-          snare: '....x.......x..x',
-          hat: 'x.x.x.x.x.x.x.xx',
-        }),
-        ...line(
-          'C3 . . D#3 . . C3 . | . G2 . A#2 . . C3 . | C3 . . D#3 . . F3 . | . D#3 . C3 . . G2 .',
-          'x.....x....x....',
-        ),
-        ...chain('Glitch buffer'),
-        ...wires(
-          ['LFO', 'glitch sled', 0.4],
-          ['drum hit', 'glitch ratchet', 0.5],
-        ),
-        modLfoShape: choiceValue('modLfoShape', 'S&H'),
-        modLfoHz: 3.1,
-        chipLevel: 0,
-        drumBpm: 118,
-        monoContour: 2,
-        glitchMix: 1,
-        glitchClock: choiceValue('glitchClock', '1 step'),
-        glitchRepeat: 8,
-      },
-      across: {
-        name: 'scratches',
-        moves: [
-          ['glitchDamage', 0.1, 1],
-          ['glitchProb', 0.2, 1, 'early'],
-          ['glitchRatchet', 0, 0.9],
-          ['glitchSled', 0, 0.8, 'late'],
-          ['glitchAddrLine', 0, 12, 'late'],
-        ],
-      },
-      up: {
-        name: 'cells dying',
-        moves: [
-          ['brownAmt', 0.05, 0.37],
-          ['chipStarve', 0, 0.14],
-          ['brownRate', 1, 11, 'late'],
-          ['glitchSpindle', 0, 0.7, 'early'],
-          ['monoCutoff', 260, 4200],
-          ['monoEmph', 0.3, 0.9],
-          ['monoDrive', 1, 4],
-          ['monoLevel', 0.9, 1.5],
-          ['drumLevel', 0.7, 1.5],
-        ],
-      },
-      start: [0.1, 0.1],
-      move: {
-        places: [
-          [0.1, 0.1],
-          [0.6, 0.25],
-          [0.9, 0.5],
-          [1, 1],
-          [0.35, 0.7],
-        ],
-        bars: 8,
-      },
-      throws: ['stutter', 'reboot', 'unplug'],
-    },
-    {
       id: 'noinput',
       name: 'Nothing plugged in',
       blurb:
@@ -182,59 +115,6 @@ export const NOISE: WildShelf = {
         bars: 8,
       },
       throws: ['stutter', 'crush', 'reboot'],
-    },
-    {
-      id: 'heldwall',
-      name: 'Drums through a held wall',
-      blurb:
-        'A bass line played through a broken codec opens only on the drum hits, then smears into a held cloud that climbs and tears.',
-      stages: ['clatter', 'growler', 'codec', 'gnash'],
-      board: {
-        ...kit({
-          kick: 'x..x..x.x..x..x.',
-          snare: '....x.......x...',
-          hat: '..x....x..x....x',
-        }),
-        ...line(
-          'F2 ~ ~ . . . G#2 ~ | ~ . C3 ~ ~ . . . | F2 ~ ~ . . . D#3 ~ | ~ . C3 ~ G#2 ~ . .',
-        ),
-        ...chain('Codec'),
-        ...wires(['LFO', 'codec sieve', 0.6], ['drum hit', 'codec climb', 0.3]),
-        modLfoShape: choiceValue('modLfoShape', 'drunk'),
-        chipLevel: 0,
-        drumBpm: 96,
-        drumLevel: 0.8,
-        monoLevel: 0.9,
-        monoCutoff: 1400,
-        monoContour: 1.5,
-        codecMix: 1,
-        codecStamp: choiceValue('codecStamp', 'Clatter'),
-        stompMix: 0.8,
-        stompLevel: 3,
-      },
-      across: {
-        name: 'climbing',
-        moves: [
-          ['codecClimb', 0, 0.9, 'early'],
-          ['codecStuck', 0, 7],
-          ['codecFb', 0, 0.9, 'late'],
-          ['codecRate', 96, 4],
-          ['codecErrors', 0, 0.45],
-          ['modLfoHz', 0.3, 7],
-        ],
-      },
-      up: {
-        name: 'tearing',
-        moves: [
-          ['codecSieve', 0.75, -0.55],
-          ['codecSmear', 0.12, 0.75, 'early'],
-          ['stompDrive', 0.05, 1],
-          ['codecScramble', 0, 0.8, 'late'],
-          ['stompTone', 0.2, 0.85],
-        ],
-      },
-      start: [0.1, 0.1],
-      throws: ['stutter', 'crush', 'stop'],
     },
     {
       id: 'sharedconverter',

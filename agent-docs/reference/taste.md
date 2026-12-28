@@ -129,6 +129,10 @@ which bends get built: for the bends themselves "anything can go".
 - Glitch-buffer stutters and drum retriggers ("not my fav setting").
 - The lab's `tornacid`, the disc player shredding an acid line, as a post's
   demo: "unfortunately doesnt sound very good".
+- Two of the lab's noise combinations, dropped as "neither of these are
+  interesting to me", on the stock arp and on a Growler bass line alike: a beat
+  skipping through the disc player while the cells sag, and a line gated by the
+  drums through the codec.
 - Contact crackle and noise layers.
 - A piano whose notes fall in a straight line: "abruptly ending", "just sounds
   like a synthesizer". Realism for its own sake is not wanted there.
