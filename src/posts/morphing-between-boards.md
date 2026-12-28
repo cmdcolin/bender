@@ -1,5 +1,5 @@
 ---
-title: Ride from one board to the next
+title: Morphing between boards
 date: 2026-12-27
 summary:
   Turn combinations like pages, or ride your own board from calm to wild and
@@ -19,21 +19,21 @@ between two of them and play what is there! Open
 [The echo takes over](/bender/app/#e=echotakesover), press play and drag its
 name sideways.
 
-## Turn the page
+## Turning pages
 
 As you drag, the knobs travel, the beat changes a step at a time and the tune
 changes a note at a time. Let go halfway and the board in between stays up, with
 the pad playing both pages. Pick **by themselves** and the pages keep turning.
 Press **carry** on a stage to take it with you, set as it is.
 
-## Calm to wild
+## The calm to wild slider
 
 The **calm** to **wild** slider beside **rec** pushes your board toward a wild
 twin of itself. Hold **=** to ride out and **-** to ride back, or add **Shift**
 to go all the way. The shuffle button picks another twin, and **keep** makes
 what you hear your new calm board.
 
-## Ride between two of your own boards
+## Arcs between two of your boards
 
 Set up the board you want to finish on and choose **arc ends here** in the
 **board** menu. Then set up your starting board and pick **arc** under **more

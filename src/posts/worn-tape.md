@@ -1,5 +1,5 @@
 ---
-title: A felt piano on a worn cassette
+title: New pianos and worn tape sounds
 date: 2026-12-27
 summary:
   We gave Parlor pianos and held chords, and gave the tape machine a dirty head.
@@ -19,7 +19,7 @@ so you can make slow, dusty music! Listen to
 
 The dashes in the picture are piano notes, and the speckle above them is hiss.
 
-## Dirt on the head
+## A dirty tape head
 
 ![The tape machine diagram, with the record and replay heads lit on a loop of tape between two reels.](/bender/blog/worn-tape-path.webp)
 
@@ -27,13 +27,13 @@ Turn up **Dirty head** and oxide cakes on the replay head. The top end closes
 over and opens again across several seconds, each side on its own, and the pitch
 stays put.
 
-## Chords that ring on
+## Held chords
 
 Set **Voices** to 8 and a new chord lets the old one fade out under it. Set
 **Notes end** to _as written_ and a note in Plinky's memory holds for as long as
 you tied it.
 
-## Four tapes to play
+## The Worn tape shelf
 
 We made a **Worn tape** shelf in the play view. Start with
 [A felt piano on an old cassette](/bender/app/#e=feltroom) and drag right to

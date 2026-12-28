@@ -1,5 +1,5 @@
 ---
-title: A skipping disc player in the glitch buffer
+title: The glitch buffer is now a skipping CD player
 date: 2026-12-27
 summary:
   We rebuilt the glitch buffer as a portable disc player that you can scratch,
@@ -21,14 +21,14 @@ you can make your drum loop skip, stutter and eat itself! Try
 In the picture, the grey rows are the kit as played and the orange rows are the
 same bars coming off the disc.
 
-## Stutters in time
+## Synced stutters
 
 Set **Slice clock** to the kit's steps and every stutter starts and ends on one.
 Turn **Ratchet** up and each repeat gets shorter until it
 [winds up into a buzz](/bender/app/#p=AKABL6ABEaCCBACQIADEiAEzChtkAQgDyAHvCAgAyAE&v=3).
 **Sled skip** jumps back to older music still in memory, up to five seconds ago.
 
-## Break the player
+## Player faults
 
 - **Damage** scratches the disc, so it smooths over, buzzes and then drops out.
 - **Weak motor** lets the repeats dive in pitch, and a sagging power supply

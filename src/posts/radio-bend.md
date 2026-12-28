@@ -1,5 +1,5 @@
 ---
-title: Broadcast your board and jam it with a second station
+title: A Radio bend with two FM stations
 date: 2026-12-27
 summary:
   The Radio bend sends the board over FM to a pocket radio, where another
@@ -21,7 +21,7 @@ broadcast on top of it! Hear
 In the picture above, the drum machine has the stronger transmitter, so each hit
 shoves the tune off the air, and the tune breaks back in through static.
 
-## Fight for the dial
+## The second station
 
 Pick a machine or the mic as the **Second station**. An FM radio plays whichever
 station is stronger, so turn **Its power** to decide the winner. Set the two
