@@ -380,6 +380,7 @@ export function App(props: { openedFromLink?: boolean }) {
           <Transport
             onRun={() => (at === 'play' ? play() : engine.toggleRun())}
             scope={at === 'bench'}
+            wildFolds={at === 'play'}
             notice={
               fault !== '' ? (
                 <Notice role="alert">{fault}</Notice>
@@ -455,11 +456,13 @@ export function App(props: { openedFromLink?: boolean }) {
                     setShowMidi(o => !o)
                   }}
                 />
-                <SignInButton
-                  user={lib.user}
-                  status={lib.status}
-                  onSignIn={lib.signIn}
-                />
+                {at === 'bench' && (
+                  <SignInButton
+                    user={lib.user}
+                    status={lib.status}
+                    onSignIn={lib.signIn}
+                  />
+                )}
                 <AppMenu
                   signedIn={signedIn}
                   coarse={coarse}
@@ -474,6 +477,7 @@ export function App(props: { openedFromLink?: boolean }) {
               </div>
             </div>
             <TopRow
+              short={at === 'play'}
               seconds={morphSeconds}
               drifting={drifting}
               onSetMorph={setMorph}

@@ -164,11 +164,14 @@ function Volume() {
 export function Transport({
   onRun,
   scope = true,
+  wildFolds = false,
   notice,
   children,
 }: {
   onRun: () => void
   scope?: boolean
+  /** Leaves the calm-to-wild fader out while the board is calm. */
+  wildFolds?: boolean
   notice?: ReactNode
   children?: ReactNode
 }) {
@@ -179,8 +182,10 @@ export function Transport({
       {children}
       <Run onRun={onRun} />
       <Rec />
-      <WildFader />
+      {/* Last where it comes and goes, so it moves nothing beside it. */}
+      {wildFolds || <WildFader />}
       <Volume />
+      {wildFolds && <WildFader folds />}
       <div className={styles.screen}>
         {scope && <Scope className={styles.scope} />}
         {notice}

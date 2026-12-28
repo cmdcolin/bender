@@ -789,4 +789,10 @@
   .throws {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+
+  /* Clear of the recorder in the other corner. */
+  .axes [data-edge='top'] {
+    left: 0;
+    padding-left: var(--space-xs);
+  }
 }

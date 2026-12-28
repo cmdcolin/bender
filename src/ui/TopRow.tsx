@@ -22,34 +22,41 @@ const ARC_HELP =
 // board shows here with every menu shut.
 export function TopRow(
   props: BoardMenuProps & {
+    /** Beside a pad, which has boards of its own: only undo, redo and the board
+        menu, and the way to stop a drift. */
+    short: boolean
     drifting: boolean
     presetsShown: boolean
     onTogglePresets: () => void
     saveFlash: VoiceFlash['kind'] | undefined
   },
 ) {
-  const { seconds } = props
+  const { seconds, short } = props
   return (
-    <div className={`${styles.bar} ${row.row}`}>
-      <div className={styles.group}>
-        <Randomize
-          seconds={seconds}
-          drifting={props.drifting}
-          onLanded={props.onLanded}
-        />
-      </div>
+    <div className={`${styles.bar} ${short ? row.short : row.row}`}>
+      {(!short || props.drifting) && (
+        <div className={styles.group}>
+          <Randomize
+            seconds={seconds}
+            drifting={props.drifting}
+            onLanded={props.onLanded}
+          />
+        </div>
+      )}
       <History seconds={seconds} />
-      <div className={styles.group}>
-        <Tip text="Named boards to jump to. Drag one sideways to stop part way there.">
-          <button
-            className={props.presetsShown ? row.shown : styles.btn}
-            aria-pressed={props.presetsShown}
-            onClick={() => props.onTogglePresets()}
-          >
-            presets
-          </button>
-        </Tip>
-      </div>
+      {!short && (
+        <div className={styles.group}>
+          <Tip text="Named boards to jump to. Drag one sideways to stop part way there.">
+            <button
+              className={props.presetsShown ? row.shown : styles.btn}
+              aria-pressed={props.presetsShown}
+              onClick={() => props.onTogglePresets()}
+            >
+              presets
+            </button>
+          </Tip>
+        </div>
+      )}
       <div className={`${styles.group} ${styles.history}`}>
         <BoardCell {...props} />
       </div>

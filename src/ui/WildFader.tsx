@@ -13,8 +13,9 @@ const TRAVEL = 1000
 
 const cssVars = (vars: Record<`--${string}`, string>): CSSProperties => vars
 
-/** The board from calm to wild under one hand, in either view. */
-export function WildFader() {
+/** The board from calm to wild under one hand, in either view. `folds` puts it
+    away while the board is calm; its keys still ride, and bring it back. */
+export function WildFader({ folds = false }: { folds?: boolean }) {
   const depth = useControlValue('arcDepth')
   const held = Math.round(useControlValue('arcShape')) === HELD
   const arc = useSyncExternalStore(
@@ -25,6 +26,7 @@ export function WildFader() {
   useWildKeys()
   const calm = depth <= 0
   const picked = useStoreValue(farBoard) !== null
+  if (folds && calm) return null
   return (
     <div className={styles.wild} role="group" aria-label="calm to wild">
       <span className={styles.end}>calm</span>

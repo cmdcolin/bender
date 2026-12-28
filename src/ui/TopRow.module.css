@@ -25,6 +25,16 @@ div.row {
   padding-inline: 0;
 }
 
+/* Beside a pad, each as wide as its word. */
+div.short {
+  flex-wrap: nowrap;
+  gap: var(--gap-ctl);
+}
+
+.short > div {
+  flex-wrap: nowrap;
+}
+
 /* A phone's columns are too even for the longest words. */
 @media (max-width: 420px) {
   .row > div:first-child {

@@ -47,6 +47,11 @@
   height: var(--ctl-h);
 }
 
+/* With no scope and nothing to say it would still wrap onto a row of its own. */
+.screen:empty {
+  display: none;
+}
+
 .scope {
   display: block;
   width: 100%;
