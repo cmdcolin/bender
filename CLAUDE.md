@@ -40,6 +40,17 @@ Popover API that every menu and tip opens through. `tsconfig.json` keeps `lib`
 at ES2022 plus `es2023.array` for that reason; anything newer, such as
 `Set.prototype.difference` or `AbortSignal.any`, needs a fallback.
 
+## Demos
+
+Keep the toy chip's ROM tunes, such as `lullaby`, out of every demo, clip, post
+and screenshot. A nursery rhyme makes the app sound like a toy. `lullaby` is the
+stock tune, so a preset that sets `chipLevel` and writes no melody plays it.
+
+- Start from a combination in `src/lab/wild/`, which has a bass line of its own,
+  or set `chipLevel` to 0.
+- Render one offline with `wildBoard`. `wildPatch` has only the knobs the pad
+  moves, so it leaves the lullaby on.
+
 ## Hardware
 
 `hardware/toy/` is a hardwired board modelled on the toy chip
