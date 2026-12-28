@@ -1,10 +1,10 @@
 ---
 import { getCollection } from 'astro:content'
+import { isoDay, longDate, newestFirst, published } from 'skillet-shared/posts'
 
 import Page from '../layouts/Page.astro'
-import { blogUrl, siteRoot } from '../site/paths.ts'
-import { isoDay, longDate, newestFirst, published } from 'skillet-shared/posts'
 import { imageSize } from '../site/imageSize.ts'
+import { blogUrl, siteRoot } from '../site/paths.ts'
 import { ORIGIN } from '../site/site.ts'
 
 const NAME = 'bender'

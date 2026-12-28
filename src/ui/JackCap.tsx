@@ -4,7 +4,6 @@ import { MIC } from '../dsp/micJacks.ts'
 import { engine } from '../engine/engine.ts'
 import { TAP_MIC } from '../engine/params.ts'
 import { lineOf } from '../jacks.ts'
-import { CHANNELS } from './controls/index.ts'
 import {
   intoOf,
   LINE_NAMES,
@@ -16,6 +15,7 @@ import { useBoardValue } from './ControlsContext.ts'
 import styles from './JackCap.module.css'
 import { Menu } from './Menu.tsx'
 import { wireOn } from './micWiring.ts'
+import { MACHINES, unitsOn } from './patched.ts'
 import { Tip } from './Tip.tsx'
 
 import type { ControlKey, Controls } from '../controls.ts'
@@ -29,8 +29,6 @@ const PLUG_GLYPH = (
   </svg>
 )
 
-const MACHINES = new Set(CHANNELS.map(c => c.name))
-
 const MIC_LINE = lineOf(TAP_MIC)
 
 const micDeaf = (c: Controls) => wireOn(c, MIC.mix) === 0
@@ -41,11 +39,6 @@ const patch = (key: ControlKey, lines: number) => {
   engine.armStep()
   engine.set(key, lines)
 }
-
-const unitsOn = (c: Controls, bit: number) =>
-  UNITS.filter(u => (Math.round(c[u.into]) & bit) !== 0)
-    .map(u => u.group)
-    .join(', ')
 
 /** The lines a pedal or bend can be patched into, as menu rows. */
 export function UnitList({
@@ -126,22 +119,6 @@ export function MachineList({ stage }: { stage: string }) {
     </div>
   )
 }
-
-/** What is patched, in words: the lines a unit is on, or the units on a
-    machine. */
-export function usePatched(stage: string): string {
-  const into = intoOf(stage)
-  return useBoardValue(c =>
-    into
-      ? (patchedLabel(Math.round(c[into])) ?? '')
-      : MACHINES.has(stage)
-        ? unitsOn(c, lineNamed(stage))
-        : '',
-  )
-}
-
-export const hasJacks = (stage: string) =>
-  intoOf(stage) !== undefined || MACHINES.has(stage)
 
 function UnitJack({
   stage,

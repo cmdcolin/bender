@@ -59,11 +59,11 @@
     "version": "git-cliff --tag v$npm_package_version -o CHANGELOG.md && git add CHANGELOG.md"
   },
   "dependencies": {
-    "@astrojs/react": "^7.1.4",
+    "@astrojs/react": "^7.1.11",
     "@floating-ui/react": "^0.27.20",
-    "astro": "^7.4.7",
-    "firebase": "13.2.0",
-    "prettier": "^3.9.10",
+    "astro": "^7.5.3",
+    "firebase": "13.5.1",
+    "prettier": "^3.10.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "skillet-shared": "^0.13.1"
@@ -71,20 +71,20 @@
   "devDependencies": {
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
-    "@types/node": "^26.6.6",
-    "@types/react": "^19.3.0",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "git-cliff": "^2.14.2",
     "husky": "^9.1.7",
-    "jsdom": "^31.0.0",
-    "lint-staged": "^17.6.0",
-    "oxfmt": "^0.77.0",
-    "oxlint": "^1.92.0",
+    "jsdom": "^31.3.0",
+    "lint-staged": "^17.7.1",
+    "oxfmt": "^0.84.0",
+    "oxlint": "^1.99.0",
     "prettier-plugin-astro": "^1.1.2",
-    "tsrs": "0.23.0-ts7.1.0-beta",
-    "typescript": "^7.0.2",
-    "vite": "^8.3.6",
-    "vitest": "^5.1.0"
+    "tsrs": "7.1.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
   },
   "lint-staged": {
     "*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}": [

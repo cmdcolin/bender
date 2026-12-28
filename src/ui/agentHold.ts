@@ -136,8 +136,10 @@ function once(name: string, bars: number, press: () => void) {
     // A counter wired to run backwards goes down a step at a time.
     const restarted = tick < last - 1
     last = tick
-    if (!kitCounting() || (pushing && (restarted || tick === OUT_OF_RESET)))
-      return end()
+    if (!kitCounting() || (pushing && (restarted || tick === OUT_OF_RESET))) {
+      end()
+      return
+    }
     if (tick === OUT_OF_RESET) return
     if (restarted) {
       from = barNow()

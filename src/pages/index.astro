@@ -1,16 +1,17 @@
 ---
+import SignedInHint from 'skillet-shared/components/SignedInHint.astro'
+import SocialMeta from 'skillet-shared/components/SocialMeta.astro'
+
 import BoardRedirect from '../components/BoardRedirect.astro'
 import Hero from '../components/Hero.astro'
 import HomeSkeleton from '../components/HomeSkeleton.astro'
 import Scenes from '../components/Scenes.astro'
 import Showcase from '../components/Showcase.astro'
-import SignedInHint from 'skillet-shared/components/SignedInHint.astro'
-import SocialMeta from 'skillet-shared/components/SocialMeta.astro'
 import WhySignInCard from '../components/WhySignInCard.astro'
 import Page from '../layouts/Page.astro'
 import { SHARE_SHOT } from '../site/shareShot.ts'
-import { SIGNED_IN_HINT } from '../ui/cloud.ts'
 import { ORIGIN } from '../site/site.ts'
+import { SIGNED_IN_HINT } from '../ui/cloud.ts'
 
 const TITLE = 'bender — a circuit bender in the browser'
 const DESCRIPTION =

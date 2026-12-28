@@ -1,9 +1,10 @@
 import { useState } from 'react'
 
 import { engine } from '../engine/engine.ts'
-import { useControlValue, useStoreValue } from './ControlsContext.ts'
+import { useStoreValue } from './ControlsContext.ts'
 import { Menu } from './Menu.tsx'
 import styles from './MicJacks.module.css'
+import { useLive, useMicOn, type Live } from './micLive.ts'
 import { JACKS_BY_STAGE, jacksOn, MIC_JACKS } from './micWiring.ts'
 import { plugMic, plugSecond, unplugSecond } from './plugMic.ts'
 import { Tip } from './Tip.tsx'
@@ -26,23 +27,6 @@ const orList = (words: string[]) =>
   words.length < 2
     ? words.join('')
     : `${words.slice(0, -1).join(', ')} or ${words.at(-1)!}`
-
-interface Live {
-  first: number
-  second: number
-}
-
-function useLive(): Live {
-  const on = useStoreValue(engine.micOn)
-  const first = Math.round(useControlValue('micPatch'))
-  const second = Math.round(useControlValue('micPatch2')) - 1
-  const level = useControlValue('micLevel')
-  const live = on && level > 0
-  return {
-    first: live ? first : -1,
-    second: live && second !== first ? second : -1,
-  }
-}
 
 function Jack({
   jack,
@@ -131,13 +115,6 @@ function Foot({ live, onPick }: { live: number; onPick: () => void }) {
       )}
     </div>
   )
-}
-
-/** The mic's jacks on this stage that the open mic is soldered to. */
-export function useMicOn(stage: string) {
-  const jacks = jacksOn(stage)
-  const live = useLive()
-  return [live.first, live.second].filter(j => jacks.includes(j))
 }
 
 /** This stage's mic jacks as menu rows. */

@@ -1,4 +1,7 @@
 ---
+import Footer from 'skillet-shared/components/Footer.astro'
+import SiteBar from 'skillet-shared/components/SiteBar.astro'
+
 // The shell every site page shares: the head, the bar across the top, the
 // footer, and the three stylesheets all of them want. A page supplies its own
 // `<main>`, because each one wraps its content differently, and imports its own
@@ -8,8 +11,6 @@
 // its head says things no other page says.
 import Analytics from '../components/Analytics.astro'
 import VideoOverlay from '../components/VideoOverlay.astro'
-import Footer from 'skillet-shared/components/Footer.astro'
-import SiteBar from 'skillet-shared/components/SiteBar.astro'
 import { siteRoot } from '../site/paths.ts'
 import { SITE } from '../site/site.ts'
 // Every stylesheet the site has, here and in this order, because the order is
@@ -26,6 +27,7 @@ import { SITE } from '../site/site.ts'
 import '../theme.css'
 import 'skillet-shared/site.css'
 import 'skillet-shared/footer.css'
+
 import '../site/page-shell.css'
 import '../site/home.css'
 import '../site/guide.css'
