@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 
 import { CONTROL_KEYS, DEFAULT_CONTROLS } from '../controls.ts'
@@ -114,4 +114,19 @@ test('holding = rides out, letting go stays, and shift goes all the way', () => 
     vi.advanceTimersByTime(500)
   })
   expect(board().arcDepth).toBe(0)
+})
+
+test('a fader that folds stays under the hand that brings it down to calm', () => {
+  cleanup()
+  render(<WildFader folds />)
+  const shown = () => screen.queryByRole('slider', { name: 'calm to wild' })
+  expect(shown()).toBeNull()
+  act(() => engine.patch({ arcDepth: 0.5, arcShape: HELD }))
+  fireEvent.pointerDown(fader())
+  fireEvent.change(fader(), { target: { value: '0' } })
+  fireEvent.change(fader(), { target: { value: '200' } })
+  expect(board().arcDepth).toBe(0.2)
+  fireEvent.change(fader(), { target: { value: '0' } })
+  fireEvent.pointerUp(fader())
+  expect(shown()).toBeNull()
 })

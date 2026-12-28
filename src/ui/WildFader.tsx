@@ -1,4 +1,4 @@
-import { useSyncExternalStore, type CSSProperties } from 'react'
+import { useState, useSyncExternalStore, type CSSProperties } from 'react'
 
 import { engine } from '../engine/engine.ts'
 import { useControlValue, useStoreValue } from './ControlsContext.ts'
@@ -26,7 +26,9 @@ export function WildFader({ folds = false }: { folds?: boolean }) {
   useWildKeys()
   const calm = depth <= 0
   const picked = useStoreValue(farBoard) !== null
-  if (folds && calm) return null
+  // A drag or an arrow key down to calm can still come back up.
+  const [inHand, setInHand] = useState(false)
+  if (folds && calm && !inHand) return null
   return (
     <div className={styles.wild} role="group" aria-label="calm to wild">
       <span className={styles.end}>calm</span>
@@ -47,16 +49,23 @@ export function WildFader({ folds = false }: { folds?: boolean }) {
             '--hi': `${(held ? depth : arc) * 100}%`,
             '--def': '0%',
           })}
+          onFocus={() => setInHand(true)}
+          onBlur={() => setInHand(false)}
           onPointerDown={e => {
+            setInHand(true)
             hold.down(e)
             engine.armStep()
           }}
           onPointerMove={hold.move}
           onPointerUp={e => {
             hold.up()
+            setInHand(false)
             e.currentTarget.blur()
           }}
-          onPointerCancel={hold.cancel}
+          onPointerCancel={() => {
+            hold.cancel()
+            setInHand(false)
+          }}
           onKeyDown={e => {
             if (!e.repeat) engine.armStep()
           }}
