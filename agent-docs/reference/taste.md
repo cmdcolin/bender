@@ -127,8 +127,8 @@ which bends get built: for the bends themselves "anything can go".
 - Pitch that moves: chorus wobble, tape wow, varispeed glides ("got a little off
   tune").
 - Glitch-buffer stutters and drum retriggers ("not my fav setting").
-- The lab's `tornacid`, the disc player shredding an acid line, as a post's demo:
-  "unfortunately doesnt sound very good".
+- The lab's `tornacid`, the disc player shredding an acid line, as a post's
+  demo: "unfortunately doesnt sound very good".
 - Contact crackle and noise layers.
 - A piano whose notes fall in a straight line: "abruptly ending", "just sounds
   like a synthesizer". Realism for its own sake is not wanted there.
