@@ -8,11 +8,12 @@ import '../ui/testDom.ts'
 import { LAB_OPENS_ON } from '../site/paths.ts'
 import { App } from '../ui/App.tsx'
 import { openStage } from '../ui/openStage.ts'
-import { boardFromLocation } from '../ui/share.ts'
+import { boardFromLocation, boardFromUrl } from '../ui/share.ts'
 import { STARTER_BOARD, startFresh } from '../ui/starterBoard.ts'
 import { view } from '../ui/view.ts'
 import { wildById } from './entries.ts'
 import { LAB_BOARD } from './experiments.ts'
+import { labApi } from './labApi.ts'
 import { experimentHash, forgetOpened, wildUp } from './open.ts'
 import { loopStates, stopAllLoops } from './padLoops.ts'
 import { landOnPad, toBench, toPlay } from './visit.ts'
@@ -184,4 +185,17 @@ test('a new tab that is playing, or has changed a knob, keeps its board', () => 
   act(() => toPlay())
   expect(wildUp.get()).toBeNull()
   act(() => engine.setDrumsPlaying(false))
+})
+
+test('a script that opens a combination from a running bench keeps your board', () => {
+  vi.spyOn(engine.running, 'get').mockReturnValue(true)
+  render(<App />)
+  act(() => {
+    labApi.open(eats.id)
+    // The turn moves the board before the address change is heard.
+    engine.patch({ drumBpm: 101 })
+    window.dispatchEvent(new HashChangeEvent('hashchange'))
+  })
+  expect(view.get()).toBe('play')
+  expect(boardFromUrl('', wildUp.get()!.kept)?.bits).toBe(5)
 })

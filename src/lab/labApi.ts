@@ -7,7 +7,7 @@ import { engine } from '../engine/engine.ts'
 import { sliderFor } from '../ui/controls/index.ts'
 import { formatValue } from '../ui/slider-scale.ts'
 import { THROWS } from '../ui/throws.ts'
-import { viewOf } from '../ui/view.ts'
+import { view, viewOf } from '../ui/view.ts'
 import { carried, toggleCarried } from './carried.ts'
 import {
   ENTRIES,
@@ -226,6 +226,9 @@ export const labApi = {
     // comes back already describes the stage as it will stand.
     openEntry(e, true)
     location.hash = labHash(e.id)
+    // From the bench, the address would be followed as a link somebody pasted,
+    // and its board, caught part way through the turn, laid over this one.
+    view.set('play')
     return describe(e)
   },
 
