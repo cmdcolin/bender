@@ -117,22 +117,22 @@
 }
 
 .titles {
+  flex: 1 1 300px;
   min-width: 0;
-  max-width: 60ch;
 }
 
-/* The pages: their names on a strip that a hand drags, and the whole book on
-   one slider under it. */
+/* The pages: their names on a strip that a hand drags. */
 
 .pages {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-xs);
+  flex-shrink: 0;
+  gap: var(--space-lg);
 }
 
 .strip {
   position: relative;
-  flex-shrink: 0;
+  flex: 1;
+  min-width: 0;
   height: 40px;
   overflow: hidden;
   user-select: none;
@@ -187,20 +187,13 @@
   display: flex;
   gap: var(--space-md);
   align-items: center;
-  color: var(--fg3);
   font-size: var(--fs-sm);
-}
-
-.bookRange {
-  composes: range from '../ui/range.module.css';
-  --track-bg: var(--border);
-  flex: 1;
-  min-width: 0;
 }
 
 .between {
   width: 4ch;
   color: var(--fg);
+  text-align: right;
   font-variant-numeric: tabular-nums;
 }
 
@@ -222,7 +215,7 @@
 
 .verbs,
 .uses,
-.status,
+.foot,
 .count {
   display: flex;
   flex-wrap: wrap;
@@ -230,13 +223,10 @@
   align-items: center;
 }
 
-.status {
-  gap: var(--space-lg);
-}
-
-/* Nothing to say, no room taken. */
-.status:not(:has(> :not(:empty))) {
-  display: none;
+.foot {
+  flex-shrink: 0;
+  gap: var(--space-sm) var(--space-lg);
+  min-height: var(--ctl-h);
 }
 
 .count,
@@ -275,22 +265,20 @@
   border-bottom-right-radius: 0;
 }
 
+/* A stage with no switch, whose name opens its page. */
+.stageOnly {
+  composes: outline from '../ui/button.module.css';
+  text-decoration: none;
+}
+
 .stageOff {
   composes: splitMain from '../ui/button.module.css';
   text-decoration: none;
 }
 
 .stageOpen {
-  composes: splitMid from '../ui/button.module.css';
-  text-decoration: none;
-}
-
-.carry {
   composes: splitCaret from '../ui/button.module.css';
-}
-
-.carryOn {
-  composes: splitCaretOn from '../ui/button.module.css';
+  text-decoration: none;
 }
 
 .verbOn {
@@ -299,6 +287,16 @@
 
 .chip {
   display: inline-flex;
+}
+
+.noteOver {
+  position: absolute;
+  z-index: 1;
+  inset: auto 0 var(--space-md);
+  color: var(--fg);
+  font-size: var(--fs-md);
+  text-align: center;
+  pointer-events: none;
 }
 
 .hint {
@@ -413,14 +411,38 @@
   pointer-events: none;
 }
 
+/* What each way does, at the end it goes to. */
 .axes {
   position: absolute;
-  inset: auto var(--space-lg) var(--space-md);
+  inset: var(--space-md) var(--space-lg);
   pointer-events: none;
-  display: flex;
-  justify-content: space-between;
   color: var(--fg3);
   font-size: var(--fs-md);
+  font-variant-numeric: tabular-nums;
+}
+
+.axes span {
+  position: absolute;
+  padding: 0 var(--space-xs);
+  background: var(--screen);
+  white-space: nowrap;
+}
+
+.axes [data-edge='corner'] {
+  bottom: 0;
+  left: 0;
+}
+
+.axes [data-edge='right'] {
+  top: 50%;
+  right: 0;
+  transform: translateY(var(--space-xs));
+}
+
+.axes [data-edge='top'] {
+  top: 0;
+  left: 50%;
+  padding-left: var(--space-sm);
 }
 
 .axes b {

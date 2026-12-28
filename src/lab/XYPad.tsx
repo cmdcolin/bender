@@ -245,11 +245,12 @@ export function XYPad({
       </div>
       {!among && (
         <div className={styles.axes}>
-          <span>
-            {xName} <b>{xReads}</b>
+          {isWild(experiment) && <span data-edge="corner">calm</span>}
+          <span data-edge="right">
+            {xName} <b>{xReads}</b> →
           </span>
-          <span>
-            {yName} <b>{yReads}</b>
+          <span data-edge="top">
+            {yName} <b>{yReads}</b> ↑
           </span>
         </div>
       )}

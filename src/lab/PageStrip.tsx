@@ -1,13 +1,11 @@
 import { useRef, type PointerEvent } from 'react'
 
 import { useStoreValue } from '../ui/ControlsContext.ts'
-import { ToggleButtonGroup } from '../ui/ToggleButtonGroup.tsx'
 import { isWild, nameOf, type Entry } from './entries.ts'
 import styles from './lab.module.css'
-import { stepFrom, wildUp } from './open.ts'
-import { grab, letGo, placeIn, riffleTo, roam, roaming } from './pages.ts'
+import { stepFrom } from './open.ts'
+import { grab, letGo, roam, roaming } from './pages.ts'
 import { turn, type Side, type TurnView } from './turn.ts'
-import { WILDS } from './wild/index.ts'
 
 /** A press that moves less than this is a click. */
 const CLICK_PX = 5
@@ -152,44 +150,28 @@ export function PageStrip({
           )
         })}
       </div>
-      {wild && <Book turning={turning} />}
+      {wild && <Roam at={turning?.at} />}
     </div>
   )
 }
 
-/** Every combination on one slider, and the book turning by itself. */
-function Book({ turning }: { turning: TurnView | null }) {
-  const up = useStoreValue(wildUp)
-  const roams = useStoreValue(roaming)
-  const at = placeIn(turning, up?.id)
-  const percent = turning ? Math.round(turning.at * 100) : 0
+/** How far the page has turned, and the book turning by itself. */
+function Roam({ at }: { at: number | undefined }) {
+  const on = useStoreValue(roaming)
   return (
     <div className={styles.book}>
-      <input
-        type="range"
-        className={styles.bookRange}
-        min={0}
-        max={WILDS.length - 1}
-        step={0.05}
-        value={at ?? 0}
-        disabled={at === null}
-        aria-label="Place among the combinations"
-        aria-valuetext={
-          turning
-            ? `${percent}% of the way from ${nameOf(turning.left.e)} to ${nameOf(turning.right.e)}`
-            : nameOf(WILDS[at ?? 0]!)
-        }
-        onChange={e => riffleTo(Number(e.currentTarget.value))}
-      />
-      <span className={styles.between}>{turning && `${percent}%`}</span>
-      <span>Pages turn</span>
-      <ToggleButtonGroup
-        label="Pages turn"
-        options={['by hand', 'by themselves']}
-        value={roams ? 'by themselves' : 'by hand'}
-        lit="by themselves"
-        onChange={v => roam(v === 'by themselves')}
-      />
+      <span className={styles.between}>
+        {at !== undefined && `${Math.round(at * 100)}%`}
+      </span>
+      <button
+        type="button"
+        className={on ? styles.verbOn : styles.verb}
+        aria-pressed={on}
+        title="A few bars on each combination, then on to the next"
+        onClick={() => roam(!on)}
+      >
+        Turn by itself
+      </button>
     </div>
   )
 }

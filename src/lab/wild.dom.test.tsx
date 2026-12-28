@@ -79,6 +79,16 @@ test('opening a combination puts its board up and sets its move going', () => {
   expect(loopStates.get().get(eats.id)).toBe('playing')
 })
 
+test("a pad's own move is stopped at the pad, and one off screen under it", () => {
+  render(<PlayView />)
+  goTo(eats.id)
+  expect(screen.getByRole('button', { name: 'Stop the move' })).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'Stop moves' })).toBeNull()
+  goTo(eats.stages[1]!)
+  fireEvent.click(screen.getByRole('button', { name: 'Stop moves' }))
+  expect(loopStates.get().size).toBe(0)
+})
+
 test('Put my board back returns the board, the moves and the stage', () => {
   render(<PlayView />)
   goTo('crusher')

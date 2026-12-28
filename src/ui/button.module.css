@@ -188,18 +188,6 @@
   padding: 0 5px;
 }
 
-.splitMid {
-  composes: splitCaret;
-  border-top-right-radius: 0;
-  border-bottom-right-radius: 0;
-}
-
-.splitCaretOn {
-  composes: splitCaret;
-  color: var(--fg);
-  border-color: var(--fg4);
-}
-
 /* A flat fill with bright text, for the panel's top row. Matches videoskillet's
    `solid` in ui.module.css. */
 .solid {

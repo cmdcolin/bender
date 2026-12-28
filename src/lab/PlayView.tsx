@@ -189,6 +189,16 @@ function Presets({ experiment }: { experiment: Experiment }) {
   )
 }
 
+// What the last press did, for a moment. Over a big pad, so that it never
+// moves the pad.
+function Said({ over }: { over?: boolean }) {
+  return (
+    <span className={over ? styles.noteOver : styles.note} role="status">
+      {useStoreValue(noteStore)}
+    </span>
+  )
+}
+
 // The pad lies over the scope, so what a hand does to the sound shows under it.
 function Pad({ experiment }: { experiment: Entry }) {
   const fault = useStoreValue(engine.fault)
@@ -197,6 +207,7 @@ function Pad({ experiment }: { experiment: Entry }) {
   const running = song || drums
   return (
     <div className={styles.stage}>
+      <Said over />
       <Scope className={styles.scope} />
       <XYPad
         key={experiment.id}
@@ -291,20 +302,12 @@ function StartOver({ experiment }: { experiment: Entry }) {
 }
 
 // Takes the stage along to every combination, set the way it is here.
-function Carry({ stage, joined }: { stage: Experiment; joined?: boolean }) {
+function Carry({ stage }: { stage: Experiment }) {
   const on = useStoreValue(carried).has(stage.id)
   return (
     <button
       type="button"
-      className={
-        joined
-          ? on
-            ? styles.carryOn
-            : styles.carry
-          : on
-            ? styles.verbOn
-            : styles.verb
-      }
+      className={on ? styles.verbOn : styles.verb}
       aria-pressed={on}
       aria-label={`Carry ${stage.group}`}
       title={
@@ -319,7 +322,7 @@ function Carry({ stage, joined }: { stage: Experiment; joined?: boolean }) {
   )
 }
 
-// A stage of the combination: the name switches it, the arrow opens its own pad.
+// A stage of the combination: the name switches it, the arrow opens its page.
 function StageChip({ stage }: { stage: Experiment }) {
   const out = useStoreValue(leaving).has(stage.id)
   const on = useBoardValue(c => isOn(stage, c)) && !out
@@ -340,10 +343,7 @@ function StageChip({ stage }: { stage: Experiment }) {
   // The beat and the tune are what the rest plays over, and have no switch.
   if (stage.bed)
     return (
-      <span className={styles.chip}>
-        {open(styles.stageOff, stage.group)}
-        <Carry stage={stage} joined />
-      </span>
+      <span className={styles.chip}>{open(styles.stageOnly, stage.group)}</span>
     )
   return (
     <span className={styles.chip}>
@@ -357,7 +357,6 @@ function StageChip({ stage }: { stage: Experiment }) {
         {stage.group}
       </button>
       {open(styles.stageOpen, '›')}
-      <Carry stage={stage} joined />
     </span>
   )
 }
@@ -412,7 +411,6 @@ export function PlayView() {
   )
   const out = useStoreValue(leaving)
   const on = new Set(onIds.split(' ').filter(id => id !== '' && !out.has(id)))
-  const note = useStoreValue(noteStore)
   const up = useStoreValue(wildUp)
   const wild = isWild(experiment) ? experiment : undefined
   const stage = isWild(experiment) ? undefined : experiment
@@ -476,10 +474,22 @@ export function PlayView() {
   }, [])
 
   const small = stage !== undefined && sticksOf(stage.id).length > 0
-  // It comes and goes with a touch, so where the pads are small and set by
-  // their own height it stands under them, and never moves one under a hand.
-  const status = (
-    <div className={styles.status}>
+  // It keeps its height while empty, and stands under the pad, which takes the
+  // height that is left: a row that came and went would move it under a hand.
+  const foot = (
+    <div className={styles.foot}>
+      {wild && (
+        <div className={styles.uses} role="group" aria-label="Stages it runs">
+          {stagesOf(wild).map(e => (
+            <StageChip key={e.id} stage={e} />
+          ))}
+          {othersOf(wild).map(name => (
+            <span key={name} className={styles.other}>
+              {name}
+            </span>
+          ))}
+        </div>
+      )}
       {stage && on.size > 0 && (
         <span className={styles.count}>
           {on.size === 1 ? '1 stage on' : `${on.size} stages on`}
@@ -488,10 +498,8 @@ export function PlayView() {
           </button>
         </span>
       )}
-      <Moves />
-      <span className={styles.note} role="status">
-        {note}
-      </span>
+      <Moves besides={small ? undefined : experiment.id} />
+      {small && <Said />}
     </div>
   )
 
@@ -624,19 +632,6 @@ export function PlayView() {
             <StartOver experiment={experiment} />
           </div>
         </header>
-        {wild && (
-          <div className={styles.uses} role="group" aria-label="Stages it runs">
-            {stagesOf(wild).map(e => (
-              <StageChip key={e.id} stage={e} />
-            ))}
-            {othersOf(wild).map(name => (
-              <span key={name} className={styles.other}>
-                {name}
-              </span>
-            ))}
-          </div>
-        )}
-        {!small && status}
         {stage && small ? (
           <Sticks stage={stage} />
         ) : (
@@ -644,7 +639,7 @@ export function PlayView() {
         )}
         <Throws experiment={experiment} />
         {stage && <Presets key={stage.id} experiment={stage} />}
-        {small && status}
+        {foot}
         <details
           className={styles.panel}
           open={panelOpen}

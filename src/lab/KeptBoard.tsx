@@ -26,9 +26,13 @@ export function PutBack() {
   )
 }
 
-export function Moves() {
+/** The moves playing round, but for the one whose own pad is on screen, which
+    says so and stops it itself. */
+export function Moves({ besides }: { besides?: string | undefined }) {
   const states = useStoreValue(loopStates)
-  const playing = [...states.values()].filter(m => m === 'playing').length
+  const playing = [...states].filter(
+    ([id, m]) => m === 'playing' && id !== besides,
+  ).length
   if (playing === 0) return null
   return (
     <span className={styles.count}>

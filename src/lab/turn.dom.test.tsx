@@ -228,7 +228,7 @@ test('the strip names the nearer page, and the address follows a drag', () => {
   })
   expect(heading()).toBe(second.name)
   expect(location.hash).toContain(experimentHash(second.id))
-  expect(screen.getByRole('slider', { name: /combinations/ })).toBeTruthy()
+  expect(screen.getByText('70%')).toBeTruthy()
 })
 
 test('turning away mid-page keeps what was done to it', () => {
