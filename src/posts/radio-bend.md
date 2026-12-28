@@ -12,8 +12,6 @@ imageAlt:
 look: '#e=station'
 ---
 
-<!-- TODO: the clip is local until someone uploads it to https://myloveydove.com/bender/blog/: /media/cdiesh/Beezle/videoskillet-agentreel/bender-posts/station.m4a -->
-
 We put a bass line on one FM station and the drums on another, and made them
 fight for the same radio! An FM radio plays whichever station comes in stronger,
 so the drums keep stealing it from the bass.
