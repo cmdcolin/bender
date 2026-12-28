@@ -11,14 +11,18 @@ export const NOISE: WildShelf = {
       id: 'scratched',
       name: 'Scratched disc, flat cells',
       blurb:
-        'The toy and its beat play off a scratched disc that skips and buzzes while the cells under them go flat.',
-      stages: ['plinky', 'clatter', 'glitch', 'brownout'],
+        'A bass line and its beat play off a scratched disc that skips and buzzes while the cells under them go flat.',
+      stages: ['clatter', 'growler', 'glitch', 'brownout'],
       board: {
         ...kit({
           kick: 'x.....x...x.....',
           snare: '....x.......x..x',
           hat: 'x.x.x.x.x.x.x.xx',
         }),
+        ...line(
+          'C3 . . D#3 . . C3 . | . G2 . A#2 . . C3 . | C3 . . D#3 . . F3 . | . D#3 . C3 . . G2 .',
+          'x.....x....x....',
+        ),
         ...chain('Glitch buffer'),
         ...wires(
           ['LFO', 'glitch sled', 0.4],
@@ -26,7 +30,9 @@ export const NOISE: WildShelf = {
         ),
         modLfoShape: choiceValue('modLfoShape', 'S&H'),
         modLfoHz: 3.1,
+        chipLevel: 0,
         drumBpm: 118,
+        monoContour: 2,
         glitchMix: 1,
         glitchClock: choiceValue('glitchClock', '1 step'),
         glitchRepeat: 8,
@@ -44,11 +50,14 @@ export const NOISE: WildShelf = {
       up: {
         name: 'cells dying',
         moves: [
-          ['chipStarve', 0, 0.14],
           ['brownAmt', 0.05, 0.37],
+          ['chipStarve', 0, 0.14],
           ['brownRate', 1, 11, 'late'],
           ['glitchSpindle', 0, 0.7, 'early'],
-          ['chipLevel', 0.6, 1.3],
+          ['monoCutoff', 260, 4200],
+          ['monoEmph', 0.3, 0.9],
+          ['monoDrive', 1, 4],
+          ['monoLevel', 0.9, 1.5],
           ['drumLevel', 0.7, 1.5],
         ],
       },
@@ -178,19 +187,26 @@ export const NOISE: WildShelf = {
       id: 'heldwall',
       name: 'Drums through a held wall',
       blurb:
-        'A tune played through a broken codec opens only on the drum hits, then smears into a held cloud that climbs and tears.',
-      stages: ['plinky', 'clatter', 'codec', 'gnash'],
+        'A bass line played through a broken codec opens only on the drum hits, then smears into a held cloud that climbs and tears.',
+      stages: ['clatter', 'growler', 'codec', 'gnash'],
       board: {
         ...kit({
           kick: 'x..x..x.x..x..x.',
           snare: '....x.......x...',
           hat: '..x....x..x....x',
         }),
+        ...line(
+          'F2 ~ ~ . . . G#2 ~ | ~ . C3 ~ ~ . . . | F2 ~ ~ . . . D#3 ~ | ~ . C3 ~ G#2 ~ . .',
+        ),
         ...chain('Codec'),
         ...wires(['LFO', 'codec sieve', 0.6], ['drum hit', 'codec climb', 0.3]),
         modLfoShape: choiceValue('modLfoShape', 'drunk'),
+        chipLevel: 0,
         drumBpm: 96,
         drumLevel: 0.8,
+        monoLevel: 0.9,
+        monoCutoff: 1400,
+        monoContour: 1.5,
         codecMix: 1,
         codecStamp: choiceValue('codecStamp', 'Clatter'),
         stompMix: 0.8,
