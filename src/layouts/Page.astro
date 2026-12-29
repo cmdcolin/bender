@@ -1,6 +1,7 @@
 ---
 import Footer from 'skillet-shared/components/Footer.astro'
 import SiteBar from 'skillet-shared/components/SiteBar.astro'
+import SocialMeta from 'skillet-shared/components/SocialMeta.astro'
 
 // The shell every site page shares: the head, the bar across the top, the
 // footer, and the three stylesheets all of them want. A page supplies its own
@@ -12,7 +13,8 @@ import SiteBar from 'skillet-shared/components/SiteBar.astro'
 import Analytics from '../components/Analytics.astro'
 import VideoOverlay from '../components/VideoOverlay.astro'
 import { siteRoot } from '../site/paths.ts'
-import { SITE } from '../site/site.ts'
+import { SHARE_SHOT } from '../site/shareShot.ts'
+import { ORIGIN, SITE } from '../site/site.ts'
 // Every stylesheet the site has, here and in this order, because the order is
 // the cascade and a page cannot be trusted to land after the shared sheets:
 // Astro emits a layout's stylesheets *after* the importing page's, so a sheet
@@ -44,6 +46,9 @@ interface Props {
   account?: boolean
   /** Passed to the bar, to mark the nav link for the page it is on. */
   current?: string
+  /** The picture a shared link shows, a path under `public/` or a URL. The
+      site's own when left out. */
+  share?: { src: string; width: number; height: number }
 }
 const {
   title,
@@ -52,7 +57,9 @@ const {
   robots,
   account = true,
   current,
+  share = { ...SHARE_SHOT, src: SHARE_SHOT.file },
 } = Astro.props
+const shareImage = new URL(share.src.replace(/^\//, ''), ORIGIN).href
 ---
 
 <html lang="en">
@@ -72,8 +79,19 @@ const {
     <link rel="canonical" href={canonical} />
     <meta name="theme-color" content="#0e0e11" />
     <meta name="color-scheme" content="dark" />
-    {/* How the link unfurls when shared, on a page anybody shares. */}
-    <slot name="meta" />
+    {/* How the link unfurls when shared. A page with words of its own for that
+        fills the slot. */}
+    <slot name="meta">
+      <SocialMeta
+        siteName="bender"
+        url={canonical}
+        title={title}
+        description={description}
+        image={shareImage}
+        imageWidth={share.width}
+        imageHeight={share.height}
+      />
+    </slot>
     {/* Anything the page needs before analytics: its scripts, its own meta. */}
     <slot name="head" />
     <Analytics />
