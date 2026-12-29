@@ -99,7 +99,7 @@ export function measure(px: number) {
 }
 
 // The other half of what a layout knows: whether the thing pressing the panel
-// is a finger. jsdom has no media queries at all, so this is the whole of one —
+// is a finger. jsdom's media queries cannot be told, so this stands in for them:
 // enough to answer the single question the panel asks, and to change its mind
 // while a component is watching, which is what a tablet does when a mouse is
 // plugged into it.
@@ -108,7 +108,8 @@ const watching = new Set<() => void>()
 
 function stubMedia() {
   const g = globalThis as Record<string, unknown>
-  g.matchMedia ??= (media: string) => ({
+  // Replaces jsdom's own, which never reports a finger.
+  g.matchMedia = (media: string) => ({
     media,
     get matches() {
       return media.includes('coarse') && onGlass
